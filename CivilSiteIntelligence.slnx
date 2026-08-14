@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/apps/" />
+  <Folder Name="/apps/api/">
+    <Project Path="apps/api/CivilSite.Api.csproj" />
+  </Folder>
+  <Folder Name="/apps/worker/">
+    <Project Path="apps/worker/CivilSite.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/CivilSite.Core/CivilSite.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CivilSite.Tests/CivilSite.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/CivilSite.ContractExporter/CivilSite.ContractExporter.csproj" />
+    <Project Path="tools/CivilSite.NbiIngest/CivilSite.NbiIngest.csproj" />
+  </Folder>
+</Solution>

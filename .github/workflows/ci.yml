@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: az bicep build --file infra/main.bicep --stdout > $null
+      - run: dotnet restore CivilSiteIntelligence.slnx
+      - run: dotnet build CivilSiteIntelligence.slnx --configuration Release --no-restore
+      - run: dotnet test tests/CivilSite.Tests --configuration Release --no-build --filter "Category!=Live"
+      - run: pnpm contracts:generate
+      - run: git diff --exit-code -- apps/web/openapi.json apps/web/src/generated/api-schema.ts
+
+  container-builds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/worker/Dockerfile
+          push: false
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/pdf-renderer/Dockerfile
+          push: false

@@ -1,0 +1,48 @@
+namespace CivilSite.Core;
+
+public sealed class QuotaService(IReportRepository repository, IClock clock)
+{
+    public async Task<UsageSummary> GetUsageAsync(string userId, CancellationToken cancellationToken)
+    {
+        var entitlement = await repository.GetEntitlementAsync(userId, cancellationToken);
+        var now = clock.UtcNow;
+        var periodStart = entitlement.IsPro && entitlement.CurrentPeriodStart.HasValue
+            ? entitlement.CurrentPeriodStart.Value
+            : new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        var periodEnd = entitlement.IsPro && entitlement.CurrentPeriodEnd.HasValue
+            ? entitlement.CurrentPeriodEnd.Value
+            : periodStart.AddMonths(1);
+
+        var reports = await repository.ListReportsAsync(userId, cancellationToken);
+        var projects = await repository.ListProjectsAsync(userId, cancellationToken);
+        var reportsUsed = reports.Count(report => report.QuotaCredited && report.CreatedAt >= periodStart && report.CreatedAt < periodEnd);
+
+        return new UsageSummary(
+            entitlement.Plan,
+            reportsUsed,
+            entitlement.ReportLimit,
+            projects.Count,
+            entitlement.ProjectLimit,
+            periodStart,
+            periodEnd);
+    }
+
+    public async Task EnsureReportAllowanceAsync(string userId, CancellationToken cancellationToken)
+    {
+        var usage = await GetUsageAsync(userId, cancellationToken);
+        if (usage.ReportsUsed >= usage.ReportLimit)
+        {
+            throw new QuotaExceededException($"The {usage.Plan} plan includes {usage.ReportLimit} report runs in this period.");
+        }
+    }
+
+    public async Task EnsureProjectAllowanceAsync(string userId, CancellationToken cancellationToken)
+    {
+        var usage = await GetUsageAsync(userId, cancellationToken);
+        if (usage.ProjectsUsed >= usage.ProjectLimit)
+        {
+            throw new ProjectLimitExceededException($"The {usage.Plan} plan includes {usage.ProjectLimit} saved projects.");
+        }
+    }
+}
+

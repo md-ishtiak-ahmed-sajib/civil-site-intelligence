@@ -1,0 +1,7 @@
+packages:
+  - apps/web
+  - apps/pdf-renderer
+  - packages/*
+allowBuilds:
+  esbuild: true
+  sharp: false

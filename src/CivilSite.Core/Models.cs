@@ -1,0 +1,189 @@
+using System.Text.Json;
+
+namespace CivilSite.Core;
+
+public enum ModuleStatus
+{
+    Available,
+    NoData,
+    OutsideCoverage,
+    TemporarilyUnavailable,
+    NotEntitled,
+    Failed
+}
+
+public enum ReportStatus
+{
+    Queued,
+    Running,
+    Partial,
+    Complete,
+    Failed
+}
+
+public enum AttentionLevel
+{
+    Information,
+    Review,
+    Elevated
+}
+
+public enum ModuleGroup
+{
+    Core,
+    Context,
+    Local
+}
+
+public enum PlanLevel
+{
+    Free,
+    Pro
+}
+
+public sealed record SiteSnapshot(
+    double Latitude,
+    double Longitude,
+    double RadiusMiles,
+    string? NormalizedAddress,
+    DateTimeOffset CapturedAt,
+    CensusGeography? Geography = null);
+
+public sealed record Observation(
+    string Key,
+    string Label,
+    string Value,
+    string? Unit = null,
+    string ValueType = "string",
+    double? Latitude = null,
+    double? Longitude = null,
+    string? SourceEffectiveDate = null,
+    string? PrecisionNote = null,
+    JsonElement? Geometry = null,
+    double? DistanceMiles = null,
+    DateTimeOffset? ObservedAt = null,
+    DateTimeOffset? ValidThrough = null,
+    string? SourceRecordId = null);
+
+public sealed record Evidence(
+    string ProviderId,
+    string ProviderName,
+    string SourceUrl,
+    DateTimeOffset RetrievedAt,
+    string ResponseSha256,
+    string? EffectiveDate,
+    string CoverageNote,
+    string Disclaimer);
+
+public sealed record AttentionFlag(
+    string Code,
+    AttentionLevel Level,
+    string Title,
+    string Explanation,
+    string ObservationKey);
+
+public sealed record SubsourceResult(
+    string Key,
+    string Name,
+    ModuleStatus Status,
+    string Summary,
+    string SourceUrl);
+
+public sealed record ModuleResult(
+    string ModuleKey,
+    ModuleStatus Status,
+    string Summary,
+    IReadOnlyList<Observation> Observations,
+    IReadOnlyList<Evidence> Evidence,
+    IReadOnlyList<AttentionFlag> Flags,
+    IReadOnlyList<string> Warnings,
+    bool Retryable,
+    long UpstreamLatencyMs,
+    double? ContextRadiusMiles = null,
+    IReadOnlyList<SubsourceResult>? Subsources = null)
+{
+    public static ModuleResult Unavailable(
+        string moduleKey,
+        ModuleStatus status,
+        string summary,
+        string warning,
+        bool retryable = false) =>
+        new(moduleKey, status, summary, [], [], [], [warning], retryable, 0);
+}
+
+public sealed class ReportDocument
+{
+    public required string Id { get; init; }
+    public required string UserId { get; init; }
+    public required string ProjectId { get; init; }
+    public required SiteSnapshot Site { get; init; }
+    public required ReportStatus Status { get; set; }
+    public required DateTimeOffset CreatedAt { get; init; }
+    public required DateTimeOffset UpdatedAt { get; set; }
+    public Dictionary<string, ModuleResult> Modules { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    public bool QuotaCredited { get; set; }
+    public string? FailureReason { get; set; }
+}
+
+public sealed class ProjectDocument
+{
+    public required string Id { get; init; }
+    public required string UserId { get; init; }
+    public required string Name { get; set; }
+    public required DateTimeOffset CreatedAt { get; init; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class EntitlementDocument
+{
+    public required string UserId { get; init; }
+    public string Plan { get; set; } = "free";
+    public string? StripeCustomerId { get; set; }
+    public string? StripeSubscriptionId { get; set; }
+    public DateTimeOffset? CurrentPeriodStart { get; set; }
+    public DateTimeOffset? CurrentPeriodEnd { get; set; }
+    public bool CancelAtPeriodEnd { get; set; }
+
+    public int ReportLimit => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase) ? 25 : 2;
+    public int ProjectLimit => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase) ? 100 : 5;
+    public bool IsPro => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase);
+}
+
+public sealed record CreateReportRequest(
+    string? ProjectId,
+    double Latitude,
+    double Longitude,
+    double RadiusMiles,
+    string? NormalizedAddress = null);
+
+public sealed record CreateProjectRequest(string Name);
+public sealed record UpdateProjectRequest(string Name);
+public sealed record SaveOfflineCopyRequest(string DeviceId);
+public sealed record OfflineCopyDocument(string ReportId, string DeviceId, DateTimeOffset SavedAt);
+
+public sealed record UsageSummary(
+    string Plan,
+    int ReportsUsed,
+    int ReportLimit,
+    int ProjectsUsed,
+    int ProjectLimit,
+    DateTimeOffset PeriodStart,
+    DateTimeOffset PeriodEnd);
+
+public sealed record ProviderInfo(
+    string Module,
+    string Title,
+    ModuleGroup Group,
+    int SortOrder,
+    string Provider,
+    string SourceUrl,
+    PlanLevel RequiredPlan,
+    string Coverage,
+    string Freshness,
+    double? ContextRadiusMiles,
+    string Description,
+    string Disclaimer);
+public sealed record BillingLink(string Url);
+public sealed record BrandingStatus(bool HasLogo);
+public sealed record LocationSearchResult(string Label, double Latitude, double Longitude, string? Confidence);
+public sealed record MapAccessToken(string Token, DateTimeOffset ExpiresOn);

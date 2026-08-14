@@ -1,0 +1,22 @@
+name: Live provider contracts
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore CivilSiteIntelligence.slnx
+      - run: dotnet test tests/CivilSite.Tests --filter "Category=Live" --logger "console;verbosity=normal"
+

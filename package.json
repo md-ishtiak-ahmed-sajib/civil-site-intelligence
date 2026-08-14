@@ -1,0 +1,15 @@
+{
+  "name": "civil-site-intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "scripts": {
+    "dev": "pnpm --filter @civil-site/web dev",
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "icons": "pnpm --filter @civil-site/web icons",
+    "contracts:export": "dotnet run --project tools/CivilSite.ContractExporter -- apps/web/openapi.json",
+    "contracts:generate": "pnpm contracts:export && pnpm --filter @civil-site/web contracts"
+  }
+}

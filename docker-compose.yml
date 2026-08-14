@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: civilsite
+      POSTGRES_USER: civilsite
+      POSTGRES_PASSWORD: local-only-password
+    ports: ["5432:5432"]
+    volumes: ["civilsite-postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U civilsite -d civilsite"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: Host=postgres;Database=civilsite;Username=civilsite;Password=local-only-password
+      Worker__RunInApi: "true"
+      App__PublicUrl: http://localhost:5173
+    ports: ["5187:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  civilsite-postgres:
+

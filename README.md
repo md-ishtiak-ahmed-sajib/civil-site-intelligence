@@ -1,0 +1,107 @@
+# Civil Site Intelligence
+
+Civil Site Intelligence is a U.S.-first preliminary site-screening PWA for civil consultants. It accepts a point and screening radius, orchestrates independent public-data providers, preserves source evidence, and produces an interactive snapshot plus PDF, CSV, and GeoJSON exports. It is designed to be packaged for the Microsoft Store as an MSIX with PWABuilder.
+
+> Preliminary screening only. The product is not a survey, engineering design, environmental due-diligence opinion, flood determination, code-compliance determination, or professional advice. A missing or unavailable source is never represented as no risk.
+
+## What is implemented
+
+- Responsive React 19/TypeScript PWA using Fluent UI v9, Fluent 2 tokens, light/dark/high-contrast themes, keyboard-visible focus, install manifest, shortcuts, offline app shell, selected-report IndexedDB storage, a user-controlled update prompt, and MSAL-backed Entra External ID sign-in.
+- Map workspace prepared for Azure Maps Web SDK v3 using short-lived Entra-backed tokens. The development fallback works without exposing a map key.
+- ASP.NET Core 10 API, .NET worker, and isolated Playwright/Chromium PDF renderer, with SQLite/file development storage or PostgreSQL/PostGIS and private Blob Storage in production.
+- Immutable report snapshots, independent module states, partial-result persistence, a transactional database outbox feeding Azure Service Bus, idempotent worker claims, quota credit only after usable provider data, and deterministic source-specific attention flags.
+- Live core adapters for FEMA NFHL, USDA NRCS Soil Data Access, USGS EPQS/3DEP, USGS Water Data/NHD, EPA ECHO, and normalized local FHWA NBI/SNBI ingestion.
+- U.S.-only enrichment adapters for Census jurisdiction, NWS conditions, NOAA NCEI climate normals, USGS earthquake catalogs, EPA AirNow, NREL PVWatts solar resource, USFWS NWI wetlands, and MRLC/NLCD land-cover context. The Census resolver rejects foreign coordinates before quota or job creation, and AirNow records are filtered to U.S. state/territory codes.
+- A shared 15-module registry drives OpenAPI metadata and grouped Core/Context/Local report navigation. Pro providers are short-circuited to `not_entitled` before any upstream call.
+- Official local-pack framework for NYC and Chicago Socrata sources, DC OGC Records resolution, TxDOT, California statewide zoning/general-plan and Caltrans traffic, FDOT traffic, plus clearly labeled Data.gov discovery links. Zoning/land-use uses point lookup; nearby records use the selected radius, report totals, and truncate at 100.
+- PostgreSQL-backed normalized-provider caching and source-version metadata, production EF Core migrations, full-geometry GeoJSON, temporal/source-record fields, enriched offline snapshots, and Azure Maps feature layers.
+- Branded Playwright PDF, printable HTML, CSV, and GeoJSON generation with tenant-isolated artifact retention; Free/Pro entitlement enforcement; Stripe Checkout, customer portal, and signed/idempotent webhooks.
+- Account JSON export and cloud/local deletion flows.
+- Generated OpenAPI TypeScript contract and contract-aware frontend requests.
+- Bicep for Azure Static Web Apps, Container Apps, PostgreSQL, Blob Storage, Service Bus, Key Vault, and Application Insights resources.
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `apps/web` | Vite/React PWA |
+| `apps/api` | Versioned HTTP API and development queue worker |
+| `apps/worker` | Production report-processing worker |
+| `apps/pdf-renderer` | Isolated Playwright/Chromium Letter-PDF service |
+| `src/CivilSite.Core` | Domain model, persistence, providers, billing, exports, and orchestration |
+| `tools/CivilSite.NbiIngest` | Version-aware FHWA CSV ingestion |
+| `tools/CivilSite.ContractExporter` | Reproducible OpenAPI snapshot exporter |
+| `tests/CivilSite.Tests` | Unit, integration, export, and opt-in live-provider tests |
+| `infra` | Azure Bicep deployment |
+| `docs` | Deployment, Store, security, and golden-site runbooks |
+
+```mermaid
+flowchart LR
+  PWA["React PWA / Store MSIX"] --> API["ASP.NET Core API"]
+  API --> PG[("PostgreSQL + PostGIS")]
+  API --> OUTBOX[("Transactional outbox")]
+  OUTBOX --> BUS["Service Bus"]
+  BUS --> WORKER[".NET worker"]
+  API --> BLOB[("Private Blob Storage")]
+  API --> PDF["Playwright PDF renderer"]
+  WORKER --> GOV["Census · FEMA · NOAA/NWS · USDA · USGS · EPA · NREL · USFWS"]
+  WORKER --> NBI[("Normalized NBI/SNBI")]
+  API --> STRIPE["Stripe"]
+  API --> ENTRA["Entra External ID"]
+```
+
+## Local development
+
+Prerequisites: Node.js 24+, pnpm 11+, and the current .NET 10 LTS SDK.
+
+```powershell
+pnpm install
+dotnet restore CivilSiteIntelligence.slnx
+dotnet run --project apps/api
+pnpm dev
+```
+
+Open `http://localhost:5173`. In Development, `X-User-Id` supplies an isolated demo identity. Production requires a configured Entra authority and audience; the development handler must not be used for a deployed environment.
+
+SQLite is used by default. To exercise PostgreSQL locally:
+
+```powershell
+docker compose up --build
+pnpm dev
+```
+
+Copy `.env.example` to an untracked environment file and supply only the services being tested. No government-provider secret is sent to the browser.
+
+## Verification
+
+```powershell
+pnpm lint
+pnpm test
+pnpm build
+dotnet build CivilSiteIntelligence.slnx
+dotnet test tests/CivilSite.Tests --filter "Category!=Live"
+pnpm contracts:generate
+git diff --exit-code -- apps/web/openapi.json apps/web/src/generated/api-schema.ts
+```
+
+The opt-in live contract test calls public upstream services and allows honest partial completion:
+
+```powershell
+dotnet test tests/CivilSite.Tests --filter "Category=Live"
+```
+
+## FHWA ingestion
+
+Download an official annual NBI/SNBI CSV, retain its license/provenance alongside the artifact, and run:
+
+```powershell
+dotnet run --project tools/CivilSite.NbiIngest -- --file C:\data\fhwa.csv --year 2026 --connection "<PostgreSQL connection string>"
+```
+
+The importer accepts legacy and transitional aliases, converts legacy packed coordinates, preserves every original row field as JSON, and replaces only the selected dataset year.
+
+## Release boundary
+
+Hosted code can be deployed without a Store resubmission. Changes to manifest identity, scope, start URL, icons, capabilities, or package metadata require a new PWABuilder/MSIX submission. Follow [the deployment runbook](docs/DEPLOYMENT.md) and [the Store checklist](docs/STORE_RELEASE.md) before exposing the listing publicly.
+
+This repository is a tested beta implementation, not a submitted Store package. The Bicep template compiles and wires user-assigned identities to Key Vault, Blob, Service Bus, and optional ACR pull access; a disposable Azure deployment is still required. Before paid/public launch, complete the open items in [implementation status](docs/IMPLEMENTATION_STATUS.md), configure the production Entra/Stripe/Maps identities and stable HTTPS domain, import current static datasets, run the golden-site/beta soak gates, and package against the reserved Partner Center product identity. Review and complete the [Store submission copy](docs/STORE_SUBMISSION_DRAFT.md), [privacy draft](docs/PRIVACY_POLICY_DRAFT.md), and [terms draft](docs/TERMS_DRAFT.md) with qualified counsel before publishing them.

@@ -1,0 +1,88 @@
+import type { CreateReportInput, LocationSearchResult, ProjectDocument, ProviderInfo, ReportDocument, UsageSummary } from './types'
+import createClient from 'openapi-fetch'
+import type { paths } from './generated/api-schema'
+import { getApiHeaders } from './auth'
+
+const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
+const contractClient = createClient<paths>({ baseUrl: apiBase, headers: { 'X-User-Id': 'demo-user' } })
+contractClient.use({ onRequest: async ({ request }) => {
+  const headers = await getApiHeaders()
+  for (const [name, value] of Object.entries(headers)) request.headers.set(name, value)
+  if (headers.Authorization) request.headers.delete('X-User-Id')
+  return request
+} })
+export class ApiError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) { super(message); this.status = status }
+}
+
+interface ContractResult { data?: unknown; error?: unknown; response: Response }
+async function unwrap<T>(operation: Promise<unknown>): Promise<T> {
+  const result = await operation as ContractResult
+  if (!result.response.ok) {
+    const problem = result.error as { detail?: string; title?: string } | undefined
+    throw new ApiError(problem?.detail ?? problem?.title ?? 'The request could not be completed.', result.response.status)
+  }
+  return result.data as T
+}
+
+export const api = {
+  listProjects: () => unwrap<ProjectDocument[]>(contractClient.GET('/api/v1/projects')),
+  createProject: (name: string) => unwrap<ProjectDocument>(contractClient.POST('/api/v1/projects', { body: { name } })),
+  updateProject: (id: string, name: string) => unwrap<ProjectDocument>(contractClient.PUT('/api/v1/projects/{projectId}', { params: { path: { projectId: id } }, body: { name } })),
+  deleteProject: (id: string) => unwrap<void>(contractClient.DELETE('/api/v1/projects/{projectId}', { params: { path: { projectId: id } } })),
+  listReports: () => unwrap<ReportDocument[]>(contractClient.GET('/api/v1/reports')),
+  getReport: (id: string) => unwrap<ReportDocument>(contractClient.GET('/api/v1/reports/{reportId}', { params: { path: { reportId: id } } })),
+  createReport: (input: CreateReportInput) => unwrap<ReportDocument>(contractClient.POST('/api/v1/reports', { body: { ...input, projectId: input.projectId ?? null }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
+  refreshReport: (id: string) => unwrap<ReportDocument>(contractClient.POST('/api/v1/reports/{reportId}/refresh', { params: { path: { reportId: id } }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
+  retryModule: (id: string, moduleKey: string) => unwrap<ReportDocument>(contractClient.POST('/api/v1/reports/{reportId}/modules/{moduleKey}/retry', { params: { path: { reportId: id, moduleKey } } })),
+  getUsage: () => unwrap<UsageSummary>(contractClient.GET('/api/v1/usage')),
+  deleteAccount: () => unwrap<void>(contractClient.DELETE('/api/v1/account')),
+  getProviders: () => unwrap<ProviderInfo[]>(contractClient.GET('/api/v1/providers')),
+  searchLocations: (query: string) => unwrap<LocationSearchResult[]>(contractClient.GET('/api/v1/maps/search', { params: { query: { query } } })),
+  reverseLocation: (latitude: number, longitude: number) => unwrap<LocationSearchResult>(contractClient.GET('/api/v1/maps/reverse', { params: { query: { latitude, longitude } } })),
+  getMapToken: () => unwrap<{ token: string; expiresOn: string }>(contractClient.GET('/api/v1/maps/token')),
+  createCheckout: () => unwrap<{ url: string }>(contractClient.POST('/api/v1/billing/checkout')),
+  createPortal: () => unwrap<{ url: string }>(contractClient.POST('/api/v1/billing/portal')),
+  markOffline: async (reportId: string, deviceId: string) => {
+    const response = await fetch(`${apiBase}/api/v1/offline-copies/${reportId}`, { method: 'PUT', headers: { ...(await getApiHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId }) })
+    if (!response.ok) throw new ApiError('Offline-copy metadata could not be saved.', response.status)
+  },
+  unmarkOffline: async (reportId: string, deviceId: string) => {
+    const response = await fetch(`${apiBase}/api/v1/offline-copies/${reportId}?deviceId=${encodeURIComponent(deviceId)}`, { method: 'DELETE', headers: await getApiHeaders() })
+    if (!response.ok) throw new ApiError('Offline-copy metadata could not be removed.', response.status)
+  },
+  getBranding: async () => {
+    const response = await fetch(`${apiBase}/api/v1/account/branding`, { headers: await getApiHeaders() })
+    if (!response.ok) throw new ApiError('Branding status could not be loaded.', response.status)
+    return response.json() as Promise<{ hasLogo: boolean }>
+  },
+  uploadLogo: async (file: File) => {
+    const body = new FormData()
+    body.append('logo', file)
+    const response = await fetch(`${apiBase}/api/v1/account/branding/logo`, { method: 'PUT', headers: await getApiHeaders(), body })
+    if (!response.ok) throw new ApiError((await response.json().catch(() => null) as { detail?: string; error?: string } | null)?.detail ?? 'The logo could not be uploaded.', response.status)
+    return response.json() as Promise<{ hasLogo: boolean }>
+  },
+  deleteLogo: async () => {
+    const response = await fetch(`${apiBase}/api/v1/account/branding/logo`, { method: 'DELETE', headers: await getApiHeaders() })
+    if (!response.ok) throw new ApiError('The logo could not be removed.', response.status)
+  },
+  getLogoDataUrl: async () => {
+    const response = await fetch(`${apiBase}/api/v1/account/branding/logo`, { headers: await getApiHeaders() })
+    if (!response.ok) throw new ApiError('The logo could not be loaded.', response.status)
+    const logo = await response.blob()
+    return await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(logo) })
+  },
+  download: async (path: string, fallbackName: string) => {
+    const response = await fetch(`${apiBase}${path}`, { headers: await getApiHeaders() })
+    if (!response.ok) throw new ApiError('The export could not be downloaded.', response.status)
+    const blob = await response.blob()
+    const anchor = document.createElement('a')
+    anchor.href = URL.createObjectURL(blob)
+    anchor.download = fallbackName
+    anchor.click()
+    URL.revokeObjectURL(anchor.href)
+  },
+  exportAccount: () => api.download('/api/v1/account/export', `civil-site-account-${new Date().toISOString().slice(0, 10)}.json`),
+}

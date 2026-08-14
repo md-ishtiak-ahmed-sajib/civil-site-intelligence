@@ -1,0 +1,156 @@
+using CivilSite.Core;
+
+namespace CivilSite.Tests;
+
+public sealed class ReportProcessorTests
+{
+    [Fact]
+    public async Task ProcessAsync_PreservesUsablePartialReport()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+        var providers = new ISiteDataProvider[]
+        {
+            new StubProvider("terrain", new ModuleResult("terrain", ModuleStatus.Available, "Elevation available", [], [], [], [], false, 10)),
+            new StubProvider("flood", ModuleResult.Unavailable("flood", ModuleStatus.TemporarilyUnavailable, "FEMA unavailable", "timeout", true))
+        };
+
+        await new ReportProcessor(repository, providers, new SystemClock()).ProcessAsync(report.Id, default);
+
+        var saved = await repository.GetReportForProcessingAsync(report.Id, default);
+        Assert.NotNull(saved);
+        Assert.Equal(ReportStatus.Partial, saved.Status);
+        Assert.True(saved.QuotaCredited);
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, saved.Modules["flood"].Status);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_DoesNotCreditRunWhenNoProviderHasUsableData()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+        var providers = new[]
+        {
+            new StubProvider("soils", ModuleResult.Unavailable("soils", ModuleStatus.NoData, "No mapped data", "No result"))
+        };
+
+        await new ReportProcessor(repository, providers, new SystemClock()).ProcessAsync(report.Id, default);
+
+        var saved = await repository.GetReportForProcessingAsync(report.Id, default);
+        Assert.NotNull(saved);
+        Assert.Equal(ReportStatus.Failed, saved.Status);
+        Assert.False(saved.QuotaCredited);
+    }
+
+    [Fact]
+    public async Task RetryModuleAsync_ReplacesOnlyRequestedModuleWithoutNewQuotaCharge()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        report.Modules["terrain"] = new ModuleResult("terrain", ModuleStatus.Available, "Existing terrain", [], [], [], [], false, 1);
+        report.Modules["flood"] = ModuleResult.Unavailable("flood", ModuleStatus.TemporarilyUnavailable, "Unavailable", "timeout", true);
+        report.Status = ReportStatus.Partial;
+        report.QuotaCredited = true;
+        await repository.CreateReportAsync(report, default);
+        var flood = new StubProvider("flood", new ModuleResult("flood", ModuleStatus.Available, "Flood source recovered", [], [], [], [], true, 5));
+
+        var updated = await new ReportProcessor(repository, [flood], new SystemClock()).RetryModuleAsync(report.Id, "flood", default);
+
+        Assert.Equal(ModuleStatus.Available, updated.Modules["flood"].Status);
+        Assert.Equal("Existing terrain", updated.Modules["terrain"].Summary);
+        Assert.True(updated.QuotaCredited);
+        Assert.Equal(ReportStatus.Complete, updated.Status);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_DoesNotInvokeProProviderForFreeAccount()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+        var climate = new CountingProvider("climate", new ModuleResult("climate", ModuleStatus.Available, "Should not run", [], [], [], [], false, 1));
+
+        await new ReportProcessor(repository, [climate], new SystemClock()).ProcessAsync(report.Id, default);
+
+        var saved = await repository.GetReportForProcessingAsync(report.Id, default);
+        Assert.Equal(0, climate.InvocationCount);
+        Assert.Equal(ModuleStatus.NotEntitled, saved?.Modules["climate"].Status);
+        Assert.False(saved?.QuotaCredited);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_UsesFreshProviderCacheWithoutUpstreamCall()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+        var conditions = new CountingProvider("conditions", new ModuleResult("conditions", ModuleStatus.Failed, "Should not run", [], [], [], [], false, 1));
+        var cached = new ModuleResult("conditions", ModuleStatus.Available, "Cached official conditions", [], [], [], [], false, 0);
+
+        await new ReportProcessor(repository, [conditions], new SystemClock(), new StubCache(cached)).ProcessAsync(report.Id, default);
+
+        var saved = await repository.GetReportForProcessingAsync(report.Id, default);
+        Assert.Equal(0, conditions.InvocationCount);
+        Assert.Equal("Cached official conditions", saved?.Modules["conditions"].Summary);
+        Assert.True(saved?.QuotaCredited);
+    }
+
+    private static ReportDocument CreateReport() => new()
+    {
+        Id = Guid.NewGuid().ToString("n"), UserId = "user", ProjectId = "project",
+        Site = new SiteSnapshot(29.7604, -95.3698, 1, null, DateTimeOffset.UtcNow),
+        Status = ReportStatus.Queued, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
+    };
+
+    private sealed class StubProvider(string moduleKey, ModuleResult result) : ISiteDataProvider
+    {
+        public string ModuleKey => moduleKey;
+        public Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken) => Task.FromResult(result);
+    }
+
+    private sealed class CountingProvider(string moduleKey, ModuleResult result) : ISiteDataProvider
+    {
+        public string ModuleKey => moduleKey;
+        public int InvocationCount { get; private set; }
+        public Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken)
+        {
+            InvocationCount++;
+            return Task.FromResult(result);
+        }
+    }
+
+    private sealed class StubCache(ModuleResult? result) : IProviderResultCache
+    {
+        public Task<ModuleResult?> GetAsync(string moduleKey, SiteSnapshot site, CancellationToken cancellationToken) => Task.FromResult(result);
+        public Task SetAsync(ModuleResult moduleResult, SiteSnapshot site, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class MemoryRepository : IReportRepository
+    {
+        private readonly Dictionary<string, ReportDocument> _reports = [];
+        public Task<ReportDocument> CreateReportAsync(ReportDocument report, CancellationToken cancellationToken) { _reports[report.Id] = report; return Task.FromResult(report); }
+        public Task<ReportDocument?> GetReportAsync(string userId, string reportId, CancellationToken cancellationToken) => Task.FromResult(_reports.GetValueOrDefault(reportId));
+        public Task<ReportDocument?> GetReportForProcessingAsync(string reportId, CancellationToken cancellationToken) => Task.FromResult(_reports.GetValueOrDefault(reportId));
+        public Task<IReadOnlyList<ReportDocument>> ListReportsAsync(string userId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ReportDocument>>(_reports.Values.ToArray());
+        public Task SaveReportAsync(ReportDocument report, CancellationToken cancellationToken) { _reports[report.Id] = report; return Task.CompletedTask; }
+        public Task<string?> ClaimNextQueuedReportAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+        public Task<bool> ClaimReportAsync(string reportId, bool allowResume, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> DispatchNextReportAsync(Func<string, CancellationToken, Task> dispatch, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<ProjectDocument> CreateProjectAsync(ProjectDocument project, CancellationToken cancellationToken) => Task.FromResult(project);
+        public Task<ProjectDocument?> GetProjectAsync(string userId, string projectId, CancellationToken cancellationToken) => Task.FromResult<ProjectDocument?>(null);
+        public Task<IReadOnlyList<ProjectDocument>> ListProjectsAsync(string userId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProjectDocument>>([]);
+        public Task<ProjectDocument?> UpdateProjectAsync(string userId, string projectId, string name, DateTimeOffset updatedAt, CancellationToken cancellationToken) => Task.FromResult<ProjectDocument?>(null);
+        public Task DeleteProjectAsync(string userId, string projectId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<IReadOnlyList<OfflineCopyDocument>> ListOfflineCopiesAsync(string userId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<OfflineCopyDocument>>([]);
+        public Task SaveOfflineCopyAsync(string userId, string reportId, string deviceId, DateTimeOffset savedAt, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task DeleteOfflineCopyAsync(string userId, string reportId, string deviceId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<EntitlementDocument> GetEntitlementAsync(string userId, CancellationToken cancellationToken) => Task.FromResult(new EntitlementDocument { UserId = userId });
+        public Task<EntitlementDocument?> FindEntitlementByCustomerAsync(string customerId, CancellationToken cancellationToken) => Task.FromResult<EntitlementDocument?>(null);
+        public Task SaveEntitlementAsync(EntitlementDocument entitlement, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> HasWebhookEventAsync(string eventId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> RecordWebhookEventAsync(string eventId, CancellationToken cancellationToken) => Task.FromResult(true);
+        public Task DeleteAccountAsync(string userId, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}
