@@ -2,6 +2,17 @@
 
 This is the release-gate record for the enrichment plan. `Not-connected-to-project/public-apis-master` was used only as discovery material, is excluded by `.gitignore`, and is not copied, packaged, or treated as an API license.
 
+## Latest local verification — 2026-08-15
+
+- Preserved the 130-file beta foundation in Git commit `4d65be5` on `codex/us-enrichment-release` using the repository-local author identity supplied by the owner.
+- Restored the frozen pnpm workspace and .NET solution successfully; frontend/PDF linting, two Vitest tests, the production PWA build, the Release .NET build, and all 24 deterministic .NET tests pass.
+- Regenerated the OpenAPI JSON and TypeScript client with no contract drift. Docker Compose configuration validation also passes.
+- Both opt-in live tests pass: the Houston report completes with evidence and a valid PDF, and NOAA NCEI returns the current 1991–2020 normals contract.
+- Started the local API at `http://localhost:5187` and the production PWA preview at `http://localhost:5173`. Health, manifest, shell, development authentication, and browser rendering checks pass without console errors.
+- Confirmed a Toronto report request returns HTTP 422 without changing quota. A Houston smoke report produced a valid partial snapshot with six available Free modules, seven correctly skipped Pro modules, a 13,923-byte PDF, and a working IndexedDB offline-save toggle.
+- The local smoke report honestly exposed current external limitations: FEMA was temporarily unavailable during the run, and Transportation cannot be available until an annual FHWA NBI/SNBI dataset is imported.
+- Actual Edge installation, true network-disconnected reload, Lighthouse/WACK/MSIX certification, production credentials, Azure deployment, and the seven-day soak remain manual or external release gates.
+
 ## Implemented in the repository
 
 - Authoritative Census coordinate-geography validation before quota, project creation, or queue dispatch; Azure Maps search is restricted to `countryRegion=US` and filtered again server-side.
