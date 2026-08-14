@@ -1,0 +1,52 @@
+Civil Site Intelligence Proprietary Source License
+
+Copyright (c) 2026 Md Ishtiak Ahmed Sajib, operating as Sajib-Civil-Engineer-BD.
+All rights reserved.
+
+1. Ownership
+
+The source code, application-specific documentation, visual design, original
+artwork, normalized data models, report templates, and other original material
+in this repository (collectively, the "Software") are proprietary works owned
+by Md Ishtiak Ahmed Sajib, except where a file or accompanying notice states
+otherwise.
+
+2. No general license grant
+
+No permission is granted to use, copy, modify, publish, distribute, sublicense,
+sell, reverse engineer, create derivative works from, or otherwise exploit the
+Software without prior written authorization from the copyright owner. Access
+to this repository does not grant an open-source or source-available license.
+
+Authorized contributors and service providers may use the Software only within
+the scope of their written authorization and must preserve its confidentiality
+and all copyright, license, and attribution notices.
+
+3. Distributed application and service
+
+Use of a binary, packaged PWA/MSIX, hosted service, report, or other distributed
+release is governed by the applicable Microsoft Store license terms, published
+Civil Site Intelligence terms of use, subscription terms, and privacy policy.
+This source license is not an end-user license agreement and grants no right to
+operate a competing hosted service or redistribute an application package.
+
+4. Third-party material
+
+Third-party software, public data, government records, trademarks, and other
+materials are not relicensed by this document. They remain governed by their
+respective licenses, terms, attribution requirements, and disclaimers. See
+NOTICE and THIRD_PARTY_NOTICES.md.
+
+5. Trademarks and product identity
+
+No right is granted to use Civil Site Intelligence, Sajib-Civil-Engineer-BD,
+Microsoft, Azure, the names of public agencies, or any associated names, logos,
+trade dress, package identities, or marks except as authorized by their owners.
+
+6. No warranty
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED
+"AS IS" WITHOUT WARRANTY OF ANY KIND. NOTHING IN THIS SOURCE LICENSE CREATES A
+SURVEY, ENGINEERING, ENVIRONMENTAL, REGULATORY, FLOOD, OR PROFESSIONAL OPINION.
+
+For licensing inquiries, contact ishtiaksajib.duengg@bec.edu.bd.

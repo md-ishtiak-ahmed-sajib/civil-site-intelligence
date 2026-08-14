@@ -11,7 +11,7 @@ This is the release-gate record for the enrichment plan. `Not-connected-to-proje
 - Started the local API at `http://localhost:5187` and the production PWA preview at `http://localhost:5173`. Health, manifest, shell, development authentication, and browser rendering checks pass without console errors.
 - Confirmed a Toronto report request returns HTTP 422 without changing quota. A Houston smoke report produced a valid partial snapshot with six available Free modules, seven correctly skipped Pro modules, a 13,923-byte PDF, and a working IndexedDB offline-save toggle.
 - The local smoke report honestly exposed current external limitations: FEMA was temporarily unavailable during the run, and Transportation cannot be available until an annual FHWA NBI/SNBI dataset is imported.
-- Actual Edge installation, true network-disconnected reload, Lighthouse/WACK/MSIX certification, production credentials, Azure deployment, and the seven-day soak remain manual or external release gates.
+- Actual Edge installation, true network-disconnected reload, Lighthouse/PWABuilder/MSIX certification, production credentials, Azure deployment, and the seven-day soak remain manual or external release gates. WACK is an optional deprecated local preflight; Partner Center certification is authoritative.
 
 ## Implemented in the repository
 
@@ -43,5 +43,5 @@ These items require additional implementation or source-owner validation and mus
 - Deploy Bicep to a disposable Azure resource group, verify migrations/PostGIS/backups/restore, configure a real NWS contact User-Agent, Key Vault provider keys, Entra External ID, Azure Maps RBAC/token flow, Stripe product/webhooks, DNS/HTTPS, and telemetry alert destinations.
 - Import current FHWA NBI/SNBI and approved static datasets with recorded year/checksum.
 - Approve and host privacy, terms, support, export/deletion, source attributions, and subscription disclosures.
-- Verify the Partner Center reservation and record the private Package ID, Publisher ID, and publisher display name.
-- Produce final screenshots/icons/certification credentials; run Lighthouse, PWABuilder, WACK, MSIX install/upgrade/uninstall; publish hidden, complete the seven-day soak, then enable discoverability.
+- Reverify the Partner Center reservation and approved public manifest identity recorded in `info.md`; retain non-public Partner Center identifiers only in the restricted release record.
+- Produce final screenshots/icons/certification credentials; run Lighthouse, PWABuilder, optional WACK preflight, MSIX install/upgrade/uninstall, and authoritative Partner Center certification; publish hidden, complete the seven-day soak, then enable discoverability.

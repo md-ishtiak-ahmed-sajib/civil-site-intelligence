@@ -34,6 +34,7 @@ Civil Site Intelligence is a U.S.-first preliminary site-screening PWA for civil
 | `tests/CivilSite.Tests` | Unit, integration, export, and opt-in live-provider tests |
 | `infra` | Azure Bicep deployment |
 | `docs` | Deployment, Store, security, and golden-site runbooks |
+| `scripts` | Reproducible maintenance scripts, including third-party notices |
 
 ```mermaid
 flowchart LR
@@ -50,18 +51,34 @@ flowchart LR
   API --> ENTRA["Entra External ID"]
 ```
 
+## Documentation and legal
+
+- [Build, run, deployment, and Microsoft Store guide](info.md)
+- [Proprietary source license](LICENSE)
+- [Product and data-source notice](NOTICE)
+- [Production dependency notices](THIRD_PARTY_NOTICES.md)
+- [Review-ready privacy policy](Privacy.md)
+- [Code-signing policy](code_signing_policy.md)
+- [Deployment runbook](docs/DEPLOYMENT.md)
+- [Microsoft Store release checklist](docs/STORE_RELEASE.md)
+- [Store submission draft](docs/STORE_SUBMISSION_DRAFT.md)
+- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+
+The legal documents remain review-ready drafts until their publication fields,
+retention periods, production URLs, and qualified legal review are complete.
+
 ## Local development
 
 Prerequisites: Node.js 24+, pnpm 11+, and the current .NET 10 LTS SDK.
 
 ```powershell
-pnpm install
+pnpm install --frozen-lockfile
 dotnet restore CivilSiteIntelligence.slnx
-dotnet run --project apps/api
+dotnet run --project apps/api --launch-profile http
 pnpm dev
 ```
 
-Open `http://localhost:5173`. In Development, `X-User-Id` supplies an isolated demo identity. Production requires a configured Entra authority and audience; the development handler must not be used for a deployed environment.
+Open `http://localhost:5173/app`. In Development, `X-User-Id` supplies an isolated demo identity. Production requires a configured Entra authority and audience; the development handler must not be used for a deployed environment.
 
 SQLite is used by default. To exercise PostgreSQL locally:
 
@@ -70,7 +87,7 @@ docker compose up --build
 pnpm dev
 ```
 
-Copy `.env.example` to an untracked environment file and supply only the services being tested. No government-provider secret is sent to the browser.
+`.env.example` is a configuration-key reference; the root file is not loaded automatically by Vite or .NET. Set variables in the current shell, component-specific local files, .NET user secrets, or the deployment secret store. No government-provider secret is sent to the browser.
 
 ## Verification
 
@@ -102,6 +119,6 @@ The importer accepts legacy and transitional aliases, converts legacy packed coo
 
 ## Release boundary
 
-Hosted code can be deployed without a Store resubmission. Changes to manifest identity, scope, start URL, icons, capabilities, or package metadata require a new PWABuilder/MSIX submission. Follow [the deployment runbook](docs/DEPLOYMENT.md) and [the Store checklist](docs/STORE_RELEASE.md) before exposing the listing publicly.
+Hosted code can be deployed without a Store resubmission. Changes to manifest identity, scope, start URL, icons, capabilities, or package metadata require a new PWABuilder/MSIX submission. Follow [the complete operator guide](info.md), [deployment runbook](docs/DEPLOYMENT.md), and [Store checklist](docs/STORE_RELEASE.md) before exposing the listing publicly.
 
-This repository is a tested beta implementation, not a submitted Store package. The Bicep template compiles and wires user-assigned identities to Key Vault, Blob, Service Bus, and optional ACR pull access; a disposable Azure deployment is still required. Before paid/public launch, complete the open items in [implementation status](docs/IMPLEMENTATION_STATUS.md), configure the production Entra/Stripe/Maps identities and stable HTTPS domain, import current static datasets, run the golden-site/beta soak gates, and package against the reserved Partner Center product identity. Review and complete the [Store submission copy](docs/STORE_SUBMISSION_DRAFT.md), [privacy draft](docs/PRIVACY_POLICY_DRAFT.md), and [terms draft](docs/TERMS_DRAFT.md) with qualified counsel before publishing them.
+This repository is a tested beta implementation, not a submitted Store package. The Bicep template compiles and wires user-assigned identities to Key Vault, Blob, Service Bus, and optional ACR pull access; a disposable Azure deployment is still required. Before paid/public launch, complete the open items in [implementation status](docs/IMPLEMENTATION_STATUS.md), configure the production Entra/Stripe/Maps identities and stable HTTPS domain, import current static datasets, run the golden-site/beta soak gates, and package against the reserved Partner Center product identity. Review and complete the [Store submission copy](docs/STORE_SUBMISSION_DRAFT.md), [canonical privacy policy](Privacy.md), and [terms draft](docs/TERMS_DRAFT.md) with qualified counsel before publishing them.

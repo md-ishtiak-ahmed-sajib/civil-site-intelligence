@@ -20,3 +20,12 @@ playwright-report/
 test-results/
 artifacts/
 Not-connected-to-project/
+
+# Private code-signing material must never be committed.
+*.pfx
+*.p12
+*.pvk
+*.snk
+*.key
+*.pem
+signing/

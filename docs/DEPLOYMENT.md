@@ -1,5 +1,7 @@
 # Deployment runbook
 
+Use this runbook with the root [operator guide](../info.md), [privacy policy source](../Privacy.md), and [code-signing policy](../code_signing_policy.md).
+
 ## Environment inventory
 
 Create separate `dev`, `beta`, and `prod` resource groups. Deploy `infra/main.bicep` with unique lowercase `appName`, immutable container image digests, Entra authority/audience, Azure Maps account client ID, and a generated PostgreSQL administrator password.
@@ -52,4 +54,4 @@ Before promotion, run the golden-site matrix, one-provider/total-outage tests, b
 
 - Deploy the locally and CI-compiled Bicep template to a disposable Azure environment before beta promotion; local compilation does not validate subscription policy, resource-provider registration, RBAC propagation, or quota.
 - Complete production Entra user-flow configuration, Stripe products/webhooks, Key Vault secret references, DNS, provider contract probes, and the seven-day direct-link soak.
-- The PWABuilder/MSIX package requires the production domain and the actual Partner Center Package ID, Publisher ID, and publisher display name; these are intentionally not committed.
+- The PWABuilder/MSIX package requires the stable production domain and the approved public manifest identity: Name `Sajib-Civil-Engineer-BD.CivilSiteIntelligence`, Publisher `CN=5F94008D-1A8C-4CB5-AB4F-7470ED48FD13`, and PublisherDisplayName `Sajib-Civil-Engineer-BD`. Store ID is `9PGHVHW7RJ1Z`. Package Family Name, Package SID, MSA app ID, certification credentials, and signing secrets must not be committed.

@@ -1,0 +1,66 @@
+Civil Site Intelligence
+Copyright (c) 2026 Md Ishtiak Ahmed Sajib, operating as Sajib-Civil-Engineer-BD.
+
+This NOTICE is an attribution and provenance record. It does not replace the
+repository LICENSE, the end-user terms, any third-party license, or an upstream
+data provider's terms and disclaimers.
+
+Third-party software
+--------------------
+
+Civil Site Intelligence includes or depends on third-party software. The
+resolved production dependency inventory, applicable licenses, copyright
+notices, and non-standard terms are recorded in THIRD_PARTY_NOTICES.md. Those
+components remain the property of their respective owners.
+
+Azure Maps Web SDK is Microsoft distributable code governed by the Microsoft
+Azure Maps Web SDK license included in THIRD_PARTY_NOTICES.md. Microsoft Azure,
+Microsoft Entra, Microsoft Edge, Microsoft Store, Windows, Stripe, and all other
+third-party product names and marks belong to their respective owners.
+
+Public-data provenance
+----------------------
+
+Reports may contain observations or evidence derived from authoritative United
+States public sources, including:
+
+- U.S. Census Bureau Geocoder and TIGER/Line or TIGERweb geography services;
+- Federal Emergency Management Agency National Flood Hazard Layer;
+- U.S. Department of Agriculture NRCS Soil Data Access;
+- U.S. Geological Survey elevation, National Map hydrography, Water Data,
+  earthquake, wetland-hosting, and MRLC/NLCD services;
+- NOAA National Weather Service and National Centers for Environmental
+  Information;
+- U.S. Environmental Protection Agency ECHO and AirNow;
+- U.S. Department of Energy National Renewable Energy Laboratory PVWatts;
+- U.S. Fish and Wildlife Service National Wetlands Inventory;
+- Federal Highway Administration NBI/SNBI data; and
+- identified official New York City, Chicago, District of Columbia, Texas,
+  California, and Florida state or local portals, plus Data.gov metadata.
+
+Each immutable report snapshot is expected to preserve its own provider name,
+source URL or record identifier, retrieval time, effective or observed time
+when available, coverage, precision, units, checksum, and source disclaimer.
+Government-source availability, accuracy, currency, completeness, and coverage
+are not guaranteed. Public availability does not mean that every dataset is
+copyright-free or unrestricted; source-specific terms continue to apply.
+
+No endorsement or professional conclusion
+-----------------------------------------
+
+No government agency, Microsoft, Stripe, or other provider sponsors, certifies,
+or endorses Civil Site Intelligence. Their names identify sources or service
+providers only. The product provides preliminary screening and does not provide
+a survey, flood determination, engineering design, environmental due-diligence
+opinion, regulatory determination, code-compliance finding, or professional
+advice.
+
+Excluded discovery catalog
+--------------------------
+
+The directory Not-connected-to-project/public-apis-master was used only as
+discovery material. It is excluded from the product repository and packages,
+is not redistributed by Civil Site Intelligence, and is not treated as a grant
+of rights to any API listed by that catalog.
+
+Questions about this notice: ishtiaksajib.duengg@bec.edu.bd

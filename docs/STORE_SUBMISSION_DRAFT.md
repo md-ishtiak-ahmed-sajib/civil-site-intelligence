@@ -1,13 +1,16 @@
 # Microsoft Store submission draft
 
-> Owner review required. Replace every bracketed value and validate the current Partner Center fields before submission.
+> Owner review required. Replace every remaining bracketed value, obtain legal approval, and validate current Partner Center fields and Store policies before submission.
 
 ## Product identity
 
 - Store name: **Civil Site Intelligence**
-- Package/Identity/Name: `[FROM PARTNER CENTER]`
-- Publisher ID: `[FROM PARTNER CENTER]`
-- Publisher display name: `[LEGAL PUBLISHER NAME]`
+- Package/Identity/Name: `Sajib-Civil-Engineer-BD.CivilSiteIntelligence`
+- Package/Identity/Publisher: `CN=5F94008D-1A8C-4CB5-AB4F-7470ED48FD13`
+- Package/Properties/PublisherDisplayName: `Sajib-Civil-Engineer-BD`
+- Store ID: `9PGHVHW7RJ1Z`
+- Store URL: `https://apps.microsoft.com/detail/9PGHVHW7RJ1Z`
+- Store protocol URL: `ms-windows-store://pdp/?productid=9PGHVHW7RJ1Z`
 - Product type: PWA packaged as MSIX through PWABuilder
 - Price: Free download
 - Initial market: United States
@@ -51,7 +54,9 @@ Civil Site Intelligence Pro costs USD $19 per month and is purchased through Str
 5. Stripe checkout is optional for normal Free use. Test-mode billing instructions are `[PROVIDE SECURELY IN PARTNER CENTER NOTES]`.
 6. Project coordinates and account identifiers are stored in the cloud. Account export and deletion are available under Account. Offline copies are cleared from the current device on sign-out or deletion.
 7. The app never presents a missing source as no risk. It prominently states the preliminary-screening limitation in the report and exported PDF.
-8. Support: `[SUPPORT URL]` / `[SUPPORT EMAIL]`. Privacy: `[PRIVACY URL]`. Terms: `[TERMS URL]`.
+8. Support: `[SUPPORT URL]` / `ishtiaksajib.duengg@bec.edu.bd`. Privacy: `[PRIVACY URL]`. Terms: `[TERMS URL]`.
+
+Do not place test credentials in this file. Supply them only through Partner Center's protected certification-notes field. The canonical review-ready policy source is [`Privacy.md`](../Privacy.md); it must be approved and hosted before submission.
 
 ## Asset and questionnaire record
 
@@ -61,3 +66,13 @@ Civil Site Intelligence Pro costs USD $19 per month and is purchased through Str
 - Location disclosure: the app uses a location explicitly entered or selected by the user; it does not request continuous/background device location
 - Account and personal-data disclosure: accounts, saved site locations, billing identifiers, and optional company branding are processed
 - Test account credentials: `[STORE-ONLY TEST ACCOUNT — PROVIDE IN PARTNER CENTER, NEVER COMMIT]`
+
+## Publisher contact record
+
+- Developer/publisher display: **Sajib-Civil-Engineer-BD**
+- Individual operator: **Md Ishtiak Ahmed Sajib**
+- Public privacy email: `ishtiaksajib.duengg@bec.edu.bd`
+- Public postal address: Golabari, Puraton Bazar, Kurigram, Rangpur 5660, Bangladesh
+- Public telephone: `+8801783889301`
+- Production domain and hosted privacy/terms/support URLs: `[CONFIGURE BEFORE SUBMISSION]`
+- Legal/privacy approval: `[REQUIRED BEFORE SUBMISSION]`
