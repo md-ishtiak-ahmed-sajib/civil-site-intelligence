@@ -54,6 +54,7 @@ flowchart LR
 ## Documentation and legal
 
 - [Build, run, deployment, and Microsoft Store guide](info.md)
+- [Product feature guide](feature.md)
 - [Proprietary source license](LICENSE)
 - [Product and data-source notice](NOTICE)
 - [Production dependency notices](THIRD_PARTY_NOTICES.md)
