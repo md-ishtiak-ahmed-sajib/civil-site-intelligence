@@ -1,65 +1,39 @@
-# Civil Site Intelligence — build, run, test, deploy, and publish
+# Civil Site Intelligence — build, run, test, and publish
 
-This is the canonical operator guide for the Civil Site Intelligence Windows
-PWA/MSIX product. Run commands from the repository root:
+This guide shows one recommended way to run and test Civil Site Intelligence on a Windows PC. It also explains how to prepare the app for the Microsoft Store.
 
-```powershell
-Set-Location "D:\Project\Civil Site Intelligence"
-```
+The recommended local setup uses SQLite, the built-in development sign-in, the worker inside the API, and the built-in PDF generator. You do not need Azure, Stripe, Docker, PostgreSQL, or paid-provider keys for basic Free-plan testing.
 
-The product is preliminary site screening only. It is not a survey, engineering
-design, environmental due-diligence opinion, flood determination, regulatory
-determination, or professional advice.
+Civil Site Intelligence provides preliminary site screening only. It is not a survey, engineering design, flood determination, regulatory decision, or professional advice.
 
-## 1. Product and Store identity
+## 1. Install the required tools
 
-| Field | Value |
-| --- | --- |
-| Product name | Civil Site Intelligence |
-| Developer | Md Ishtiak Ahmed Sajib |
-| Publisher display name | Sajib-Civil-Engineer-BD |
-| Package identity name | `Sajib-Civil-Engineer-BD.CivilSiteIntelligence` |
-| Package publisher | `CN=5F94008D-1A8C-4CB5-AB4F-7470ED48FD13` |
-| Store ID | `9PGHVHW7RJ1Z` |
-| Store URL | `https://apps.microsoft.com/detail/9PGHVHW7RJ1Z` |
-| Store protocol URL | `ms-windows-store://pdp/?productid=9PGHVHW7RJ1Z` |
+Use Windows 10 or 11 with PowerShell. Install:
 
-Do not add the Package Family Name, Package SID, MSA app ID, test credentials,
-or private Partner Center records to this repository.
+- [Git](https://git-scm.com/download/win)
+- [Node.js](https://nodejs.org/) version 24 or newer
+- [pnpm](https://pnpm.io/installation) version 11 or newer
+- [.NET SDK](https://dotnet.microsoft.com/download) version 10
+- [Microsoft Edge](https://www.microsoft.com/edge)
 
-Immediately verify the reserved name in Partner Center. Microsoft may remove an
-unused reservation after three months. A reservation is not trademark clearance.
-
-## 2. Prerequisites
-
-Required for local work:
-
-- Windows 10 or 11 and PowerShell 7;
-- Git;
-- Node.js 24 or later;
-- pnpm 11 or later through Corepack;
-- .NET 10 SDK matching `global.json`; and
-- Microsoft Edge for PWA installation and Windows behavior.
-
-Optional by task:
-
-- Docker Desktop for PostgreSQL/PostGIS and container builds;
-- Azure CLI/Bicep for infrastructure deployment;
-- PWABuilder for Store packaging;
-- Windows SDK tools for optional local package inspection/WACK preflight; and
-- a local Chromium executable or the supplied container for Playwright PDF tests.
-
-Verify the main toolchain:
+Check the installed versions in PowerShell:
 
 ```powershell
 git --version
 node --version
 pnpm --version
 dotnet --version
-docker --version
 ```
 
-## 3. Restore dependencies
+## 2. Prepare the project once
+
+Open PowerShell and go to the project folder:
+
+```powershell
+Set-Location "D:\Project\Civil Site Intelligence"
+```
+
+Install the locked JavaScript packages and restore the .NET projects:
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -67,326 +41,188 @@ dotnet restore CivilSiteIntelligence.slnx
 dotnet tool restore
 ```
 
-Do not commit `node_modules`, `bin`, `obj`, `dist`, databases, artifacts,
-environment files, provider keys, Stripe secrets, or signing material.
+Run these setup commands again only when dependencies or .NET tools change.
 
-## 4. Run locally with SQLite
+## 3. Run the app locally
 
-SQLite, local artifact storage, development authentication, and the in-process
-worker are the default development path. Start the API in terminal 1:
+You need two PowerShell terminals.
+
+### Terminal 1 — start the API
 
 ```powershell
 Set-Location "D:\Project\Civil Site Intelligence"
-$env:ASPNETCORE_ENVIRONMENT = "Development"
+
 $env:Database__Path = "data/civil-site-local.db"
 $env:Providers__NwsUserAgent = "CivilSiteIntelligence/0.2 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
+
 dotnet run --project apps/api --launch-profile http
 ```
 
-The API listens at `http://localhost:5187`. Confirm health:
+Leave this terminal running. The API is available at `http://localhost:5187`.
 
-```powershell
-Invoke-WebRequest http://localhost:5187/health
-```
-
-Start the Vite PWA in terminal 2:
+### Terminal 2 — check the API and start the web app
 
 ```powershell
 Set-Location "D:\Project\Civil Site Intelligence"
+
+Invoke-WebRequest http://localhost:5187/health
 pnpm dev
 ```
 
-Open `http://localhost:5173/app`. Development requests use the isolated
-`demo-user` identity unless Entra is configured. Address search and the live
-Azure basemap require Azure Maps configuration; direct coordinates and the
-sample locations work without it. Free reports show Pro modules as
-`not_entitled` and do not call those upstream providers.
+Leave this terminal running and open this address in Microsoft Edge:
 
-Recommended initial test:
+`http://localhost:5173/app`
 
-- Houston: latitude `29.7604`, longitude `-95.3698`, radius `1` mile.
-- Toronto rejection: latitude `43.6532`, longitude `-79.3832`; expect HTTP 422
-  without quota use.
+Local development automatically uses the isolated `demo-user` account. Free-plan rules still apply, and Pro modules correctly appear as `not_entitled` without calling their providers.
 
-Stop a foreground process with `Ctrl+C`. To start with a fresh development
-allowance without deleting an existing database, change `Database__Path` to a
-new filename and restart the API.
+Stop either process by selecting its terminal and pressing `Ctrl+C`.
 
-## 5. Run with PostgreSQL/PostGIS
+## 4. Perform a basic report test
 
-Start PostgreSQL and the API container:
+Create a report with this U.S. sample:
+
+- Location: Houston, Texas
+- Latitude: `29.7604`
+- Longitude: `-95.3698`
+- Radius: `1 mile`
+
+Check that:
+
+1. The report is created and at least one available module returns information.
+2. Each module clearly shows its source status and limitations.
+3. Pro modules show `not_entitled` for the development Free user.
+4. The PDF downloads and has the Free-plan watermark.
+5. A completed report can be saved for offline reading.
+6. Starting a new report is disabled while the browser is offline.
+
+A `partial` report is valid when one provider works and another provider is unavailable. Missing or unavailable information must never be treated as “no risk.”
+
+Test the U.S.-only boundary with Toronto:
+
+- Latitude: `43.6532`
+- Longitude: `-79.3832`
+
+The app must reject the location with HTTP 422 before creating a report or consuming quota.
+
+## 5. Build and test the code
+
+Stop the local API and web app, then run this complete verification from the project folder:
 
 ```powershell
-docker compose up --build
+Set-Location "D:\Project\Civil Site Intelligence"
+
+pnpm lint
+pnpm test
+pnpm build
+
+dotnet build CivilSiteIntelligence.slnx -c Release
+dotnet test tests/CivilSite.Tests -c Release --filter "Category!=Live"
+
+pnpm contracts:generate
+git diff --exit-code -- apps/web/openapi.json apps/web/src/generated/api-schema.ts
 ```
 
-Then run the PWA separately:
+The PWA build is created in `apps/web/dist`. The build must finish without errors, all tests must pass, and the contract check must show no differences.
+
+## 6. Test the installable PWA before publishing
+
+Start the API again by following Terminal 1 in section 3. In another PowerShell terminal, run:
 
 ```powershell
-pnpm dev
-```
+Set-Location "D:\Project\Civil Site Intelligence"
 
-The Compose configuration is for local development only. Its password must not
-be reused in beta or production. For a host-run API against PostgreSQL, set a
-TLS-capable production-style connection string:
-
-```powershell
-$env:ConnectionStrings__Postgres = "Host=localhost;Port=5432;Database=civilsite;Username=civilsite;Password=<local-password>"
-dotnet run --project apps/api --launch-profile http
-```
-
-Remove the variable before returning to SQLite:
-
-```powershell
-Remove-Item Env:ConnectionStrings__Postgres -ErrorAction SilentlyContinue
-```
-
-## 6. Test the production PWA locally
-
-The Vite development server does not represent the final service-worker build.
-Keep the API running, then build with an explicit API origin:
-
-```powershell
 $env:VITE_API_BASE_URL = "http://localhost:5187"
 pnpm --filter @civil-site/web build
 pnpm --filter @civil-site/web preview --host localhost --port 5173
 ```
 
-Open `http://localhost:5173/app` in Edge. Verify the manifest, service worker,
-standalone display, shortcuts, report generation, PDF, user-controlled update
-prompt, offline save, offline launch, and disabled new scans while offline.
-Install locally from **Edge > Apps > Install Civil Site Intelligence**.
+Open `http://localhost:5173/app` in Microsoft Edge. Select **Apps > Install Civil Site Intelligence**.
 
-## 7. PDF renderer
+Test the installed app:
 
-If `PdfRenderer__BaseUrl` is empty, the API uses the built-in fallback PDF.
-To test the isolated Playwright renderer without installing Chromium locally:
+1. Launch it from the Windows Start menu.
+2. Create and open a report.
+3. Download the PDF.
+4. Save a completed report offline.
+5. Disconnect the internet and reopen that saved report.
+6. Confirm that a new report and Refresh are disabled offline.
+7. Restore the internet connection and confirm that app updates ask for permission instead of silently reloading an active report.
 
-```powershell
-docker build --file apps/pdf-renderer/Dockerfile --tag civil-site-pdf:local .
-docker run --rm --name civil-site-pdf -p 3000:3000 civil-site-pdf:local
-```
+This is a local PWA test. It is not the final Microsoft Store package.
 
-Before starting the API in another terminal:
+## 7. Prepare the production app
 
-```powershell
-$env:PdfRenderer__BaseUrl = "http://localhost:3000"
-```
+Do not submit the local app address to Microsoft. First deploy the complete app to one stable HTTPS domain that you control.
 
-The renderer blocks external page requests and listens on port 3000.
+Before packaging, production must have:
 
-## 8. Deterministic verification
+- Production Microsoft Entra External ID sign-in.
+- Azure Maps for address search and maps.
+- Stripe production billing and verified webhooks.
+- Required government-provider keys stored in Azure Key Vault.
+- PostgreSQL/PostGIS, report storage, migrations, backups, and current imported datasets.
+- Production monitoring and alerts for report, provider, queue, PDF, and billing failures.
+- Working account export and deletion.
+- Public HTTPS pages for the privacy policy, terms, and support.
+- Final legal and professional review.
+- Passing accessibility, security, billing, offline, PDF, provider-failure, and representative-site tests.
 
-```powershell
-pnpm lint
-pnpm test
-pnpm build
-dotnet build CivilSiteIntelligence.slnx -c Release
-dotnet test tests/CivilSite.Tests -c Release --filter "Category!=Live"
-```
+The repository is still a beta foundation. Complete every unfinished release item in [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) before Store submission.
 
-Regenerate and verify the frontend/backend contract:
+Never place provider secrets, Stripe secrets, passwords, test accounts, or signing files in the PWA, Git repository, screenshots, or Store listing.
 
-```powershell
-pnpm contracts:generate
-git diff --exit-code -- apps/web/openapi.json apps/web/src/generated/api-schema.ts
-```
+## 8. Use the approved Microsoft Store identity
 
-Opt-in live tests call government services and can take up to 90 seconds:
+Enter these values exactly when PWABuilder requests the Partner Center identity:
 
-```powershell
-$env:Providers__NwsUserAgent = "CivilSiteIntelligence/0.2 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
-dotnet test tests/CivilSite.Tests -c Release --filter "Category=Live"
-```
+| Field | Value |
+| --- | --- |
+| App name | Civil Site Intelligence |
+| Package identity name | `Sajib-Civil-Engineer-BD.CivilSiteIntelligence` |
+| Publisher | `CN=5F94008D-1A8C-4CB5-AB4F-7470ED48FD13` |
+| Publisher display name | `Sajib-Civil-Engineer-BD` |
+| Store ID | `9PGHVHW7RJ1Z` |
 
-A partial report is a valid outcome when at least one entitled source returns
-usable data. An unavailable source must never be interpreted as no risk.
+Verify that the **Civil Site Intelligence** name reservation is still active in Partner Center before packaging.
 
-## 9. Release builds
+## 9. Package and submit to the Microsoft Store
 
-Build browser and PDF assets:
+Use this single publishing path:
 
-```powershell
-pnpm build
-```
+1. Open the deployed production PWA in Edge and test sign-in, reports, billing, exports, offline reading, privacy links, and account deletion.
+2. Enter the production HTTPS URL in [PWABuilder](https://www.pwabuilder.com/).
+3. Fix every important manifest, service-worker, icon, HTTPS, and security finding in the PWABuilder report.
+4. Select **Package for stores > Windows**.
+5. Enter the exact identity values from section 8 and download the Windows package.
+6. Test the package on clean supported Windows 10 and 11 computers. Test install, launch, upgrade, offline use, and uninstall.
+7. Open the Civil Site Intelligence product in Partner Center and start a submission.
+8. Set the Store download price to **Free**, the initial market to **United States**, and the category to **Productivity**. Use **Business** as the secondary category if it is available.
+9. Upload the package created by PWABuilder.
+10. Complete pricing and availability, properties, age rating, packages, Store listing, privacy information, and submission options.
+11. Provide the final description, feature list, icons, subscription disclosure, privacy URL, terms URL, support contact, and at least four current screenshots.
+12. Give Microsoft working Free and Pro certification accounts and clear test instructions through Partner Center. Never add these credentials to Git.
+13. Explain the online-data requirement, Stripe subscription, Free allowance, partial results, location handling, offline limits, exports, and preliminary-screening disclaimer in the certification notes.
+14. Publish the first approved release as hidden or available by direct link only.
+15. Test production for seven days. Make the Store listing publicly discoverable only after there are no unresolved authentication, billing, privacy, provider, monitoring, or PDF problems.
 
-The PWA output is `apps/web/dist`; the compiled PDF renderer is
-`apps/pdf-renderer/dist` (its production container also supplies Chromium).
+Microsoft signs the certified Store MSIX package. You do not need to buy or manage a commercial code-signing certificate for this Store-only publishing path.
 
-Publish .NET services to ignored artifact directories:
+Current official guidance:
 
-```powershell
-dotnet publish apps/api/CivilSite.Api.csproj -c Release -o artifacts/api
-dotnet publish apps/worker/CivilSite.Worker.csproj -c Release -o artifacts/worker
-```
+- [Publish a PWA to the Microsoft Store](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/microsoft-store)
+- [Microsoft Store PWA submission checklist](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/pwa/create-app-submission)
+- [Microsoft code-signing guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
 
-These commands place the API and worker outputs in `artifacts/api` and
-`artifacts/worker`. The entire `artifacts` directory is ignored by Git.
+## 10. Update the app after publishing
 
-Build production container images with immutable release tags or digests:
+Normal hosted updates to the frontend, API, or service worker usually do not require a new Store package. Deploy them through the normal production release process.
 
-```powershell
-$releaseVersion = "0.1.0"
-docker build --file apps/api/Dockerfile --tag "civil-site-api:$releaseVersion" .
-docker build --file apps/worker/Dockerfile --tag "civil-site-worker:$releaseVersion" .
-docker build --file apps/pdf-renderer/Dockerfile --tag "civil-site-pdf:$releaseVersion" .
-```
+Create a new PWABuilder package and Partner Center submission when you change the PWA manifest, app identity, name, icons, scope, start URL, declared capabilities, or package metadata.
 
-Do not bake environment-specific URLs, provider credentials, signing keys, or
-Stripe secrets into source, PWA assets, or images.
+## Essential troubleshooting
 
-## 10. Configuration
-
-`.env.example` is a key-name reference. The repository root `.env` is not
-automatically loaded by .NET or by the Vite project under `apps/web`. Set values
-through the shell, a deliberate local loader, CI environment, Container Apps
-configuration, or Key Vault references.
-
-Important production settings include:
-
-- `ConnectionStrings__Postgres`;
-- `Authentication__Authority` and `Authentication__Audience`;
-- `AzureMaps__ClientId` and `VITE_AZURE_MAPS_CLIENT_ID`;
-- `ServiceBus__FullyQualifiedNamespace` and `ServiceBus__QueueName`;
-- `Storage__ServiceUri` and `Storage__Container`;
-- `PdfRenderer__BaseUrl`;
-- `Stripe__SecretKey`, `Stripe__WebhookSecret`, and `Stripe__ProPriceId`;
-- `Providers__NwsUserAgent`, `Providers__AirNowApiKey`, and
-  `Providers__NrelApiKey`; and
-- `VITE_API_BASE_URL`, `VITE_ENTRA_*`, `VITE_PRIVACY_URL`,
-  `VITE_TERMS_URL`, and `VITE_SUPPORT_URL`.
-
-All provider and billing secrets stay server-side. Only `VITE_*` values are
-compiled into the browser bundle, so they must never contain a secret.
-
-## 11. Production Azure deployment
-
-Before packaging for the Store:
-
-1. Register and verify an owner-controlled HTTPS domain.
-2. Create separate dev, beta, and production Azure environments.
-3. Build and push immutable API, worker, and PDF image digests to ACR.
-4. Deploy `infra/main.bicep` following `docs/DEPLOYMENT.md`.
-5. Configure Entra External ID user flows, redirect/logout URLs, API scope, and
-   audience.
-6. Configure Azure Maps managed-identity access and the browser account ID.
-7. Store Stripe, AirNow, NREL, and other secrets in Key Vault.
-8. Verify Service Bus, Blob, PostgreSQL/PostGIS migrations, backups, restore,
-   private networking, DNS/TLS, telemetry, dashboards, and alert destinations.
-9. Import the current FHWA NBI/SNBI dataset and record its year/checksum.
-10. Host the approved privacy, terms, and support pages and build the PWA with
-    their production URLs.
-11. Run the golden-site matrix and the seven-day beta/direct-link soak.
-
-Do not deploy the Development authentication handler to a public environment.
-
-## 12. Package with PWABuilder
-
-1. Verify that the production PWA is online over HTTPS and that the manifest
-   `id`, `start_url`, `scope`, icons, and service worker are final.
-2. Submit the production URL to [PWABuilder](https://www.pwabuilder.com/), resolve
-   report-card action items, then choose **Package for stores > Windows**.
-3. Use the exact Name, Publisher, and PublisherDisplayName in section 1.
-4. Generate the Partner Center submission artifact and retain its SHA-256 hash,
-   PWABuilder options, Git commit, and test record privately.
-5. Install the test package on clean supported Windows 10/11 machines. Exercise
-   fresh install, launch, shortcuts, upgrade, offline behavior, update prompt,
-   authentication, billing, export, and uninstall.
-
-For a Store MSIX/PWA submission, Microsoft signs the certified package. Do not
-buy or upload a production PFX for this Store-only path. Follow
-`code_signing_policy.md`.
-
-Windows App Certification Kit can be retained as an optional local preflight,
-but Microsoft now marks WACK as deprecated. Partner Center preprocessing and
-certification are authoritative.
-
-## 13. Partner Center submission
-
-1. Verify the Civil Site Intelligence name reservation and product identity.
-2. Start an MSIX/PWA submission.
-3. Set the Store download price to Free, initial market to United States,
-   Productivity as primary category, and Business as secondary where available.
-4. Upload the PWABuilder Windows package.
-5. Complete properties, age rating, pricing/availability, package, listing,
-   privacy information, and submission options.
-6. Declare that accounts, project locations, billing identifiers, and optional
-   branding are processed; supply the public privacy URL.
-7. Supply an owner-controlled website/support URL or support email. Microsoft
-   does not provide application support.
-8. Provide at least four current screenshots: Projects, New Report, completed
-   Report/Map, and Evidence/PDF. One is the technical minimum; four or more are
-   recommended for a complete listing.
-9. Provide certification notes and non-expiring test accounts for Free and Pro
-   flows. Never commit test credentials.
-10. Disclose Stripe checkout, USD $19/month Pro terms, limits, cancellation,
-    online-data dependence, partial reports, offline limitations, location
-    handling, and the preliminary-screening boundary.
-11. Select available-but-not-discoverable/direct-link visibility or a publishing
-    hold for the first release.
-12. Submit for certification, correct every certification defect, complete the
-    seven-day production soak, and only then enable public discoverability.
-
-The current Store permits non-gaming apps to use an appropriate secure commerce
-provider, but recheck the effective Store policy at every submission. The user
-must see Stripe identified as the transaction provider and confirm the purchase.
-
-Microsoft Store references:
-
-- [PWA submission checklist](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/pwa/create-app-submission)
-- [PWABuilder Store packaging](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/microsoft-store)
-- [Code-signing options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
-- [Current Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies)
-- [PWA pricing and visibility](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/pwa/price-and-availability)
-- [Name reservations](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/add-on/reserve-your-apps-name)
-
-## 14. Updates after publication
-
-Ordinary hosted HTML, CSS, JavaScript, API, and service changes can deploy through
-the controlled web/cloud release process without a new Store package. Changes to
-manifest identity, scope, start URL, icons, declared capabilities, or package
-metadata require a new PWABuilder package and Partner Center submission.
-
-Never reload an active report silently. Preserve the user-confirmed service-
-worker update prompt and immutable report snapshots.
-
-## 15. Required legal and release records
-
-- `LICENSE` — proprietary repository source license;
-- `NOTICE` — product, provider, and attribution notice;
-- `THIRD_PARTY_NOTICES.md` — resolved production dependency notices;
-- `Privacy.md` — canonical review-ready privacy policy;
-- `code_signing_policy.md` — approved signing and release controls;
-- `docs/TERMS_DRAFT.md` — terms requiring final legal approval;
-- `docs/STORE_SUBMISSION_DRAFT.md` — listing and certification material; and
-- `docs/IMPLEMENTATION_STATUS.md` — remaining technical and external gates.
-
-After any dependency change, regenerate the production dependency inventory:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Generate-ThirdPartyNotices.ps1
-git diff -- THIRD_PARTY_NOTICES.md
-```
-
-The repository LICENSE is not the Store end-user EULA. Finalize and host terms
-and privacy pages before representing them as production legal documents.
-
-## 16. Common troubleshooting
-
-- **Port already used:** stop the existing process or find it with
-  `Get-NetTCPConnection -LocalPort 5173,5187,3000`.
-- **NWS says not configured:** set a valid monitored `Providers__NwsUserAgent`
-  before starting the API.
-- **Address search/map unavailable:** configure Azure Maps or enter WGS84
-  coordinates directly.
-- **Pro modules are not included:** expected for a Free entitlement; configure
-  Stripe test mode and signed webhooks to test Pro end-to-end.
-- **Transportation unavailable:** import an official annual FHWA NBI/SNBI CSV.
-- **Partial report:** inspect per-module evidence/status; partial is valid when
-  at least one entitled source returns usable information.
-- **Preview cannot reach API:** rebuild with `VITE_API_BASE_URL` set and confirm
-  API CORS `App__PublicUrl` exactly matches the PWA origin.
-- **PDF renderer fails:** use the fallback by clearing `PdfRenderer__BaseUrl`, or
-  verify the renderer health endpoint and Chromium/container configuration.
-- **Free allowance exhausted:** start the API with a new `Database__Path` for a
-  separate development database; do not delete a database you need to retain.
+- **Port 5173 or 5187 is already being used:** stop the older app process, then start the API and web app again.
+- **NWS is not configured:** restart the API after setting `Providers__NwsUserAgent` exactly as shown in section 3.
+- **Address search or the map is unavailable:** Azure Maps is not required for the Houston coordinate test. Enter latitude and longitude directly.
+- **The report is partial:** this is valid when at least one provider returned useful information. Review each module status and evidence.
+- **The Free allowance is exhausted:** stop the API, change `Database__Path` to a new local filename, and restart it. Keep the old database if you need its reports.
