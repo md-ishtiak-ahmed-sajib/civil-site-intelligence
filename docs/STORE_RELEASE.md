@@ -3,6 +3,7 @@
 ## Identity first
 
 - Verify the **Civil Site Intelligence** reservation status and expiration in Partner Center now; a reservation is not trademark clearance.
+- Verify whether the Partner Center account must be a company account for the public publisher name `Sajib-Civil-Engineer-BD`; complete any required verification or account conversion before submission.
 - Use Package/Identity/Name `Sajib-Civil-Engineer-BD.CivilSiteIntelligence`, Package/Identity/Publisher `CN=5F94008D-1A8C-4CB5-AB4F-7470ED48FD13`, and PublisherDisplayName `Sajib-Civil-Engineer-BD` exactly.
 - Use Store ID `9PGHVHW7RJ1Z`; do not commit Package Family Name, Package SID, MSA app ID, certification credentials, or other private Partner Center identifiers.
 - Use the stable production HTTPS origin before packaging. Keep manifest `id`, `start_url`, and `scope` stable.
@@ -26,7 +27,7 @@ Run and retain results for:
 2. Optional local Windows App Certification Kit preflight. Microsoft now marks WACK as deprecated; Partner Center preprocessing and certification are authoritative.
 3. Fresh MSIX install, launch, upgrade, protocol/shortcut launch, offline launch, update prompt, and uninstall on supported Windows 10 and 11 builds.
 4. Keyboard-only navigation, screen reader, Windows high contrast, dark theme, and 200% zoom.
-5. Free/Pro entitlement tests, payment failure/cancellation/webhook replay, account deletion, provider degradation, and snapshot-identical PDF/exports.
+5. Free/Pro entitlement tests, wrong-price rejection, seven-day payment grace/recovery, cancellation, replay/out-of-order webhooks, retry-safe account deletion, provider degradation, and snapshot-identical map/PDF/exports/offline copies.
 
 Publish the first certified submission as hidden/direct-link only. Enable public discoverability after the seven-day production soak has no unresolved authentication, billing, privacy deletion, provider degradation, monitoring, or PDF defects.
 

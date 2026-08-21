@@ -32,7 +32,11 @@ else
 }
 
 await using var database = new CivilSiteDbContext(options.Options);
-await DatabaseBootstrapper.InitializeAsync(database);
+if (database.Database.IsNpgsql())
+{
+    if (!await database.Database.CanConnectAsync()) throw new InvalidOperationException("The migrated PostgreSQL database is unavailable.");
+}
+else await DatabaseBootstrapper.InitializeAsync(database);
 await database.ImportedSpatialFeatures.Where(item => item.SourceKey == sourceKey && item.DatasetVersion == version && !item.IsActive).ExecuteDeleteAsync();
 
 using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };

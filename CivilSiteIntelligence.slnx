@@ -16,5 +16,6 @@
     <Project Path="tools/CivilSite.ContractExporter/CivilSite.ContractExporter.csproj" />
     <Project Path="tools/CivilSite.NbiIngest/CivilSite.NbiIngest.csproj" />
     <Project Path="tools/CivilSite.FdotIngest/CivilSite.FdotIngest.csproj" />
+    <Project Path="tools/CivilSite.DbMigrate/CivilSite.DbMigrate.csproj" />
   </Folder>
 </Solution>

@@ -362,7 +362,7 @@ public sealed class FloodProvider(HttpClient client, ProviderOptions options) : 
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            warnings.Add($"FEMA panel metadata is temporarily unavailable: {exception.Message}");
+            warnings.Add($"FEMA panel metadata is temporarily unavailable ({exception.GetType().Name}).");
         }
         using var document = JsonDocument.Parse(response.Content);
         if (document.RootElement.TryGetProperty("error", out var error))
@@ -504,14 +504,14 @@ public sealed class WaterProvider(HttpClient client, ProviderOptions options) : 
             }
             catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
-                return (location.Index, location.Id, Url: url, Content: (string?)null, ElapsedMs: 0L, Error: exception.Message);
+                return (location.Index, location.Id, Url: url, Content: (string?)null, ElapsedMs: 0L, Error: exception.GetType().Name);
             }
         });
         foreach (var series in await Task.WhenAll(seriesTasks))
         {
             if (series.Content is null)
             {
-                warnings.Add($"Time-series metadata for {series.Id} is unavailable: {series.Error}");
+                warnings.Add($"Time-series metadata for {series.Id} is temporarily unavailable ({series.Error}).");
                 continue;
             }
             using var seriesDocument = JsonDocument.Parse(series.Content);
@@ -677,9 +677,20 @@ public sealed class TransportationProvider(CivilSiteDbContext database) : ISiteD
 
     public async Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken)
     {
+        var year = await database.NbiBridges.AsNoTracking().Select(bridge => bridge.DatasetYear).OrderByDescending(value => value).FirstOrDefaultAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(year))
+        {
+            return ModuleResult.Unavailable(
+                ModuleKey,
+                ModuleStatus.TemporarilyUnavailable,
+                "The annual NBI/SNBI dataset has not been loaded.",
+                "Run the CivilSite.NbiIngest command with the latest FHWA annual CSV before querying transportation data.",
+                true);
+        }
         var box = GeoMath.BoundingBox(site);
         var candidates = await database.NbiBridges.AsNoTracking()
-            .Where(bridge => bridge.Latitude >= box.South && bridge.Latitude <= box.North
+            .Where(bridge => bridge.DatasetYear == year
+                && bridge.Latitude >= box.South && bridge.Latitude <= box.North
                 && bridge.Longitude >= box.West && bridge.Longitude <= box.East)
             .ToListAsync(cancellationToken);
         var nearby = candidates
@@ -689,17 +700,6 @@ public sealed class TransportationProvider(CivilSiteDbContext database) : ISiteD
             .Take(10)
             .ToArray();
 
-        if (nearby.Length == 0 && !await database.NbiBridges.AnyAsync(cancellationToken))
-        {
-            return ModuleResult.Unavailable(
-                ModuleKey,
-                ModuleStatus.TemporarilyUnavailable,
-                "The annual NBI/SNBI dataset has not been loaded.",
-                "Run the CivilSite.NbiIngest command with the latest FHWA annual CSV before querying transportation data.",
-                true);
-        }
-
-        var year = await database.NbiBridges.AsNoTracking().Select(bridge => bridge.DatasetYear).OrderByDescending(value => value).FirstOrDefaultAsync(cancellationToken);
         var source = "https://www.fhwa.dot.gov/bridge/nbi.cfm";
         if (nearby.Length == 0)
         {

@@ -9,7 +9,6 @@ import { AuthGate } from './components/AuthGate'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { darkTheme, lightTheme } from './theme'
 import './index.css'
-import 'azure-maps-control/dist/atlas.min.css'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1 } } })
 export function Root() {

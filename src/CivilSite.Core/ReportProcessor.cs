@@ -107,12 +107,14 @@ public sealed class ReportProcessor(
         catch (HttpRequestException exception)
         {
             return ModuleResult.Unavailable(provider.ModuleKey, ModuleStatus.TemporarilyUnavailable,
-                "The source is temporarily unavailable.", exception.Message, true);
+                "The source is temporarily unavailable.",
+                $"The provider request failed ({exception.GetType().Name}). Retry this source later.", true);
         }
         catch (Exception exception)
         {
             return ModuleResult.Unavailable(provider.ModuleKey, ModuleStatus.Failed,
-                "The source response could not be processed.", exception.Message, false);
+                "The source response could not be processed.",
+                $"The provider response failed validation ({exception.GetType().Name}).", false);
         }
     }
 
@@ -124,7 +126,7 @@ public sealed class ReportProcessor(
         CancellationToken providerToken,
         CancellationToken requestToken)
     {
-        if (provider.RequiredPlan == PlanLevel.Pro && !entitlement.IsPro)
+        if (provider.RequiredPlan == PlanLevel.Pro && !entitlement.HasProAccess(clock.UtcNow))
         {
             var definition = ModuleCatalog.Get(provider.ModuleKey);
             return new ModuleResult(provider.ModuleKey, ModuleStatus.NotEntitled,
@@ -138,7 +140,7 @@ public sealed class ReportProcessor(
             try
             {
                 var cached = await resultCache.GetAsync(provider.ModuleKey, site, providerToken);
-                if (cached is not null) return cached;
+                if (cached is not null) return SanitizeLinks(cached);
             }
             catch when (!providerToken.IsCancellationRequested)
             {
@@ -151,7 +153,7 @@ public sealed class ReportProcessor(
         {
             await concurrency.WaitAsync(providerToken);
             acquired = true;
-            var result = await SafeGetAsync(provider, site, providerToken);
+            var result = SanitizeLinks(await SafeGetAsync(provider, site, providerToken));
             if (resultCache is not null)
             {
                 try
@@ -216,5 +218,37 @@ public sealed class ReportProcessor(
             ? item with { Artifacts = [.. item.Artifacts ?? [], .. additions] }
             : item).ToArray();
         return result with { Evidence = evidence, Warnings = warnings, PendingArtifacts = [] };
+    }
+
+    private static ModuleResult SanitizeLinks(ModuleResult result)
+    {
+        var observations = result.Observations.Select(observation =>
+            string.Equals(observation.ValueType, "link", StringComparison.OrdinalIgnoreCase)
+                && !SourceLinkPolicy.IsApproved(observation.SourceRecordId)
+                    ? observation with { SourceRecordId = null }
+                    : observation).ToArray();
+        var evidence = result.Evidence.Select(item => item with
+        {
+            SourceUrl = SourceLinkPolicy.IsApproved(item.SourceUrl) ? item.SourceUrl : string.Empty,
+            Artifacts = item.Artifacts?.Select(artifact => artifact with
+            {
+                SourceUrl = SourceLinkPolicy.IsApproved(artifact.SourceUrl) ? artifact.SourceUrl : string.Empty
+            }).ToArray()
+        }).ToArray();
+        var pendingArtifacts = result.PendingArtifacts.Select(artifact => artifact with
+        {
+            SourceUrl = SourceLinkPolicy.IsApproved(artifact.SourceUrl) ? artifact.SourceUrl : string.Empty
+        }).ToArray();
+        var subsources = result.Subsources?.Select(subsource => subsource with
+        {
+            SourceUrl = SourceLinkPolicy.IsApproved(subsource.SourceUrl) ? subsource.SourceUrl : string.Empty
+        }).ToArray();
+        return result with
+        {
+            Observations = observations,
+            Evidence = evidence,
+            PendingArtifacts = pendingArtifacts,
+            Subsources = subsources
+        };
     }
 }

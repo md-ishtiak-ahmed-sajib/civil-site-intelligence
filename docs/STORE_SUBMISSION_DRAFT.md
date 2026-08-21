@@ -43,7 +43,7 @@ This product provides preliminary screening only. It is not a survey, engineerin
 
 ## Subscription disclosure
 
-Civil Site Intelligence Pro costs USD $19 per month and is purchased through Stripe on the product website. Pro includes up to 25 report runs per billing month, up to 100 saved projects, unwatermarked PDF reports, company-logo branding, and CSV/GeoJSON export. There are no automatic overage charges. Cancellation preserves Pro access through the paid period; existing reports remain readable afterward. Free includes two runs per calendar month, five projects, and watermarked PDF reports.
+Civil Site Intelligence Pro costs USD $19 per month and is purchased through Stripe on the product website. Pro includes up to 25 report runs per billing month, up to 100 saved projects, unwatermarked PDF reports, company-logo branding, and CSV/GeoJSON export. There are no automatic overage charges. Normal cancellation preserves Pro access through the paid period. Failed payments receive a seven-day grace period; account deletion cancels Pro immediately and forfeits remaining paid access. Existing reports remain readable afterward. Free includes two runs per calendar month, five projects, and watermarked PDF reports.
 
 ## Certification notes
 
@@ -76,3 +76,4 @@ Do not place test credentials in this file. Supply them only through Partner Cen
 - Public telephone: `+8801783889301`
 - Production domain and hosted privacy/terms/support URLs: `[CONFIGURE BEFORE SUBMISSION]`
 - Legal/privacy approval: `[REQUIRED BEFORE SUBMISSION]`
+- Partner Center account-type review for the `Sajib-Civil-Engineer-BD` publisher name: `[VERIFY COMPANY-ACCOUNT REQUIREMENT BEFORE SUBMISSION]`

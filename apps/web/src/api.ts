@@ -5,11 +5,10 @@ import type { paths } from './generated/api-schema'
 import { getApiHeaders } from './auth'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
-const contractClient = createClient<paths>({ baseUrl: apiBase, headers: { 'X-User-Id': 'demo-user' } })
+const contractClient = createClient<paths>({ baseUrl: apiBase })
 contractClient.use({ onRequest: async ({ request }) => {
   const headers = await getApiHeaders()
   for (const [name, value] of Object.entries(headers)) request.headers.set(name, value)
-  if (headers.Authorization) request.headers.delete('X-User-Id')
   return request
 } })
 export class ApiError extends Error {
@@ -54,14 +53,30 @@ export const api = {
     }
     return content
   },
+  getReportMap: async (reportId: string) => {
+    const response = await fetch(`${apiBase}/api/v1/reports/${encodeURIComponent(reportId)}/map`, { headers: await getApiHeaders() })
+    if (!response.ok) throw new ApiError('The report map could not be loaded.', response.status)
+    const content = await response.blob()
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await content.arrayBuffer()))
+    const sha256 = Array.from(digest, value => value.toString(16).padStart(2, '0')).join('')
+    const expected = response.headers.get('X-Artifact-Sha256')?.toLowerCase()
+    if (expected && expected !== sha256) throw new ApiError('The report map failed its integrity check.', 500)
+    return { content, contentType: content.type || 'image/png', sha256 }
+  },
   getOfflineArtifacts: async (report: ReportDocument): Promise<SavedArtifact[]> => {
     const references = Object.values(report.modules).flatMap(module => module.evidence.flatMap(evidence => evidence.artifacts ?? []))
-    return Promise.all(references.map(async reference => {
+    const evidence = await Promise.all(references.map(async reference => {
       const content = await api.getEvidenceArtifact(report.id, reference.id, reference.sha256)
       const sha256 = reference.sha256.toLowerCase()
       return { key: `${report.id}:${reference.id}`, reportId: report.id, artifactId: reference.id,
         contentType: reference.contentType, sha256, content }
     }))
+    try {
+      const map = await api.getReportMap(report.id)
+      evidence.push({ key: `${report.id}:overview-map`, reportId: report.id, artifactId: 'overview-map',
+        contentType: map.contentType, sha256: map.sha256, content: map.content })
+    } catch { /* Local development can use the built-in coordinate map without Azure Maps. */ }
+    return evidence
   },
   createCheckout: () => unwrap<{ url: string }>(contractClient.POST('/api/v1/billing/checkout')),
   createPortal: () => unwrap<{ url: string }>(contractClient.POST('/api/v1/billing/portal')),

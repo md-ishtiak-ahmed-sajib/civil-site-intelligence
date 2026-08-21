@@ -171,11 +171,39 @@ public sealed class EntitlementDocument
     public DateTimeOffset? CurrentPeriodStart { get; set; }
     public DateTimeOffset? CurrentPeriodEnd { get; set; }
     public bool CancelAtPeriodEnd { get; set; }
+    public string? StripeStatus { get; set; }
+    public DateTimeOffset? LastStripeEventCreatedAt { get; set; }
+    public DateTimeOffset? GraceEndsAt { get; set; }
 
-    public int ReportLimit => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase) ? 25 : 2;
-    public int ProjectLimit => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase) ? 100 : 5;
-    public bool IsPro => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase);
+    public bool HasProAccess(DateTimeOffset now)
+    {
+        if (!string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(StripeStatus)) return true;
+        if (StripeStatus is "active" or "trialing") return true;
+        return string.Equals(StripeStatus, "past_due", StringComparison.OrdinalIgnoreCase)
+            && GraceEndsAt > now;
+    }
+
+    public int ReportLimitAt(DateTimeOffset now) => HasProAccess(now) ? 25 : 2;
+    public int ProjectLimitAt(DateTimeOffset now) => HasProAccess(now) ? 100 : 5;
 }
+
+public sealed record BillingEventUpdate(
+    string EventId,
+    string EventType,
+    DateTimeOffset EventCreatedAt,
+    string? UserId,
+    string? CustomerId,
+    string? SubscriptionId,
+    string Plan,
+    string StripeStatus,
+    DateTimeOffset? CurrentPeriodStart,
+    DateTimeOffset? CurrentPeriodEnd,
+    bool CancelAtPeriodEnd,
+    DateTimeOffset? GraceEndsAt,
+    string Outcome);
+
+public sealed record BillingEventApplyResult(bool Applied, bool Duplicate, bool OutOfOrder);
 
 public sealed record CreateReportRequest(
     string? ProjectId,
@@ -196,7 +224,9 @@ public sealed record UsageSummary(
     int ProjectsUsed,
     int ProjectLimit,
     DateTimeOffset PeriodStart,
-    DateTimeOffset PeriodEnd);
+    DateTimeOffset PeriodEnd,
+    string? BillingStatus = null,
+    DateTimeOffset? GraceEndsAt = null);
 
 public sealed record ProviderInfo(
     string Module,

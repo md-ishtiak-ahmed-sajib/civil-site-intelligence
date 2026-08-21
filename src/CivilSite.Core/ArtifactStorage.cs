@@ -106,4 +106,5 @@ public sealed class LocalArtifactStore(string root) : IArtifactStore
 public static class ArtifactKeys
 {
     public static string Evidence(string reportId, string artifactId) => $"reports/{reportId}/evidence/{artifactId}";
+    public static string SiteMap(string reportId) => $"reports/{reportId}/site-map.png";
 }

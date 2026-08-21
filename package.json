@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter @civil-site/web dev",
     "build": "pnpm -r --if-present build",
+    "build:production": "pnpm --filter @civil-site/pdf-renderer build && pnpm --filter @civil-site/web build:production",
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
     "test:e2e": "playwright test",

@@ -11,65 +11,149 @@ permissions:
 jobs:
   verify:
     runs-on: windows-latest
+    env:
+      VITE_ENABLE_DEMO_AUTH: "true"
+      VITE_API_BASE_URL: "http://localhost:5187"
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
           version: 11.21.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 10.0.x
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      - name: Verify fail-closed production PWA build
+        shell: pwsh
+        run: |
+          $env:VITE_ENABLE_DEMO_AUTH = ""
+          $env:VITE_API_BASE_URL = "https://api.example.test"
+          $env:VITE_AZURE_MAPS_CLIENT_ID = "maps-client"
+          $env:VITE_ENTRA_CLIENT_ID = "entra-client"
+          $env:VITE_ENTRA_AUTHORITY = "https://login.example.test/tenant"
+          $env:VITE_ENTRA_API_SCOPE = "api://civil-site/access"
+          $env:VITE_PRIVACY_URL = "https://app.example.test/privacy"
+          $env:VITE_TERMS_URL = "https://app.example.test/terms"
+          $env:VITE_SUPPORT_URL = "https://app.example.test/support"
+          pnpm --filter @civil-site/web build:production
+          if (Select-String -Path "apps/web/dist/sw.js" -Pattern "atlas-" -Quiet) {
+            throw "Azure Maps assets must not be service-worker precached."
+          }
       - run: az bicep build --file infra/main.bicep --stdout > $null
       - run: az bicep build --file infra/bootstrap.bicep --stdout > $null
       - run: az bicep build --file infra/budget.bicep --stdout > $null
       - run: dotnet restore CivilSiteIntelligence.slnx
+      - run: dotnet tool restore
       - run: dotnet build CivilSiteIntelligence.slnx --configuration Release --no-restore
+      - run: dotnet ef migrations has-pending-model-changes --project src/CivilSite.Core --startup-project apps/api --configuration Release --no-build
       - run: dotnet test tests/CivilSite.Tests --configuration Release --no-build --filter "Category!=Live"
       - run: pnpm contracts:generate
       - run: git diff --exit-code -- apps/web/openapi.json apps/web/src/generated/api-schema.ts
+      - run: pnpm audit --prod --audit-level high
+      - run: dotnet list CivilSiteIntelligence.slnx package --vulnerable --include-transitive
+
+  postgres-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: civilsite
+          POSTGRES_PASSWORD: civilsite-ci-password
+          POSTGRES_DB: civilsite
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U civilsite -d civilsite"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      ConnectionStrings__Postgres: Host=localhost;Port=5432;Database=civilsite;Username=civilsite;Password=civilsite-ci-password
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore CivilSiteIntelligence.slnx
+      - run: dotnet tool restore
+      - run: dotnet run --project tools/CivilSite.DbMigrate --configuration Release
+      - run: dotnet run --project tools/CivilSite.DbMigrate --configuration Release
+      - name: Verify upgrade from the previous release migration
+        shell: bash
+        run: |
+          PGPASSWORD=civilsite-ci-password createdb -h localhost -U civilsite civilsite_upgrade
+          export ConnectionStrings__Postgres='Host=localhost;Port=5432;Database=civilsite_upgrade;Username=civilsite;Password=civilsite-ci-password'
+          dotnet ef database update 20260817130000_ReleaseEvidenceAndImports --project src/CivilSite.Core --startup-project apps/api --configuration Release
+          dotnet run --project tools/CivilSite.DbMigrate --configuration Release
+          test "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc 'SELECT COUNT(*) FROM "__EFMigrationsHistory";')" = "3"
+          test -n "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc "SELECT extversion FROM pg_extension WHERE extname='postgis';")"
 
   container-builds:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            dockerfile: apps/api/Dockerfile
+          - name: worker
+            dockerfile: apps/worker/Dockerfile
+          - name: pdf
+            dockerfile: apps/pdf-renderer/Dockerfile
+          - name: fdot
+            dockerfile: tools/CivilSite.FdotIngest/Dockerfile
+          - name: nbi
+            dockerfile: tools/CivilSite.NbiIngest/Dockerfile
+          - name: migrate
+            dockerfile: tools/CivilSite.DbMigrate/Dockerfile
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: apps/api/Dockerfile
+          file: ${{ matrix.dockerfile }}
           push: false
-      - uses: docker/build-push-action@v6
+          load: true
+          tags: civil-site-${{ matrix.name }}:ci
+          provenance: mode=max
+          sbom: true
+      - name: Scan image for high-severity vulnerabilities
+        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
-          context: .
-          file: apps/worker/Dockerfile
-          push: false
-      - uses: docker/build-push-action@v6
+          image: civil-site-${{ matrix.name }}:ci
+          fail-build: true
+          severity-cutoff: high
+      - name: Write SPDX SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:
-          context: .
-          file: apps/pdf-renderer/Dockerfile
-          push: false
-      - uses: docker/build-push-action@v6
+          image: civil-site-${{ matrix.name }}:ci
+          format: spdx-json
+          output-file: civil-site-${{ matrix.name }}.spdx.json
+          upload-artifact: false
+      - name: Retain SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          context: .
-          file: tools/CivilSite.FdotIngest/Dockerfile
-          push: false
+          name: civil-site-${{ matrix.name }}-sbom
+          path: civil-site-${{ matrix.name }}.spdx.json
+          retention-days: 30
 
   browser-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
           version: 11.21.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm

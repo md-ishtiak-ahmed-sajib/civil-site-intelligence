@@ -5,7 +5,7 @@ using System.Diagnostics.Metrics;
 
 namespace CivilSite.Api;
 
-public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
+public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger, IHostEnvironment environment) : IExceptionHandler
 {
     private static readonly Meter Meter = new("CivilSiteIntelligence.Api");
     private static readonly Counter<long> Rejections = Meter.CreateCounter<long>("api.rejections");
@@ -25,26 +25,34 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
 
         if (status >= 500)
         {
-            logger.LogError(exception, "API request failed with status {StatusCode}.", status);
+            if (environment.IsProduction())
+                logger.LogError("API request failed with status {StatusCode}, exception {ExceptionType}, correlation {CorrelationId}.", status, exception.GetType().Name, context.TraceIdentifier);
+            else
+                logger.LogError(exception, "API request failed with status {StatusCode}.", status);
         }
         else
         {
-            logger.LogWarning(exception, "API request rejected with status {StatusCode}.", status);
+            if (environment.IsProduction())
+                logger.LogWarning("API request rejected with status {StatusCode}, exception {ExceptionType}, correlation {CorrelationId}.", status, exception.GetType().Name, context.TraceIdentifier);
+            else
+                logger.LogWarning(exception, "API request rejected with status {StatusCode}.", status);
         }
         Rejections.Add(1,
             new KeyValuePair<string, object?>("status", status),
             new KeyValuePair<string, object?>("exception", exception.GetType().Name));
 
         context.Response.StatusCode = status;
+        var exposeDetail = status < 500 || environment.IsDevelopment();
         await context.Response.WriteAsJsonAsync(new ProblemDetails
         {
             Status = status,
             Title = title,
-            Detail = status == StatusCodes.Status500InternalServerError ? "The request could not be completed." : exception.Message,
-            Instance = context.Request.Path
+            Detail = exposeDetail ? exception.Message : "The request could not be completed. Contact support with the correlation ID.",
+            Instance = context.Request.Path,
+            Extensions = { ["correlationId"] = context.TraceIdentifier }
         }, cancellationToken);
         return true;
     }
 }
 
-public sealed class StripeSignatureException(string message) : InvalidOperationException(message);
+public sealed class StripeSignatureException(string message, Exception? innerException = null) : InvalidOperationException(message, innerException);

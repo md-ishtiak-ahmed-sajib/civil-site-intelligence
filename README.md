@@ -31,6 +31,7 @@ Civil Site Intelligence is a U.S.-first preliminary site-screening PWA for civil
 | `src/CivilSite.Core` | Domain model, persistence, providers, billing, exports, and orchestration |
 | `tools/CivilSite.NbiIngest` | Version-aware FHWA CSV ingestion |
 | `tools/CivilSite.FdotIngest` | Weekly, schema-checked FDOT RCI ingestion |
+| `tools/CivilSite.DbMigrate` | One-time production EF migration job |
 | `tools/CivilSite.ContractExporter` | Reproducible OpenAPI snapshot exporter |
 | `tests/CivilSite.Tests` | Unit, integration, export, and opt-in live-provider tests |
 | `infra` | Azure Bicep deployment |
@@ -126,4 +127,4 @@ The importer accepts legacy and transitional aliases, converts legacy packed coo
 
 Hosted code can be deployed without a Store resubmission. Changes to manifest identity, scope, start URL, icons, capabilities, or package metadata require a new PWABuilder/MSIX submission. Follow [the complete operator guide](info.md), [deployment runbook](docs/DEPLOYMENT.md), and [Store checklist](docs/STORE_RELEASE.md) before exposing the listing publicly.
 
-This repository is a tested beta implementation, not a submitted Store package. The Bicep template compiles and wires user-assigned identities to Key Vault, Blob, Service Bus, and optional ACR pull access; a disposable Azure deployment is still required. Before paid/public launch, complete the open items in [implementation status](docs/IMPLEMENTATION_STATUS.md), configure the production Entra/Stripe/Maps identities and stable HTTPS domain, import current static datasets, run the golden-site/beta soak gates, and package against the reserved Partner Center product identity. Review and complete the [Store submission copy](docs/STORE_SUBMISSION_DRAFT.md), [canonical privacy policy](Privacy.md), and [terms draft](docs/TERMS_DRAFT.md) with qualified counsel before publishing them.
+This repository is a locally verified release-candidate foundation, not a submitted Store package. The Bicep templates compile and wire user-assigned identities to Key Vault, Blob, Service Bus, and optional ACR pull access; a disposable Azure deployment is still required. Before paid/public launch, complete the open items in [implementation status](docs/IMPLEMENTATION_STATUS.md), configure the production Entra/Stripe/Maps identities and stable HTTPS domain, import current static datasets, run the golden-site/beta soak gates, and package against the reserved Partner Center product identity. Review and complete the [Store submission copy](docs/STORE_SUBMISSION_DRAFT.md), [canonical privacy policy](Privacy.md), and [terms draft](docs/TERMS_DRAFT.md) with qualified counsel before publishing them.

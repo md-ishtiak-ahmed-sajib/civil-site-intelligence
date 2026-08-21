@@ -176,6 +176,8 @@ public sealed class ReportProcessorTests
         public Task SaveEntitlementAsync(EntitlementDocument entitlement, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> HasWebhookEventAsync(string eventId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<bool> RecordWebhookEventAsync(string eventId, CancellationToken cancellationToken) => Task.FromResult(true);
+        public Task<BillingEventApplyResult> ApplyBillingEventAsync(BillingEventUpdate update, CancellationToken cancellationToken) =>
+            Task.FromResult(new BillingEventApplyResult(true, false, false));
         public Task DeleteAccountAsync(string userId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 

@@ -10,6 +10,7 @@ RUN pnpm --filter @civil-site/pdf-renderer build \
 FROM mcr.microsoft.com/playwright:v1.62.1-noble AS final
 WORKDIR /app
 ENV NODE_ENV=production PLAYWRIGHT_BROWSERS_PATH=/ms-playwright PORT=3000
-COPY --from=build /deploy .
+COPY --from=build --chown=pwuser:pwuser /deploy .
+USER pwuser
 EXPOSE 3000
 CMD ["node", "dist/server.js"]

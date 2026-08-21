@@ -14,7 +14,7 @@ export interface SubsourceResult { key: string; name: string; status: ModuleStat
 export interface ModuleResult { moduleKey: string; status: ModuleStatus; summary: string; observations: Observation[]; evidence: Evidence[]; flags: AttentionFlag[]; warnings: string[]; retryable: boolean; upstreamLatencyMs: number; contextRadiusMiles?: number; subsources?: SubsourceResult[] }
 export interface ReportDocument { id: string; userId: string; projectId: string; site: SiteSnapshot; status: ReportStatus; createdAt: string; updatedAt: string; modules: Record<string, ModuleResult>; quotaCredited: boolean; failureReason?: string }
 export interface ProjectDocument { id: string; userId: string; name: string; createdAt: string; updatedAt: string }
-export interface UsageSummary { plan: 'free' | 'pro'; reportsUsed: number; reportLimit: number; projectsUsed: number; projectLimit: number; periodStart: string; periodEnd: string }
+export interface UsageSummary { plan: 'free' | 'pro'; reportsUsed: number; reportLimit: number; projectsUsed: number; projectLimit: number; periodStart: string; periodEnd: string; billingStatus?: string | null; graceEndsAt?: string | null }
 export interface ProviderInfo { module: string; title: string; group: ModuleGroup; sortOrder: number; provider: string; sourceUrl: string; requiredPlan: PlanLevel; coverage: string; freshness: string; contextRadiusMiles?: number; description: string; disclaimer: string }
 export interface LocationSearchResult { label: string; latitude: number; longitude: number; confidence?: string }
 export interface CreateReportInput { projectId?: string; latitude: number; longitude: number; radiusMiles: number; normalizedAddress?: string }

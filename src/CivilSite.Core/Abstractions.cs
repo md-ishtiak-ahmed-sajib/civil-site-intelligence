@@ -80,6 +80,7 @@ public interface IReportRepository
     Task SaveEntitlementAsync(EntitlementDocument entitlement, CancellationToken cancellationToken);
     Task<bool> HasWebhookEventAsync(string eventId, CancellationToken cancellationToken);
     Task<bool> RecordWebhookEventAsync(string eventId, CancellationToken cancellationToken);
+    Task<BillingEventApplyResult> ApplyBillingEventAsync(BillingEventUpdate update, CancellationToken cancellationToken);
     Task DeleteAccountAsync(string userId, CancellationToken cancellationToken);
 }
 

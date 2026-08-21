@@ -1,12 +1,12 @@
 # Civil Site Intelligence Privacy Policy — review-ready draft
 
 > **Not yet approved for publication.** Before Microsoft Store submission, set
-> the effective date, production domain and retention periods; confirm the
+> the effective date and production domain; approve the provisional retention periods; confirm the
 > production processor locations and legal bases; and obtain qualified legal
 > review. Do not describe this draft as final until that checklist is complete.
 
 - **Effective date:** `[SET ON PUBLICATION]`
-- **Last revised:** August 15, 2026
+- **Last revised:** August 21, 2026
 - **Operator:** Md Ishtiak Ahmed Sajib, operating as Sajib-Civil-Engineer-BD
 - **Email:** ishtiaksajib.duengg@bec.edu.bd
 - **Address:** Golabari, Puraton Bazar, Kurigram, Rangpur 5660, Bangladesh
@@ -119,12 +119,13 @@ and legal retention obligations. Source-specific response caches generally
 expire from minutes to 30 days; versioned static-source material can remain
 until its source version changes.
 
-Before publication, define and insert:
-
-- production backup retention: `[RETENTION PERIOD]`;
-- security and application-log retention: `[RETENTION PERIOD]`;
-- billing and webhook audit retention: `[RETENTION PERIOD/LEGAL BASIS]`; and
-- post-deletion backup purge period: `[RETENTION PERIOD]`.
+The provisional production retention schedule is: active account and report
+data until user deletion; PostgreSQL backup recovery for 14 days; Blob recovery
+versions for 14 days; diagnostic and security logs for 30 days; and Stripe
+webhook audit records for 24 months without card details. After successful
+deletion, active application data is removed immediately and recovery copies
+expire within 14 days. These periods remain subject to qualified legal review
+before publication.
 
 Stripe and government providers may retain their own records under their legal
 and operational requirements.
@@ -132,11 +133,12 @@ and operational requirements.
 ## 7. Access, export, correction, and deletion
 
 The Account page provides an application-data export and account-deletion
-workflow. Account deletion removes application projects, report snapshots,
-evidence metadata, entitlement metadata, stored exports, branding, and the
-current device's offline copies after any required retention period. An active
-Stripe subscription must be canceled before account deletion; Stripe may retain
-billing records it is legally required to keep.
+workflow. Account deletion first cancels an active Stripe subscription
+immediately, which forfeits any remaining paid access period. The operation then
+removes application projects, report snapshots, evidence metadata, entitlement
+metadata, stored exports, branding, and the current device's offline copies. If
+cancellation or cleanup fails, deletion stops safely and can be retried. Stripe
+may retain billing records it is legally required to keep.
 
 Requests for access, correction, deletion, restriction, portability, objection,
 or appeal can be sent to ishtiaksajib.duengg@bec.edu.bd. Identity verification
@@ -178,7 +180,7 @@ version governs the production Service.
 
 ## Publication checklist
 
-- Replace every bracketed retention/effective-date value.
+- Set the effective date and obtain counsel approval of the provisional retention periods.
 - Confirm the production domain, processor list, hosting regions, and support URL.
 - Verify Store, Stripe, Azure, identity-provider, and data-source disclosures.
 - Validate access, export, deletion, subscription cancellation, and offline cleanup.

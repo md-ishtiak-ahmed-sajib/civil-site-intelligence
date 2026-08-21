@@ -50,5 +50,10 @@ public sealed class DispatchAndBrandingTests
         Assert.Equal("image/png", LogoValidation.GetContentType(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a }));
         Assert.Equal("image/jpeg", LogoValidation.GetContentType(new byte[] { 0xff, 0xd8, 0xff, 0xdb }));
         Assert.Throws<ArgumentException>(() => LogoValidation.GetContentType("<svg>"u8));
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nS8AAAAASUVORK5CYII=");
+        Assert.Equal("image/png", LogoValidation.Validate(png));
+        var oversized = png.ToArray();
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(oversized.AsSpan(16, 4), 5000);
+        Assert.Throws<ArgumentException>(() => LogoValidation.Validate(oversized));
     }
 }

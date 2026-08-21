@@ -30,7 +30,8 @@ public sealed class ReportPdfService(
         }
         else
         {
-            var siteMap = await maps.GetAsync(report.Site, cancellationToken);
+            var storedMap = await maps.GetOrCreateAsync(userId, report, cancellationToken);
+            var siteMap = storedMap?.AsBrandingAsset();
             using var content = new ByteArrayContent(exporter.ToPrintableHtml(report, watermark, branding, siteMap, evidenceAssets));
             content.Headers.ContentType = new MediaTypeHeaderValue("text/html") { CharSet = "utf-8" };
             using var response = await client.PostAsync(new Uri(new Uri(renderer.TrimEnd('/') + "/"), "render"), content, cancellationToken);

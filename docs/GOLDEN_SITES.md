@@ -29,11 +29,14 @@ For every site record all 15 module statuses, subsource statuses, units, geometr
 
 - One provider timeout, 429 response, 5xx response, malformed JSON, schema mismatch, and total outage.
 - Duplicate queue delivery, repeated create/refresh idempotency key, and module retry.
-- Free and Pro entitlement, cancellation, failed payment, and Stripe webhook replay.
+- Free and Pro entitlement, wrong-price rejection, seven-day `past_due` grace and expiry, payment recovery, period-end cancellation, webhook replay, and out-of-order webhook delivery.
+- Account deletion with successful immediate Stripe cancellation plus cancellation/cleanup failure and safe retry.
 - More than 100 local results, malformed geometry, deleted layer, and source-year rollover.
-- Offline launch, missing artifact, logout cleanup, service-worker update, and online recovery.
+- Offline launch, missing or corrupt artifact, static-map checksum parity, offline-copy deletion, logout cleanup, service-worker update, and online recovery.
 - Toronto (`43.6532, -79.3832`) and London (`51.5074, -0.1278`) rejection before report creation or quota use.
 
 ## Review record
+
+For every run, compare snapshot IDs and SHA-256 values across the interactive report, static map, evidence artifacts, PDF, CSV, GeoJSON, and offline copy. Record p95 orchestration time, hard-failure rate, and PDF success rate for the release candidate.
 
 Do not mark a release candidate approved until automated checks pass and a civil/environmental reviewer signs the labels, source-native flags, and disclaimers in [PROFESSIONAL_REVIEW.md](PROFESSIONAL_REVIEW.md).

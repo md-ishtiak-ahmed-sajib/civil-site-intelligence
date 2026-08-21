@@ -11,9 +11,12 @@ public static class ArtifactStoreRegistration
         var serviceUri = configuration["Storage:ServiceUri"];
         if (!string.IsNullOrWhiteSpace(serviceUri))
         {
+            services.AddSingleton(provider => new BlobServiceClient(
+                new Uri(serviceUri), provider.GetRequiredService<TokenCredential>()));
+            services.AddSingleton(provider => provider.GetRequiredService<BlobServiceClient>()
+                .GetBlobContainerClient(configuration["Storage:Container"] ?? "reports"));
             services.AddSingleton<IArtifactStore>(provider => new BlobArtifactStore(
-                new BlobServiceClient(new Uri(serviceUri), provider.GetRequiredService<TokenCredential>()),
-                configuration["Storage:Container"] ?? "reports"));
+                provider.GetRequiredService<BlobServiceClient>(), configuration["Storage:Container"] ?? "reports"));
         }
         else
         {

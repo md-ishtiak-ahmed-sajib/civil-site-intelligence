@@ -94,7 +94,7 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | Offline copies | Saves a completed user-selected report for reading later | Useful for travel and site visits | New scans and live refreshes are disabled offline; data are historical snapshots. |
 | Light, dark, and high-contrast themes | Changes the display theme | Supports varied working conditions and accessibility preferences | Browser, device, and user settings still affect the final display. |
 | Keyboard support | Enables keyboard-only navigation with visible focus | Improves accessibility and speed | Manual WCAG testing remains a beta release task. |
-| Account export and deletion | Exports application data and removes application projects/reports | Gives users control over stored data | Stripe can retain billing records where legally required; offline copies clear only on devices where the user signs out or deletes the account. |
+| Account export and deletion | Exports application data or cancels Pro immediately and removes application projects/reports | Gives users control over stored data | Account deletion forfeits remaining paid access. Stripe can retain legally required billing records; offline copies clear only on devices where the user signs out or deletes the account. |
 
 ## Free and Pro plans
 
@@ -108,7 +108,7 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | Company logo on PDF | Not included | Included |
 | CSV and GeoJSON | Not included | Included |
 | Overages | No automatic extra charges | No automatic extra charges |
-| Cancellation | Not applicable | Access continues through the paid period; existing reports remain readable afterward |
+| Cancellation and failed payment | Not applicable | Normal cancellation keeps access through the paid period. A failed payment has a seven-day grace period; account deletion cancels immediately and forfeits the remaining period. Existing reports remain readable. |
 
 ## What report statuses mean
 

@@ -244,6 +244,31 @@
         }
       }
     },
+    "/api/v1/reports/{reportId}/map": {
+      "get": {
+        "tags": [
+          "CivilSite.Api"
+        ],
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/reports/{reportId}/refresh": {
       "post": {
         "tags": [
@@ -1631,6 +1656,19 @@
           },
           "periodEnd": {
             "type": "string",
+            "format": "date-time"
+          },
+          "billingStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "graceEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }

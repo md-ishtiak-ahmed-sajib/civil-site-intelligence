@@ -250,7 +250,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     $runtimeProjects = @(
         "apps/api/CivilSite.Api.csproj",
         "apps/worker/CivilSite.Worker.csproj",
-        "tools/CivilSite.FdotIngest/CivilSite.FdotIngest.csproj"
+        "tools/CivilSite.FdotIngest/CivilSite.FdotIngest.csproj",
+        "tools/CivilSite.NbiIngest/CivilSite.NbiIngest.csproj",
+        "tools/CivilSite.DbMigrate/CivilSite.DbMigrate.csproj"
     )
     $dotnetPackagesByKey = @{}
 
@@ -310,6 +312,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 $authorsNode = $metadata.SelectSingleNode("*[local-name()='authors']")
                 if ($licenseNode) {
                     $license = [string]$licenseNode.InnerText
+                    if ([string]$licenseNode.GetAttribute("type") -eq "file") {
+                        $declaredLicensePath = Join-Path $packagePath $license
+                        if (Test-Path -LiteralPath $declaredLicensePath -PathType Leaf) {
+                            $declaredLicenseText = Get-Content -LiteralPath $declaredLicensePath -Raw -Encoding UTF8
+                            if ($declaredLicenseText -match 'Apache License\s+Version 2\.0') {
+                                $license = "Apache-2.0"
+                            }
+                            elseif ($declaredLicenseText -match 'Permission is hereby granted, free of charge') {
+                                $license = "MIT"
+                            }
+                            else {
+                                $license = "Package license file: $license"
+                            }
+                        }
+                    }
                 } elseif ($licenseUrlNode) {
                     $license = [string]$licenseUrlNode.InnerText
                 }
@@ -342,7 +359,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     # Supply the corresponding text for runtime packages that do not include a
     # license file in the nupkg. A newly encountered expression intentionally
     # fails generation so it receives explicit review.
-    $apacheArtifactHash = @($noticeArtifacts.Keys | Where-Object {
+    $apacheArtifactHash = @($noticeArtifacts.Keys | Sort-Object | Where-Object {
         $noticeArtifacts[$_].Content -match 'Apache License\s+Version 2\.0, January 2004'
     } | Select-Object -First 1)
     $bsdThreeClauseText = @'
@@ -424,7 +441,7 @@ OR MODIFICATIONS.
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# Third-Party Notices")
     $lines.Add("")
-    $lines.Add("Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from ``pnpm-lock.yaml`` and runtime/native NuGet assets used by the API and worker. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.")
+    $lines.Add("Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from ``pnpm-lock.yaml`` and runtime/native NuGet assets used by the API, worker, migration, and import containers. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.")
     $lines.Add("")
     $lines.Add("Generated: $((Get-Date).ToString('yyyy-MM-dd'))")
     $lines.Add("")

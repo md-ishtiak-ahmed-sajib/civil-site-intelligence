@@ -113,6 +113,8 @@ Set-Location "D:\Project\Civil Site Intelligence"
 
 pnpm lint
 pnpm test
+$env:VITE_ENABLE_DEMO_AUTH = "true"
+$env:VITE_API_BASE_URL = "http://localhost:5187"
 pnpm build
 
 dotnet build CivilSiteIntelligence.slnx -c Release
@@ -132,6 +134,7 @@ Start the API again by following Terminal 1 in section 3. In another PowerShell 
 Set-Location "D:\Project\Civil Site Intelligence"
 
 $env:VITE_API_BASE_URL = "http://localhost:5187"
+$env:VITE_ENABLE_DEMO_AUTH = "true"
 pnpm --filter @civil-site/web build
 pnpm --filter @civil-site/web preview --host localhost --port 5173
 ```
@@ -184,6 +187,10 @@ Enter these values exactly when PWABuilder requests the Partner Center identity:
 | Store ID | `9PGHVHW7RJ1Z` |
 
 Verify that the **Civil Site Intelligence** name reservation is still active in Partner Center before packaging.
+Also verify the Partner Center account type against the current Store policy. Because
+the public publisher name is `Sajib-Civil-Engineer-BD`, confirm with Microsoft
+whether the submission must use a verified company account; convert or create the
+correct account before submitting if required.
 
 ## 9. Package and submit to the Microsoft Store
 
@@ -209,9 +216,10 @@ Microsoft signs the certified Store MSIX package. You do not need to buy or mana
 
 Current official guidance:
 
-- [Publish a PWA to the Microsoft Store](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/microsoft-store)
+- [Turn a website into a high-quality Store PWA](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/pwa/turn-your-website-pwa)
 - [Microsoft Store PWA submission checklist](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/pwa/create-app-submission)
 - [Microsoft code-signing guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
+- [Current Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies)
 
 ## 10. Update the app after publishing
 

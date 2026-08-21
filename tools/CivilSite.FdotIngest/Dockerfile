@@ -6,5 +6,6 @@ RUN dotnet publish tools/CivilSite.FdotIngest/CivilSite.FdotIngest.csproj -c Rel
 
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
 WORKDIR /app
-COPY --from=build /app .
+COPY --from=build --chown=$APP_UID:$APP_UID /app .
+USER $APP_UID
 ENTRYPOINT ["dotnet", "CivilSite.FdotIngest.dll"]

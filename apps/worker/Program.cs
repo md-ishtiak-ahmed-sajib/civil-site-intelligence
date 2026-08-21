@@ -10,6 +10,7 @@ using OpenTelemetry.Metrics;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Configuration.AddEnvironmentVariables();
+ProductionConfigurationValidator.Validate(builder);
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
     builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
@@ -110,8 +111,9 @@ else
 }
 
 var host = builder.Build();
-using (var scope = host.Services.CreateScope())
+if (builder.Environment.IsDevelopment() || builder.Configuration.GetValue("Database:MigrateOnStartup", false))
 {
+    using var scope = host.Services.CreateScope();
     await DatabaseBootstrapper.InitializeAsync(scope.ServiceProvider.GetRequiredService<CivilSiteDbContext>());
 }
 await host.RunAsync();

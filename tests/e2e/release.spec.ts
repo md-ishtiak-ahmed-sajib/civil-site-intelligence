@@ -24,6 +24,11 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url())
     if (url.pathname === '/api/v1/providers') return route.fulfill({ json: [{ module: 'land_cover', title: 'Land Cover', group: 'context', sortOrder: 14, provider: 'USGS', sourceUrl: 'https://www.mrlc.gov/', requiredPlan: 'pro', coverage: 'U.S.', freshness: 'Annual', contextRadiusMiles: null, description: 'Land cover', disclaimer: 'Preliminary screening only.' }] })
     if (url.pathname === `/api/v1/reports/${report.id}`) return route.fulfill({ json: { ...report, status: reportStatus } })
+    if (url.pathname === `/api/v1/reports/${report.id}/map`) return route.fulfill({
+      contentType: 'image/png',
+      headers: { 'X-Artifact-Sha256': '4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6', 'X-Snapshot-Id': report.id },
+      body: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    })
     if (url.pathname === `/api/v1/reports/${report.id}/pdf` && pdfEnabled) return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
     if (url.pathname.endsWith('/artifacts/nlcd-land-cover-map')) return route.fulfill({ contentType: 'image/png', body: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]) })
     if (url.pathname.startsWith('/api/v1/offline-copies/')) return route.fulfill({ status: route.request().method() === 'DELETE' ? 204 : 200, json: {} })
@@ -47,6 +52,7 @@ test('report evidence is accessible and survives an offline reload', async ({ pa
   await page.unroute('**/api/v1/**')
   await page.reload()
   await expect(page.getByText(/historical saved snapshot/i)).toBeVisible()
+  await expect(page.getByAltText(/historical site map centered/i)).toBeVisible()
   await page.getByRole('button', { name: 'Land Cover', exact: true }).click()
   await expect(page.getByAltText('land-cover-map evidence')).toBeVisible()
   await context.setOffline(false)

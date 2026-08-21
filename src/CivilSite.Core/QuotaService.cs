@@ -6,10 +6,11 @@ public sealed class QuotaService(IReportRepository repository, IClock clock)
     {
         var entitlement = await repository.GetEntitlementAsync(userId, cancellationToken);
         var now = clock.UtcNow;
-        var periodStart = entitlement.IsPro && entitlement.CurrentPeriodStart.HasValue
+        var isPro = entitlement.HasProAccess(now);
+        var periodStart = isPro && entitlement.CurrentPeriodStart.HasValue
             ? entitlement.CurrentPeriodStart.Value
             : new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
-        var periodEnd = entitlement.IsPro && entitlement.CurrentPeriodEnd.HasValue
+        var periodEnd = isPro && entitlement.CurrentPeriodEnd.HasValue
             ? entitlement.CurrentPeriodEnd.Value
             : periodStart.AddMonths(1);
 
@@ -18,13 +19,15 @@ public sealed class QuotaService(IReportRepository repository, IClock clock)
         var reportsUsed = reports.Count(report => report.QuotaCredited && report.CreatedAt >= periodStart && report.CreatedAt < periodEnd);
 
         return new UsageSummary(
-            entitlement.Plan,
+            isPro ? "pro" : "free",
             reportsUsed,
-            entitlement.ReportLimit,
+            entitlement.ReportLimitAt(now),
             projects.Count,
-            entitlement.ProjectLimit,
+            entitlement.ProjectLimitAt(now),
             periodStart,
-            periodEnd);
+            periodEnd,
+            entitlement.StripeStatus,
+            entitlement.GraceEndsAt);
     }
 
     public async Task EnsureReportAllowanceAsync(string userId, CancellationToken cancellationToken)
@@ -45,4 +48,3 @@ public sealed class QuotaService(IReportRepository repository, IClock clock)
         }
     }
 }
-

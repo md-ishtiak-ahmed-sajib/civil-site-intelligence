@@ -8,6 +8,8 @@ param apiImage string
 param workerImage string
 param pdfRendererImage string
 param fdotIngestImage string
+param migrationImage string
+param nbiIngestImage string
 @description('Stable HTTPS origin for the PWA, without a trailing slash.')
 param publicWebOrigin string
 param postgresAdminLogin string
@@ -33,6 +35,14 @@ param containerRegistryName string = ''
 param alertEmail string = 'ishtiaksajib.duengg@bec.edu.bd'
 @description('Optional custom PWA hostname such as app.example.com. DNS validation is still required.')
 param customWebDomain string = ''
+@description('Optional custom API hostname such as api.example.com. Create the required DNS record before deployment.')
+param customApiDomain string = ''
+@description('Private HTTPS Blob URL for the approved FHWA NBI/SNBI import file.')
+param nbiImportBlobUri string = ''
+@description('Approved FHWA dataset year used by the NBI import.')
+param nbiDatasetYear string = ''
+@description('Set true only for the first manually reviewed FHWA schema or an explicitly approved schema change.')
+param nbiApproveSchema bool = false
 
 var resourcePrefix = '${appName}-${environmentName}'
 var tags = { product: 'Civil Site Intelligence', environment: environmentName }
@@ -81,11 +91,26 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   tags: tags
   sku: { name: 'Standard_LRS' }
   kind: 'StorageV2'
-  properties: { allowBlobPublicAccess: false, minimumTlsVersion: 'TLS1_2', supportsHttpsTrafficOnly: true }
+  properties: {
+    allowBlobPublicAccess: false
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+  }
+}
+
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+  parent: storage
+  name: 'default'
+  properties: {
+    isVersioningEnabled: true
+    deleteRetentionPolicy: { enabled: true, days: 14 }
+    containerDeleteRetentionPolicy: { enabled: true, days: 14 }
+  }
 }
 
 resource reports 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
-  name: '${storage.name}/default/reports'
+  parent: blobService
+  name: 'reports'
   properties: { publicAccess: 'None' }
 }
 
@@ -214,6 +239,12 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-0
 
 var postgresConnectionString = 'Host=${postgres.properties.fullyQualifiedDomainName};Port=5432;Database=${database.name};Username=${postgresAdminLogin};Password=${postgresAdminPassword};SSL Mode=Require;Trust Server Certificate=false'
 
+resource postgresConnectionSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: keyVault
+  name: 'postgres-connection'
+  properties: { value: postgresConnectionString }
+}
+
 resource pgExtensions 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = {
   parent: postgres
   name: 'azure.extensions'
@@ -228,6 +259,13 @@ resource containerEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
     vnetConfiguration: { infrastructureSubnetId: containerAppsSubnet.id, internal: false }
     appLogsConfiguration: { destination: 'log-analytics', logAnalyticsConfiguration: { customerId: logs.properties.customerId, sharedKey: logs.listKeys().primarySharedKey } }
   }
+}
+
+resource apiManagedCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' = if (!empty(customApiDomain)) {
+  parent: containerEnvironment
+  name: '${resourcePrefix}-api-certificate'
+  location: location
+  properties: { subjectName: customApiDomain, domainControlValidation: 'CNAME' }
 }
 
 resource pdfRenderer 'Microsoft.App/containerApps@2024-03-01' = {
@@ -250,6 +288,11 @@ resource pdfRenderer 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'MAX_CONCURRENT_PAGES', value: '4' }
         ]
         resources: { cpu: json('1.0'), memory: '2Gi' }
+        probes: [
+          { type: 'Startup', httpGet: { path: '/health', port: 3000, scheme: 'HTTP' }, initialDelaySeconds: 2, periodSeconds: 5, failureThreshold: 20 }
+          { type: 'Liveness', httpGet: { path: '/health', port: 3000, scheme: 'HTTP' }, periodSeconds: 20, failureThreshold: 3 }
+          { type: 'Readiness', httpGet: { path: '/health', port: 3000, scheme: 'HTTP' }, periodSeconds: 10, failureThreshold: 3 }
+        ]
       }]
       scale: { minReplicas: 0, maxReplicas: 2 }
     }
@@ -265,10 +308,16 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
   properties: {
     managedEnvironmentId: containerEnvironment.id
     configuration: {
-      ingress: { external: true, targetPort: 8080, transport: 'auto', allowInsecure: false }
+      ingress: {
+        external: true
+        targetPort: 8080
+        transport: 'auto'
+        allowInsecure: false
+        customDomains: empty(customApiDomain) ? [] : [{ name: customApiDomain, bindingType: 'SniEnabled', certificateId: apiManagedCertificate!.id }]
+      }
       registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: apiIdentity.id }]
       secrets: [
-        { name: 'postgres-connection', value: postgresConnectionString }
+        { name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: apiIdentity.id }
         { name: 'stripe-secret-key', keyVaultUrl: stripeKeySecret.properties.secretUriWithVersion, identity: apiIdentity.id }
         { name: 'stripe-webhook-secret', keyVaultUrl: stripeWebhookKeySecret.properties.secretUriWithVersion, identity: apiIdentity.id }
         { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret.properties.secretUriWithVersion, identity: apiIdentity.id }
@@ -295,6 +344,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
           { name: 'OTEL_SERVICE_NAME', value: 'civil-site-api' }
           { name: 'Worker__RunInApi', value: 'false' }
+          { name: 'Proxy__KnownNetwork', value: containerAppsSubnet.properties.addressPrefix }
           { name: 'Stripe__SecretKey', secretRef: 'stripe-secret-key' }
           { name: 'Stripe__WebhookSecret', secretRef: 'stripe-webhook-secret' }
           { name: 'Stripe__ProPriceId', value: stripeProPriceId }
@@ -303,6 +353,11 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }
         ]
         resources: { cpu: json('0.5'), memory: '1Gi' }
+        probes: [
+          { type: 'Startup', httpGet: { path: '/health/live', port: 8080, scheme: 'HTTP' }, initialDelaySeconds: 3, periodSeconds: 5, failureThreshold: 20 }
+          { type: 'Liveness', httpGet: { path: '/health/live', port: 8080, scheme: 'HTTP' }, periodSeconds: 20, failureThreshold: 3 }
+          { type: 'Readiness', httpGet: { path: '/health/ready', port: 8080, scheme: 'HTTP' }, periodSeconds: 10, failureThreshold: 3 }
+        ]
       }]
       scale: { minReplicas: 1, maxReplicas: 3 }
     }
@@ -320,7 +375,7 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
     configuration: {
       registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: workerIdentity.id }]
       secrets: [
-        { name: 'postgres-connection', value: postgresConnectionString }
+        { name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: workerIdentity.id }
         { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret.properties.secretUriWithVersion, identity: workerIdentity.id }
         { name: 'nrel-api-key', keyVaultUrl: nrelKeySecret.properties.secretUriWithVersion, identity: workerIdentity.id }
       ]
@@ -420,7 +475,7 @@ resource fdotImport 'Microsoft.App/jobs@2024-03-01' = {
       replicaRetryLimit: 2
       scheduleTriggerConfig: { cronExpression: '0 4 * * 1', parallelism: 1, replicaCompletionCount: 1 }
       registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: workerIdentity.id }]
-      secrets: [{ name: 'postgres-connection', value: postgresConnectionString }]
+      secrets: [{ name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: workerIdentity.id }]
     }
     template: {
       containers: [{
@@ -432,6 +487,64 @@ resource fdotImport 'Microsoft.App/jobs@2024-03-01' = {
     }
   }
   dependsOn: empty(containerRegistryName) ? [] : [workerAcrPull]
+}
+
+resource migrationJob 'Microsoft.App/jobs@2024-03-01' = {
+  name: '${resourcePrefix}-db-migrate'
+  location: location
+  tags: tags
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
+  properties: {
+    environmentId: containerEnvironment.id
+    configuration: {
+      triggerType: 'Manual'
+      replicaTimeout: 1800
+      replicaRetryLimit: 1
+      manualTriggerConfig: { parallelism: 1, replicaCompletionCount: 1 }
+      registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: workerIdentity.id }]
+      secrets: [{ name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: workerIdentity.id }]
+    }
+    template: {
+      containers: [{
+        name: 'db-migrate'
+        image: migrationImage
+        env: [{ name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }]
+        resources: { cpu: json('0.5'), memory: '1Gi' }
+      }]
+    }
+  }
+  dependsOn: [workerKeyVaultAccess, workerAcrPull]
+}
+
+resource nbiImport 'Microsoft.App/jobs@2024-03-01' = if (!empty(nbiImportBlobUri) && !empty(nbiDatasetYear)) {
+  name: '${resourcePrefix}-nbi-import'
+  location: location
+  tags: tags
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
+  properties: {
+    environmentId: containerEnvironment.id
+    configuration: {
+      triggerType: 'Manual'
+      replicaTimeout: 7200
+      replicaRetryLimit: 1
+      manualTriggerConfig: { parallelism: 1, replicaCompletionCount: 1 }
+      registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: workerIdentity.id }]
+      secrets: [{ name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: workerIdentity.id }]
+    }
+    template: {
+      containers: [{
+        name: 'nbi-import'
+        image: nbiIngestImage
+        args: concat(['--blob-uri', nbiImportBlobUri, '--year', nbiDatasetYear], nbiApproveSchema ? ['--approve-schema'] : [])
+        env: [
+          { name: 'AZURE_CLIENT_ID', value: workerIdentity.properties.clientId }
+          { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
+        ]
+        resources: { cpu: json('1.0'), memory: '2Gi' }
+      }]
+    }
+  }
+  dependsOn: [workerKeyVaultAccess, workerBlobAccess, workerAcrPull]
 }
 
 resource alertActionGroup 'Microsoft.Insights/actionGroups@2023-01-01' = {
@@ -580,3 +693,5 @@ output keyVaultName string = keyVault.name
 output serviceBusQueue string = reportQueue.name
 output pdfRendererHost string = pdfRenderer.properties.configuration.ingress.fqdn
 output operationsWorkbookName string = operationsWorkbook.properties.displayName
+output migrationJobName string = migrationJob.name
+output nbiImportJobName string = empty(nbiImportBlobUri) || empty(nbiDatasetYear) ? '' : nbiImport!.name
