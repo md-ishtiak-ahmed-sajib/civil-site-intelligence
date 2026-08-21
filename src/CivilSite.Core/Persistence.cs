@@ -15,6 +15,8 @@ public sealed class CivilSiteDbContext(DbContextOptions<CivilSiteDbContext> opti
     public DbSet<OfflineCopyEntity> OfflineCopies => Set<OfflineCopyEntity>();
     public DbSet<ProviderCacheEntryEntity> ProviderCacheEntries => Set<ProviderCacheEntryEntity>();
     public DbSet<SourceDatasetVersionEntity> SourceDatasetVersions => Set<SourceDatasetVersionEntity>();
+    public DbSet<ImportedSpatialFeatureEntity> ImportedSpatialFeatures => Set<ImportedSpatialFeatureEntity>();
+    public DbSet<SourceContractCheckEntity> SourceContractChecks => Set<SourceContractCheckEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -69,6 +71,30 @@ public sealed class CivilSiteDbContext(DbContextOptions<CivilSiteDbContext> opti
             entity.Property(item => item.Version).HasMaxLength(80);
             entity.Property(item => item.ResponseSha256).HasMaxLength(64);
             entity.Property(item => item.BlobUri).HasMaxLength(1000);
+        });
+        modelBuilder.Entity<ImportedSpatialFeatureEntity>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.HasIndex(item => new { item.SourceKey, item.IsActive, item.DatasetVersion });
+            entity.HasIndex(item => new { item.Latitude, item.Longitude });
+            entity.Property(item => item.SourceKey).HasMaxLength(80);
+            entity.Property(item => item.DatasetVersion).HasMaxLength(80);
+            entity.Property(item => item.SourceRecordId).HasMaxLength(160);
+            entity.Property(item => item.GeometryJson).HasColumnType(Database.IsNpgsql() ? "jsonb" : "TEXT");
+            entity.Property(item => item.ApprovedFieldsJson).HasColumnType(Database.IsNpgsql() ? "jsonb" : "TEXT");
+            entity.Property(item => item.SchemaChecksum).HasMaxLength(64);
+            if (Database.IsNpgsql()) entity.Property(item => item.SpatialGeometry).HasColumnType("geography(Geometry,4326)");
+            else entity.Ignore(item => item.SpatialGeometry);
+        });
+        modelBuilder.Entity<SourceContractCheckEntity>(entity =>
+        {
+            entity.HasKey(item => item.SourceKey);
+            entity.Property(item => item.SourceKey).HasMaxLength(80);
+            entity.Property(item => item.Endpoint).HasMaxLength(1000);
+            entity.Property(item => item.DatasetVersion).HasMaxLength(80);
+            entity.Property(item => item.SchemaChecksum).HasMaxLength(64);
+            entity.Property(item => item.Status).HasMaxLength(40);
+            entity.Property(item => item.Message).HasMaxLength(1000);
         });
     }
 }
@@ -140,6 +166,30 @@ public static class DatabaseBootstrapper
                 "BlobUri" TEXT NULL,
                 "ImportedAt" TEXT NOT NULL,
                 CONSTRAINT "PK_SourceDatasetVersions" PRIMARY KEY ("Provider", "Dataset")
+              );
+              CREATE TABLE IF NOT EXISTS "ImportedSpatialFeatures" (
+                "Id" TEXT NOT NULL PRIMARY KEY,
+                "SourceKey" TEXT NOT NULL,
+                "DatasetVersion" TEXT NOT NULL,
+                "SourceRecordId" TEXT NOT NULL,
+                "GeometryJson" TEXT NOT NULL,
+                "Latitude" REAL NULL,
+                "Longitude" REAL NULL,
+                "ApprovedFieldsJson" TEXT NOT NULL,
+                "SchemaChecksum" TEXT NOT NULL,
+                "ImportedAt" TEXT NOT NULL,
+                "IsActive" INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE INDEX IF NOT EXISTS "IX_ImportedSpatialFeatures_SourceKey_IsActive_DatasetVersion" ON "ImportedSpatialFeatures" ("SourceKey", "IsActive", "DatasetVersion");
+              CREATE INDEX IF NOT EXISTS "IX_ImportedSpatialFeatures_Latitude_Longitude" ON "ImportedSpatialFeatures" ("Latitude", "Longitude");
+              CREATE TABLE IF NOT EXISTS "SourceContractChecks" (
+                "SourceKey" TEXT NOT NULL PRIMARY KEY,
+                "Endpoint" TEXT NOT NULL,
+                "DatasetVersion" TEXT NULL,
+                "SchemaChecksum" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "Message" TEXT NOT NULL,
+                "CheckedAt" TEXT NOT NULL
               );
               """;
         await database.Database.ExecuteSqlRawAsync(sql, cancellationToken);
@@ -237,6 +287,33 @@ public sealed class SourceDatasetVersionEntity
     public required string ResponseSha256 { get; set; }
     public string? BlobUri { get; set; }
     public DateTimeOffset ImportedAt { get; set; }
+}
+
+public sealed class ImportedSpatialFeatureEntity
+{
+    public required string Id { get; set; }
+    public required string SourceKey { get; set; }
+    public required string DatasetVersion { get; set; }
+    public required string SourceRecordId { get; set; }
+    public required string GeometryJson { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public NetTopologySuite.Geometries.Geometry? SpatialGeometry { get; set; }
+    public required string ApprovedFieldsJson { get; set; }
+    public required string SchemaChecksum { get; set; }
+    public DateTimeOffset ImportedAt { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public sealed class SourceContractCheckEntity
+{
+    public required string SourceKey { get; set; }
+    public required string Endpoint { get; set; }
+    public string? DatasetVersion { get; set; }
+    public required string SchemaChecksum { get; set; }
+    public required string Status { get; set; }
+    public required string Message { get; set; }
+    public DateTimeOffset CheckedAt { get; set; }
 }
 
 public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRepository

@@ -13,8 +13,8 @@ Civil Site Intelligence is a U.S.-first preliminary site-screening PWA for civil
 - Live core adapters for FEMA NFHL, USDA NRCS Soil Data Access, USGS EPQS/3DEP, USGS Water Data/NHD, EPA ECHO, and normalized local FHWA NBI/SNBI ingestion.
 - U.S.-only enrichment adapters for Census jurisdiction, NWS conditions, NOAA NCEI climate normals, USGS earthquake catalogs, EPA AirNow, NREL PVWatts solar resource, USFWS NWI wetlands, and MRLC/NLCD land-cover context. The Census resolver rejects foreign coordinates before quota or job creation, and AirNow records are filtered to U.S. state/territory codes.
 - A shared 15-module registry drives OpenAPI metadata and grouped Core/Context/Local report navigation. Pro providers are short-circuited to `not_entitled` before any upstream call.
-- Official local-pack framework for NYC and Chicago Socrata sources, DC OGC Records resolution, TxDOT, California statewide zoning/general-plan and Caltrans traffic, FDOT traffic, plus clearly labeled Data.gov discovery links. Zoning/land-use uses point lookup; nearby records use the selected radius, report totals, and truncate at 100.
-- PostgreSQL-backed normalized-provider caching and source-version metadata, production EF Core migrations, full-geometry GeoJSON, temporal/source-record fields, enriched offline snapshots, and Azure Maps feature layers.
+- Official local-pack framework driven by a versioned U.S. source registry: NYC/Chicago Socrata, pinned DC layers, TxDOT, California zoning/general-plan and Caltrans traffic, weekly imported FDOT roadway/AADT plus live stations, and clearly labeled Data.gov discovery links. Zoning/land-use uses point lookup; nearby records use the selected radius, report totals, and truncate at 100.
+- PostgreSQL-backed module/raw-response caching, source-version/schema monitoring, production EF Core migrations, full-geometry GeoJSON, temporal/source-record fields, private NLCD evidence artifacts, enriched offline snapshots, and Azure Maps feature layers.
 - Branded Playwright PDF, printable HTML, CSV, and GeoJSON generation with tenant-isolated artifact retention; Free/Pro entitlement enforcement; Stripe Checkout, customer portal, and signed/idempotent webhooks.
 - Account JSON export and cloud/local deletion flows.
 - Generated OpenAPI TypeScript contract and contract-aware frontend requests.
@@ -30,6 +30,7 @@ Civil Site Intelligence is a U.S.-first preliminary site-screening PWA for civil
 | `apps/pdf-renderer` | Isolated Playwright/Chromium Letter-PDF service |
 | `src/CivilSite.Core` | Domain model, persistence, providers, billing, exports, and orchestration |
 | `tools/CivilSite.NbiIngest` | Version-aware FHWA CSV ingestion |
+| `tools/CivilSite.FdotIngest` | Weekly, schema-checked FDOT RCI ingestion |
 | `tools/CivilSite.ContractExporter` | Reproducible OpenAPI snapshot exporter |
 | `tests/CivilSite.Tests` | Unit, integration, export, and opt-in live-provider tests |
 | `infra` | Azure Bicep deployment |
@@ -64,6 +65,9 @@ flowchart LR
 - [Microsoft Store release checklist](docs/STORE_RELEASE.md)
 - [Store submission draft](docs/STORE_SUBMISSION_DRAFT.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+- [Golden-site release matrix](docs/GOLDEN_SITES.md)
+- [U.S. source-contract register](docs/SOURCE_CONTRACTS.md)
+- [Professional interpretation review](docs/PROFESSIONAL_REVIEW.md)
 
 The legal documents remain review-ready drafts until their publication fields,
 retention periods, production URLs, and qualified legal review are complete.

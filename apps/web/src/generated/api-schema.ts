@@ -264,6 +264,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/{reportId}/artifacts/{artifactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reportId: string;
+                    artifactId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/{reportId}/refresh": {
         parameters: {
             query?: never;
@@ -1058,6 +1094,20 @@ export interface components {
             effectiveDate: null | string;
             coverageNote: string;
             disclaimer: string;
+            datasetVersion?: null | string;
+            schemaChecksum?: null | string;
+            artifacts?: null | components["schemas"]["EvidenceArtifactReference"][];
+        };
+        EvidenceArtifactReference: {
+            id: string;
+            kind: string;
+            contentType: string;
+            sha256: string;
+            bounds: null | (number | string)[];
+            datasetVersion: null | string;
+            sourceUrl: string;
+            /** Format: date-time */
+            retrievedAt: string;
         };
         LocationSearchResult: {
             label: string;

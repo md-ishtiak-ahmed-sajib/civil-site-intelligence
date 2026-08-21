@@ -1,16 +1,25 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+
 namespace CivilSite.Core;
 
 public sealed class ReportProcessor(
     IReportRepository repository,
     IEnumerable<ISiteDataProvider> providers,
     IClock clock,
-    IProviderResultCache? resultCache = null)
+    IProviderResultCache? resultCache = null,
+    IArtifactStore? artifactStore = null)
 {
     private readonly IReadOnlyList<ISiteDataProvider> _providers = providers.ToArray();
     private const int MaximumProviderConcurrency = 6;
+    private static readonly Meter Meter = new("CivilSiteIntelligence.Reporting");
+    private static readonly Histogram<double> ReportDuration = Meter.CreateHistogram<double>("report.duration", "s");
+    private static readonly Counter<long> ReportOutcomes = Meter.CreateCounter<long>("report.outcomes");
+    private static readonly Counter<long> ProviderOutcomes = Meter.CreateCounter<long>("provider.outcomes");
 
     public async Task ProcessAsync(string reportId, CancellationToken cancellationToken)
     {
+        var stopwatch = Stopwatch.StartNew();
         var report = await repository.GetReportForProcessingAsync(reportId, cancellationToken);
         if (report is null || report.Status is ReportStatus.Complete or ReportStatus.Partial)
         {
@@ -31,8 +40,11 @@ public sealed class ReportProcessor(
         {
             var finished = await Task.WhenAny(pending);
             pending.Remove(finished);
-            var result = await finished;
+            var result = await PersistArtifactsAsync(report, await finished, cancellationToken);
             report.Modules[result.ModuleKey] = result;
+            ProviderOutcomes.Add(1,
+                new KeyValuePair<string, object?>("module", result.ModuleKey),
+                new KeyValuePair<string, object?>("status", result.Status.ToString()));
             report.UpdatedAt = clock.UtcNow;
             await repository.SaveReportAsync(report, cancellationToken);
         }
@@ -40,6 +52,8 @@ public sealed class ReportProcessor(
         FinalizeReport(report);
         report.UpdatedAt = clock.UtcNow;
         await repository.SaveReportAsync(report, cancellationToken);
+        ReportDuration.Record(stopwatch.Elapsed.TotalSeconds, new KeyValuePair<string, object?>("status", report.Status.ToString()));
+        ReportOutcomes.Add(1, new KeyValuePair<string, object?>("status", report.Status.ToString()));
     }
 
     public async Task<ReportDocument> RetryModuleAsync(string reportId, string moduleKey, CancellationToken cancellationToken)
@@ -50,8 +64,8 @@ public sealed class ReportProcessor(
             ?? throw new KeyNotFoundException("Report module not found.");
         var entitlement = await repository.GetEntitlementAsync(report.UserId, cancellationToken);
         using var retryConcurrency = new SemaphoreSlim(1, 1);
-        report.Modules[provider.ModuleKey] = await RunProviderAsync(
-            provider, report.Site, entitlement, retryConcurrency, cancellationToken, cancellationToken);
+        report.Modules[provider.ModuleKey] = await PersistArtifactsAsync(report, await RunProviderAsync(
+            provider, report.Site, entitlement, retryConcurrency, cancellationToken, cancellationToken), cancellationToken);
         FinalizeReport(report);
         report.UpdatedAt = clock.UtcNow;
         await repository.SaveReportAsync(report, cancellationToken);
@@ -164,5 +178,43 @@ public sealed class ReportProcessor(
                 concurrency.Release();
             }
         }
+    }
+
+    private async Task<ModuleResult> PersistArtifactsAsync(
+        ReportDocument report,
+        ModuleResult result,
+        CancellationToken cancellationToken)
+    {
+        if (result.PendingArtifacts.Count == 0) return result;
+        if (artifactStore is null)
+            return result with { Warnings = [.. result.Warnings, "Evidence files could not be stored because artifact storage is unavailable."] };
+
+        var references = new Dictionary<string, List<EvidenceArtifactReference>>(StringComparer.OrdinalIgnoreCase);
+        var warnings = result.Warnings.ToList();
+        foreach (var artifact in result.PendingArtifacts)
+        {
+            try
+            {
+                var artifactId = $"{result.ModuleKey}-{artifact.Id}";
+                await artifactStore.SaveAsync(report.UserId, ArtifactKeys.Evidence(report.Id, artifactId),
+                    artifact.Content, artifact.ContentType, cancellationToken);
+                var reference = new EvidenceArtifactReference(
+                    artifactId, artifact.Kind, artifact.ContentType,
+                    Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(artifact.Content)).ToLowerInvariant(),
+                    artifact.Bounds, artifact.DatasetVersion, artifact.SourceUrl, artifact.RetrievedAt);
+                if (!references.TryGetValue(artifact.ProviderId, out var providerReferences))
+                    references[artifact.ProviderId] = providerReferences = [];
+                providerReferences.Add(reference);
+            }
+            catch (Exception exception) when (exception is IOException or Azure.RequestFailedException)
+            {
+                warnings.Add($"Evidence artifact {result.ModuleKey}-{artifact.Id} could not be stored ({exception.GetType().Name}); normalized observations remain available.");
+            }
+        }
+
+        var evidence = result.Evidence.Select(item => references.TryGetValue(item.ProviderId, out var additions)
+            ? item with { Artifacts = [.. item.Artifacts ?? [], .. additions] }
+            : item).ToArray();
+        return result with { Evidence = evidence, Warnings = warnings, PendingArtifacts = [] };
     }
 }

@@ -103,6 +103,53 @@ public sealed class EfProviderResultCache(
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 }
 
+public sealed class EfRawProviderCache(
+    IDbContextFactory<CivilSiteDbContext> contextFactory,
+    IClock clock) : IRawProviderCache
+{
+    public async Task<RawProviderResponse?> GetAsync(string provider, string key, CancellationToken cancellationToken)
+    {
+        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var entry = await database.ProviderCacheEntries.FindAsync([CacheKey(provider, key)], cancellationToken);
+        if (entry is null) return null;
+        if (entry.ExpiresAt <= clock.UtcNow)
+        {
+            database.ProviderCacheEntries.Remove(entry);
+            await database.SaveChangesAsync(cancellationToken);
+            return null;
+        }
+        return new RawProviderResponse(entry.Content, "application/geo+json", entry.ResponseSha256, entry.RetrievedAt, entry.ExpiresAt);
+    }
+
+    public async Task SetAsync(string provider, string key, string content, string contentType, TimeSpan duration, CancellationToken cancellationToken)
+    {
+        var now = clock.UtcNow;
+        var id = CacheKey(provider, key);
+        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var entry = await database.ProviderCacheEntries.FindAsync([id], cancellationToken);
+        if (entry is null)
+        {
+            entry = new ProviderCacheEntryEntity
+            {
+                Key = id,
+                Provider = $"raw:{provider}",
+                Content = content,
+                ResponseSha256 = Sha256(content)
+            };
+            database.ProviderCacheEntries.Add(entry);
+        }
+        entry.Content = content;
+        entry.ResponseSha256 = Sha256(content);
+        entry.RetrievedAt = now;
+        entry.ExpiresAt = now.Add(duration);
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
+    private static string CacheKey(string provider, string key) => Sha256($"raw|v1|{provider}|{key}");
+    private static string Sha256(string value) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
+}
+
 public static class ProviderCachePolicy
 {
     public static TimeSpan? Duration(string moduleKey) => moduleKey switch

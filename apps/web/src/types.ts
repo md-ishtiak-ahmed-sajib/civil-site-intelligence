@@ -7,7 +7,8 @@ export interface CensusGeography { stateName?: string; stateFips?: string; count
 export interface SiteSnapshot { latitude: number; longitude: number; radiusMiles: number; normalizedAddress?: string; capturedAt: string; geography?: CensusGeography }
 export interface GeoJsonGeometry { type: string; coordinates: unknown }
 export interface Observation { key: string; label: string; value: string; unit?: string; valueType: string; latitude?: number; longitude?: number; sourceEffectiveDate?: string; precisionNote?: string; geometry?: GeoJsonGeometry; distanceMiles?: number; observedAt?: string; validThrough?: string; sourceRecordId?: string }
-export interface Evidence { providerId: string; providerName: string; sourceUrl: string; retrievedAt: string; responseSha256: string; effectiveDate?: string; coverageNote: string; disclaimer: string }
+export interface EvidenceArtifactReference { id: string; kind: string; contentType: string; sha256: string; bounds?: number[]; datasetVersion?: string; sourceUrl: string; retrievedAt: string }
+export interface Evidence { providerId: string; providerName: string; sourceUrl: string; retrievedAt: string; responseSha256: string; effectiveDate?: string; coverageNote: string; disclaimer: string; datasetVersion?: string; schemaChecksum?: string; artifacts?: EvidenceArtifactReference[] }
 export interface AttentionFlag { code: string; level: 'information' | 'review' | 'elevated'; title: string; explanation: string; observationKey: string }
 export interface SubsourceResult { key: string; name: string; status: ModuleStatus; summary: string; sourceUrl: string }
 export interface ModuleResult { moduleKey: string; status: ModuleStatus; summary: string; observations: Observation[]; evidence: Evidence[]; flags: AttentionFlag[]; warnings: string[]; retryable: boolean; upstreamLatencyMs: number; contextRadiusMiles?: number; subsources?: SubsourceResult[] }

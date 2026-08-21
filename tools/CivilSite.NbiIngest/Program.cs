@@ -18,7 +18,7 @@ if (!arguments.TryGetValue("file", out var inputPath) || !File.Exists(inputPath)
 var options = new DbContextOptionsBuilder<CivilSiteDbContext>();
 if (arguments.TryGetValue("connection", out var connection))
 {
-    options.UseNpgsql(connection);
+    options.UseNpgsql(connection, npgsql => npgsql.UseNetTopologySuite());
 }
 else
 {

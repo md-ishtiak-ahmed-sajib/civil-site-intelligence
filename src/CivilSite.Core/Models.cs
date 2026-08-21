@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace CivilSite.Core;
 
@@ -73,7 +74,31 @@ public sealed record Evidence(
     string ResponseSha256,
     string? EffectiveDate,
     string CoverageNote,
-    string Disclaimer);
+    string Disclaimer,
+    string? DatasetVersion = null,
+    string? SchemaChecksum = null,
+    IReadOnlyList<EvidenceArtifactReference>? Artifacts = null);
+
+public sealed record EvidenceArtifactReference(
+    string Id,
+    string Kind,
+    string ContentType,
+    string Sha256,
+    IReadOnlyList<double>? Bounds,
+    string? DatasetVersion,
+    string SourceUrl,
+    DateTimeOffset RetrievedAt);
+
+public sealed record PendingEvidenceArtifact(
+    string Id,
+    string ProviderId,
+    string Kind,
+    string ContentType,
+    byte[] Content,
+    IReadOnlyList<double>? Bounds,
+    string? DatasetVersion,
+    string SourceUrl,
+    DateTimeOffset RetrievedAt);
 
 public sealed record AttentionFlag(
     string Code,
@@ -102,6 +127,9 @@ public sealed record ModuleResult(
     double? ContextRadiusMiles = null,
     IReadOnlyList<SubsourceResult>? Subsources = null)
 {
+    [JsonIgnore]
+    public IReadOnlyList<PendingEvidenceArtifact> PendingArtifacts { get; init; } = [];
+
     public static ModuleResult Unavailable(
         string moduleKey,
         ModuleStatus status,

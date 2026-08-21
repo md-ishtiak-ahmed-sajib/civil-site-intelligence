@@ -62,6 +62,32 @@ public sealed class ApiLifecycleTests
         Assert.Equal(reportIds[0], reportIds[1]);
         using (var reportsDocument = JsonDocument.Parse(await client.GetStringAsync("/api/v1/reports")))
             Assert.Single(reportsDocument.RootElement.EnumerateArray());
+
+        var evidenceBytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nS8AAAAASUVORK5CYII=");
+        const string artifactId = "owner-scope-test";
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IReportRepository>();
+            var artifactStore = scope.ServiceProvider.GetRequiredService<IArtifactStore>();
+            var report = await repository.GetReportAsync("lifecycle-user", reportIds[0], default);
+            Assert.NotNull(report);
+            report.Modules["land_cover"] = new ModuleResult("land_cover", ModuleStatus.Available, "Artifact test", [],
+                [new Evidence("nlcd", "Annual NLCD", "https://www.mrlc.gov/", DateTimeOffset.UtcNow,
+                    Convert.ToHexString(SHA256.HashData(evidenceBytes)).ToLowerInvariant(), "2025", "CONUS", "Screening only.",
+                    "Annual NLCD CU C1.2", null,
+                    [new EvidenceArtifactReference(artifactId, "land-cover-map", "image/png",
+                        Convert.ToHexString(SHA256.HashData(evidenceBytes)).ToLowerInvariant(), [-95.4, 29.7, -95.3, 29.8],
+                        "Annual NLCD CU C1.2", "https://www.mrlc.gov/", DateTimeOffset.UtcNow)])], [], [], false, 0);
+            await repository.SaveReportAsync(report, default);
+            await artifactStore.SaveAsync("lifecycle-user", ArtifactKeys.Evidence(report.Id, artifactId), evidenceBytes, "image/png", default);
+        }
+        Assert.Equal(evidenceBytes, await client.GetByteArrayAsync($"/api/v1/reports/{reportIds[0]}/artifacts/{artifactId}"));
+        using (var otherUserClient = factory.CreateClient())
+        {
+            otherUserClient.DefaultRequestHeaders.Add("X-User-Id", "other-user");
+            Assert.Equal(System.Net.HttpStatusCode.NotFound,
+                (await otherUserClient.GetAsync($"/api/v1/reports/{reportIds[0]}/artifacts/{artifactId}")).StatusCode);
+        }
         var refreshIds = new List<string>();
         for (var attempt = 0; attempt < 2; attempt++)
         {

@@ -7,7 +7,8 @@ import { api } from '../api'
 import { MapPanel } from '../components/MapPanel'
 import { StatusBadge } from '../components/StatusBadge'
 import { getOfflineDeviceId, offlineReports } from '../offline'
-import type { ModuleResult, ProviderInfo, ReportDocument } from '../types'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
+import type { EvidenceArtifactReference, ModuleResult, ProviderInfo, ReportDocument } from '../types'
 
 const groupTitles = { core: 'Core', context: 'Context', local: 'Local' } as const
 
@@ -17,12 +18,15 @@ export function ReportPage() {
   const queryClient = useQueryClient()
   const [active, setActive] = useState('overview')
   const [saved, setSaved] = useState(false)
+  const [offlineMessage, setOfflineMessage] = useState<string>()
+  const [loadedOffline, setLoadedOffline] = useState(false)
+  const isOnline = useOnlineStatus()
   const providerQuery = useQuery({ queryKey: ['providers'], queryFn: api.getProviders, staleTime: 24 * 60 * 60 * 1000 })
   const reportQuery = useQuery({
     queryKey: ['report', id],
     queryFn: async () => {
-      try { return await api.getReport(id) }
-      catch (error) { const offline = await offlineReports.get(id); if (offline) return offline; throw error }
+      try { if (!isOnline) throw new Error('Offline'); const live = await api.getReport(id); setLoadedOffline(false); return live }
+      catch (error) { const offline = await offlineReports.get(id); if (offline) { setLoadedOffline(true); return offline } throw error }
     },
     refetchInterval: query => ['queued', 'running'].includes(query.state.data?.status ?? '') ? 1500 : false,
   })
@@ -49,21 +53,28 @@ export function ReportPage() {
     const deviceId = getOfflineDeviceId()
     if (saved) {
       await offlineReports.remove(report.id); setSaved(false)
-      if (navigator.onLine) void api.unmarkOffline(report.id, deviceId).catch(() => undefined)
+      setOfflineMessage(undefined)
+      if (isOnline) void api.unmarkOffline(report.id, deviceId).catch(() => undefined)
     } else if (canSaveOffline) {
-      await offlineReports.save(report); setSaved(true)
-      if (navigator.onLine) void api.markOffline(report.id, deviceId).catch(() => undefined)
+      if (!isOnline) { setOfflineMessage('Connect to the internet once to save this report and its evidence files.'); return }
+      try {
+        const artifacts = await api.getOfflineArtifacts(report)
+        await offlineReports.save(report, artifacts); setSaved(true); setOfflineMessage(undefined)
+        void api.markOffline(report.id, deviceId).catch(() => undefined)
+      } catch { setOfflineMessage('The offline copy was not saved because one or more required evidence files could not be downloaded.') }
     }
   }
   const activeDefinition = definitionMap.get(active)
   return <div className="report-page">
-    <header className="report-header"><div><span className="section-kicker">SITE REPORT · {report.id.slice(0, 8).toUpperCase()}</span><h1>{report.site.normalizedAddress || 'Selected site'}</h1><p>{report.site.latitude.toFixed(6)}, {report.site.longitude.toFixed(6)} · {report.site.radiusMiles} mile radius · Snapshot {new Date(report.site.capturedAt).toLocaleString()}</p></div><div className="report-actions"><StatusBadge status={report.status}/><Button icon={<ArrowSync24Regular />} onClick={() => refresh.mutate()} disabled={!navigator.onLine || refresh.isPending}>Refresh</Button><Button icon={<Save24Regular />} onClick={() => void saveOffline()} disabled={!saved && !canSaveOffline}>{saved ? 'Remove offline' : 'Save offline'}</Button><Button appearance="primary" icon={<ArrowDownload24Regular />} onClick={() => void api.download(`/api/v1/reports/${report.id}/pdf`, `civil-site-${report.id.slice(0, 8)}.pdf`)}>PDF</Button></div></header>
+    <header className="report-header"><div><span className="section-kicker">SITE REPORT · {report.id.slice(0, 8).toUpperCase()}</span><h1>{report.site.normalizedAddress || 'Selected site'}</h1><p>{report.site.latitude.toFixed(6)}, {report.site.longitude.toFixed(6)} · {report.site.radiusMiles} mile radius · Snapshot {new Date(report.site.capturedAt).toLocaleString()}</p></div><div className="report-actions"><StatusBadge status={report.status}/><Button icon={<ArrowSync24Regular />} onClick={() => refresh.mutate()} disabled={!isOnline || refresh.isPending}>Refresh</Button><Button icon={<Save24Regular />} onClick={() => void saveOffline()} disabled={!saved && !canSaveOffline}>{saved ? 'Remove offline' : 'Save offline'}</Button><Button appearance="primary" icon={<ArrowDownload24Regular />} disabled={!isOnline} onClick={() => void api.download(`/api/v1/reports/${report.id}/pdf`, `civil-site-${report.id.slice(0, 8)}.pdf`)}>PDF</Button></div></header>
+    {(!isOnline || loadedOffline) && <p className="module-warning">You are viewing a historical saved snapshot. Live observations are not being refreshed.</p>}
+    {offlineMessage && <p className="module-warning" role="status">{offlineMessage}</p>}
     <nav className="report-tabs grouped" aria-label="Report sections"><button className={active === 'overview' ? 'active' : ''} onClick={() => setActive('overview')}>Overview</button>{(['core', 'context', 'local'] as const).map(group => {
       const items = definitions.filter(item => item.group === group)
       return items.length > 0 && <span className="tab-group" key={group}><span className="tab-group-label">{groupTitles[group]}</span>{items.map(item => <button key={item.module} className={active === item.module ? 'active' : ''} onClick={() => setActive(item.module)}>{item.title}{item.requiredPlan === 'pro' && !report.modules[item.module] ? <LockClosed24Regular aria-label="Pro"/> : null}</button>)}</span>
     })}<button className={active === 'evidence' ? 'active' : ''} onClick={() => setActive('evidence')}>Evidence</button></nav>
     {['queued', 'running'].includes(report.status) && <div className="processing-banner"><Spinner size="tiny"/><div><strong>Screening authoritative U.S. sources</strong><span>{Object.keys(report.modules).length} of {definitions.length || 'available'} modules have responded. Available sections appear as they finish.</span></div></div>}
-    {active === 'overview' ? <Overview report={report} modules={orderedModules} definitions={definitions} onOpen={setActive} /> : active === 'evidence' ? <EvidenceView modules={orderedModules} /> : <ModuleView module={report.modules[active]} title={activeDefinition?.title ?? titleCase(active)} retrying={retryModule.isPending} onRetry={() => retryModule.mutate(active)} onUpgrade={() => navigate('/app/account')} />}
+    {active === 'overview' ? <Overview report={report} modules={orderedModules} definitions={definitions} onOpen={setActive} /> : active === 'evidence' ? <EvidenceView reportId={report.id} modules={orderedModules} /> : <ModuleView reportId={report.id} module={report.modules[active]} title={activeDefinition?.title ?? titleCase(active)} retrying={retryModule.isPending} onRetry={() => retryModule.mutate(active)} onUpgrade={() => navigate('/app/account')} />}
   </div>
 }
 
@@ -81,20 +92,45 @@ function Overview({ report, modules, definitions, onOpen }: { report: ReportDocu
   </div>
 }
 
-function ModuleView({ module, title, retrying, onRetry, onUpgrade }: { module?: ModuleResult; title: string; retrying: boolean; onRetry: () => void; onUpgrade: () => void }) {
+function ModuleView({ reportId, module, title, retrying, onRetry, onUpgrade }: { reportId: string; module?: ModuleResult; title: string; retrying: boolean; onRetry: () => void; onUpgrade: () => void }) {
+  const isOnline = useOnlineStatus()
   if (!module) return <div className="center-state"><Spinner/><h2>{title} is still pending</h2><p>The section will appear when its provider responds.</p></div>
-  return <div className="module-view"><header><div><span className="section-kicker">SOURCE MODULE{module.contextRadiusMiles ? ` · ${module.contextRadiusMiles} MI CONTEXT` : ''}</span><h2>{title}</h2><p>{module.summary}</p></div><div className="module-actions"><StatusBadge status={module.status}/>{module.status === 'not_entitled' && <Button icon={<LockClosed24Regular/>} onClick={onUpgrade}>View Pro</Button>}{module.retryable && <Button icon={retrying ? <Spinner size="tiny"/> : <ArrowSync24Regular/>} disabled={retrying || !navigator.onLine} onClick={onRetry}>Retry source</Button>}</div></header>
+  return <div className="module-view"><header><div><span className="section-kicker">SOURCE MODULE{module.contextRadiusMiles ? ` · ${module.contextRadiusMiles} MI CONTEXT` : ''}</span><h2>{title}</h2><p>{module.summary}</p></div><div className="module-actions"><StatusBadge status={module.status}/>{module.status === 'not_entitled' && <Button icon={<LockClosed24Regular/>} onClick={onUpgrade}>View Pro</Button>}{module.retryable && <Button icon={retrying ? <Spinner size="tiny"/> : <ArrowSync24Regular/>} disabled={retrying || !isOnline} onClick={onRetry}>Retry source</Button>}</div></header>
     {module.subsources && module.subsources.length > 0 && <div className="subsource-list">{module.subsources.map(source => <article key={source.key}><div><strong>{source.name}</strong><StatusBadge status={source.status}/></div><p>{source.summary}</p></article>)}</div>}
     {module.observations.length > 0 && <div className="observation-grid">{module.observations.map(item => <article key={item.key}><span>{item.label}</span>{item.valueType === 'link' && item.sourceRecordId ? <a href={item.sourceRecordId} target="_blank" rel="noreferrer"><strong>{item.value}</strong></a> : <strong>{item.value} {item.unit}</strong>}<div className="observation-meta">{item.distanceMiles != null && <small>{item.distanceMiles.toFixed(2)} mi away</small>}{item.observedAt && <small>Observed {new Date(item.observedAt).toLocaleString()}</small>}{item.validThrough && <small>Valid through {new Date(item.validThrough).toLocaleString()}</small>}{item.sourceEffectiveDate && <small>Source date {item.sourceEffectiveDate}</small>}</div>{item.precisionNote && <small>{item.precisionNote}</small>}</article>)}</div>}
     {module.flags.map(flag => <div className="attention-notice" key={flag.code}><span className={`flag-level ${flag.level}`}/><div><strong>{flag.title}</strong><p>{flag.explanation}</p></div></div>)}
     {module.warnings.map(warning => <p className="module-warning" key={warning}>{warning}</p>)}
-    <EvidenceView modules={[module]} />
+    <EvidenceView reportId={reportId} modules={[module]} />
   </div>
 }
 
-function EvidenceView({ modules }: { modules: ModuleResult[] }) {
+function EvidenceView({ reportId, modules }: { reportId: string; modules: ModuleResult[] }) {
   const evidence = modules.flatMap(module => module.evidence.map(item => ({ ...item, module: module.moduleKey })))
-  return <section className="evidence-view"><div className="section-heading"><div><span className="section-kicker">AUDIT TRAIL</span><h2>Evidence and limitations</h2></div></div>{evidence.length === 0 ? <p className="quiet-copy">No provider evidence has been captured yet.</p> : <div className="evidence-list">{evidence.map(item => <article key={`${item.providerId}-${item.responseSha256}`}><div><strong>{item.providerName}</strong><StatusBadge status="available"/></div><dl><dt>Module</dt><dd>{item.module}</dd><dt>Retrieved</dt><dd>{new Date(item.retrievedAt).toLocaleString()}</dd>{item.effectiveDate && <><dt>Effective</dt><dd>{item.effectiveDate}</dd></>}<dt>Coverage</dt><dd>{item.coverageNote}</dd><dt>Response SHA-256</dt><dd><code>{item.responseSha256}</code></dd></dl><p>{item.disclaimer}</p><a href={item.sourceUrl} target="_blank" rel="noreferrer">Open authoritative request/source</a></article>)}</div>}</section>
+  return <section className="evidence-view"><div className="section-heading"><div><span className="section-kicker">AUDIT TRAIL</span><h2>Evidence and limitations</h2></div></div>{evidence.length === 0 ? <p className="quiet-copy">No provider evidence has been captured yet.</p> : <div className="evidence-list">{evidence.map(item => <article key={`${item.providerId}-${item.responseSha256}`}><div><strong>{item.providerName}</strong><StatusBadge status="available"/></div><dl><dt>Module</dt><dd>{item.module}</dd><dt>Retrieved</dt><dd>{new Date(item.retrievedAt).toLocaleString()}</dd>{item.effectiveDate && <><dt>Effective</dt><dd>{item.effectiveDate}</dd></>}{item.datasetVersion && <><dt>Dataset version</dt><dd>{item.datasetVersion}</dd></>}{item.schemaChecksum && <><dt>Schema checksum</dt><dd><code>{item.schemaChecksum}</code></dd></>}<dt>Coverage</dt><dd>{item.coverageNote}</dd><dt>Response SHA-256</dt><dd><code>{item.responseSha256}</code></dd></dl>{item.artifacts?.map(artifact => <EvidenceArtifactPreview key={artifact.id} reportId={reportId} artifact={artifact}/>) }<p>{item.disclaimer}</p><a href={item.sourceUrl} target="_blank" rel="noreferrer">Open authoritative request/source</a></article>)}</div>}</section>
+}
+
+function EvidenceArtifactPreview({ reportId, artifact }: { reportId: string; artifact: EvidenceArtifactReference }) {
+  const [source, setSource] = useState<string>()
+  const isOnline = useOnlineStatus()
+  const artifactQuery = useQuery({
+    queryKey: ['evidence-artifact', reportId, artifact.id],
+    queryFn: async () => {
+      if (isOnline) {
+        try { return await api.getEvidenceArtifact(reportId, artifact.id, artifact.sha256) } catch { /* use offline copy */ }
+      }
+      const offline = await offlineReports.getArtifact(reportId, artifact.id)
+      if (!offline) throw new Error('Evidence artifact is not available offline.')
+      return offline
+    },
+    staleTime: Infinity,
+  })
+  useEffect(() => {
+    if (!artifactQuery.data) return
+    const url = URL.createObjectURL(artifactQuery.data)
+    setSource(url)
+    return () => URL.revokeObjectURL(url)
+  }, [artifactQuery.data])
+  return <figure className="evidence-artifact">{artifactQuery.isLoading && <Spinner size="tiny"/>}{source && artifact.contentType.startsWith('image/') && <img src={source} alt={`${artifact.kind} evidence`}/>}<figcaption>{titleCase(artifact.kind)} · {artifact.datasetVersion ?? 'version recorded by source'} · SHA-256 <code>{artifact.sha256}</code></figcaption></figure>
 }
 
 function titleCase(value: string) {

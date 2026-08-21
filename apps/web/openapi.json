@@ -214,6 +214,36 @@
         }
       }
     },
+    "/api/v1/reports/{reportId}/artifacts/{artifactId}": {
+      "get": {
+        "tags": [
+          "CivilSite.Api"
+        ],
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/v1/reports/{reportId}/refresh": {
       "post": {
         "tags": [
@@ -948,6 +978,81 @@
           },
           "disclaimer": {
             "type": "string"
+          },
+          "datasetVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schemaChecksum": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "artifacts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceArtifactReference"
+            }
+          }
+        }
+      },
+      "EvidenceArtifactReference": {
+        "required": [
+          "id",
+          "kind",
+          "contentType",
+          "sha256",
+          "bounds",
+          "datasetVersion",
+          "sourceUrl",
+          "retrievedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "bounds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "datasetVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "retrievedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

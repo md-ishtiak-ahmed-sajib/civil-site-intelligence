@@ -1,4 +1,5 @@
 import type { CreateReportInput, LocationSearchResult, ProjectDocument, ProviderInfo, ReportDocument, UsageSummary } from './types'
+import type { SavedArtifact } from './offline'
 import createClient from 'openapi-fetch'
 import type { paths } from './generated/api-schema'
 import { getApiHeaders } from './auth'
@@ -42,6 +43,26 @@ export const api = {
   searchLocations: (query: string) => unwrap<LocationSearchResult[]>(contractClient.GET('/api/v1/maps/search', { params: { query: { query } } })),
   reverseLocation: (latitude: number, longitude: number) => unwrap<LocationSearchResult>(contractClient.GET('/api/v1/maps/reverse', { params: { query: { latitude, longitude } } })),
   getMapToken: () => unwrap<{ token: string; expiresOn: string }>(contractClient.GET('/api/v1/maps/token')),
+  getEvidenceArtifact: async (reportId: string, artifactId: string, expectedSha256?: string) => {
+    const response = await fetch(`${apiBase}/api/v1/reports/${encodeURIComponent(reportId)}/artifacts/${encodeURIComponent(artifactId)}`, { headers: await getApiHeaders() })
+    if (!response.ok) throw new ApiError('The evidence artifact could not be loaded.', response.status)
+    const content = await response.blob()
+    if (expectedSha256) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await content.arrayBuffer()))
+      const actual = Array.from(digest, value => value.toString(16).padStart(2, '0')).join('')
+      if (actual !== expectedSha256.toLowerCase()) throw new ApiError('An evidence artifact failed its integrity check.', 500)
+    }
+    return content
+  },
+  getOfflineArtifacts: async (report: ReportDocument): Promise<SavedArtifact[]> => {
+    const references = Object.values(report.modules).flatMap(module => module.evidence.flatMap(evidence => evidence.artifacts ?? []))
+    return Promise.all(references.map(async reference => {
+      const content = await api.getEvidenceArtifact(report.id, reference.id, reference.sha256)
+      const sha256 = reference.sha256.toLowerCase()
+      return { key: `${report.id}:${reference.id}`, reportId: report.id, artifactId: reference.id,
+        contentType: reference.contentType, sha256, content }
+    }))
+  },
   createCheckout: () => unwrap<{ url: string }>(contractClient.POST('/api/v1/billing/checkout')),
   createPortal: () => unwrap<{ url: string }>(contractClient.POST('/api/v1/billing/portal')),
   markOffline: async (reportId: string, deviceId: string) => {

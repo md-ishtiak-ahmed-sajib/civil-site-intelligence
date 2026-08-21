@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# Civil Site Intelligence web app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This folder contains the React, TypeScript, Fluent UI, Azure Maps, and PWA client for Civil Site Intelligence.
 
-Currently, two official plugins are available:
+Use the root [local and Store guide](../../info.md) for the supported setup. From the repository root, run `pnpm dev` and open `http://localhost:5173/app` while the API is running at `http://localhost:5187`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The client receives all provider data through the authenticated API. Provider keys must never be added to Vite variables or browser code. Public browser configuration is limited to the API URL, Entra identifiers, Azure Maps client ID, and hosted privacy/terms/support URLs.
 
-## React Compiler
+Useful checks from the repository root:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+pnpm lint
+pnpm test
+pnpm build
+pnpm test:e2e
+pnpm contracts:generate
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Completed report snapshots and their referenced evidence files can be saved to IndexedDB. New reports, refreshes, retries, and downloads remain disabled when offline. Service-worker updates require user confirmation.
+
+See the root [feature guide](../../feature.md), [implementation status](../../docs/IMPLEMENTATION_STATUS.md), and [privacy policy](../../Privacy.md) for product boundaries.

@@ -29,6 +29,8 @@ public sealed class ProviderOptions
     public string NwiWetlandsQueryUrl { get; set; } = "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0/query";
     public string NwiStatusQueryUrl { get; set; } = "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands_Status/MapServer/0/query";
     public string MrlcWmsUrl { get; set; } = "https://www.mrlc.gov/geoserver/mrlc_display/wms";
+    public string AnnualNlcdLandCoverWmsUrl { get; set; } = "https://dmsdata.cr.usgs.gov/geoserver/mrlc_Land-Cover-Native_conus_year_data/wms";
+    public string AnnualNlcdImperviousWmsUrl { get; set; } = "https://dmsdata.cr.usgs.gov/geoserver/mrlc_Fractional-Impervious-Surface-Native_conus_year_data/wms";
     public string DataGovApiUrl { get; set; } = "https://catalog.data.gov/api/3/action/package_search";
     public string NycSocrataUrl { get; set; } = "https://data.cityofnewyork.us";
     public string ChicagoSocrataUrl { get; set; } = "https://data.cityofchicago.org";

@@ -4,25 +4,40 @@ Use this runbook with the root [operator guide](../info.md), [privacy policy sou
 
 ## Environment inventory
 
-Create separate `dev`, `beta`, and `prod` resource groups. Deploy `infra/main.bicep` with unique lowercase `appName`, immutable container image digests, Entra authority/audience, Azure Maps account client ID, and a generated PostgreSQL administrator password.
+Create separate `dev`, `beta`, and `prod` resource groups. Use East US 2 unless a required service is unavailable. Create the default monthly budget, bootstrap a Basic Azure Container Registry, build and push immutable image digests, and then deploy the application template. The publisher can deliberately override `monthlyBudgetUsd` before deployment.
+
+```powershell
+az deployment sub create `
+  --location eastus2 `
+  --template-file infra/budget.bicep `
+  --parameters resourceGroupName=<resource-group> environmentName=beta monthlyBudgetUsd=100 alertEmail=<monitored-email>
+```
+
+```powershell
+az deployment group create `
+  --resource-group <resource-group> `
+  --template-file infra/bootstrap.bicep `
+  --parameters containerRegistryName=<globally-unique-acr-name> environmentName=beta
+```
 
 ```powershell
 az deployment group create `
   --resource-group <resource-group> `
   --template-file infra/main.bicep `
-  --parameters environmentName=beta publicWebOrigin=https://<stable-pwa-domain> apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> containerRegistryName=<acr-name> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraAuthority=<authority> entraAudience=<audience> azureMapsClientId=<maps-client-id> stripeSecretKey=<secret> stripeWebhookSecret=<secret> stripeProPriceId=<price-id> airNowApiKey=<secret> nrelApiKey=<secret> nwsUserAgent="CivilSiteIntelligence/1.0 (+https://<stable-pwa-domain>/support)"
+  --parameters environmentName=beta publicWebOrigin=https://app.<domain> customWebDomain=app.<domain> apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> fdotIngestImage=<registry/fdot-ingest@sha256:...> containerRegistryName=<acr-name> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraAuthority=<authority> entraAudience=<audience> azureMapsClientId=<maps-client-id> stripeSecretKey=<secret> stripeWebhookSecret=<secret> stripeProPriceId=<price-id> airNowApiKey=<secret> nrelApiKey=<secret> alertEmail=<monitored-email> nwsUserAgent="CivilSiteIntelligence/1.0 (+https://app.<domain>/support)"
 ```
 
 The template provisions the service boundary. Complete these controlled post-deployment actions:
 
-1. When `containerRegistryName` is supplied, Bicep grants AcrPull to separate API, worker, and PDF user-assigned identities before the Container Apps start.
+1. Bicep grants AcrPull to separate API, worker, PDF, and scheduled-import workloads. Keep image references pinned to digests.
 2. Grant the API identity Azure Maps Data Reader on the existing Maps account. Key Vault Secrets User, Blob Data Contributor, Service Bus Data Sender, and Service Bus Data Receiver assignments are declared in Bicep with separate least-privilege API/worker principals.
 3. Bicep creates Key Vault versions for Stripe, NCEI, AirNow, and NREL secrets and exposes only secret references to Container Apps. Supply secure parameters from the deployment secret store; do not commit parameter values or place secrets in ordinary GitHub variables.
 4. Set the API public origin and the PWA `VITE_API_BASE_URL`, `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_AUTHORITY`, `VITE_ENTRA_API_SCOPE`, redirect URI, and public privacy/terms/support URLs; build the PWA for the stable HTTPS production domain.
 5. Configure Entra External ID email and Microsoft identity flows, redirect URIs, logout URI, API scope, and token audience.
 6. Configure Stripe Checkout at USD 19/month and point the signed webhook at `/api/v1/webhooks/stripe`. Replay representative subscription events before launch.
-7. Import the current FHWA NBI/SNBI annual dataset and record its year/checksum.
-8. Apply PostgreSQL backups, firewall/private-network policy, retention, restore test, and PostGIS verification.
+7. Import the current FHWA NBI/SNBI annual dataset and record its year/checksum. Review the FDOT metadata and field contract, then run `CivilSite.FdotIngest --approve-schema` once before enabling Florida; Azure schedules later runs without approval authority for Monday 04:00 UTC.
+8. Verify the declared 14-day PostgreSQL backups, access policy, restore test, and PostGIS extension. The initial template must still pass the subscription's network/security review before production.
+9. Confirm the Bicep-created USD $100 monthly resource-group budget and notifications at 50%, 80%, and 100%, or deliberately deploy a different publisher-approved limit.
 
 Report creation writes the immutable snapshot and dispatch record atomically. The API outbox dispatcher publishes to Service Bus with the report ID as the duplicate-detection key, and the worker conditionally claims each queued report before processing. When Service Bus is not configured, local development uses the same reports table through the in-process worker.
 
@@ -37,16 +52,17 @@ Report creation writes the immutable snapshot and dispatch record atomically. Th
 | `VITE_ENTRA_CLIENT_ID` / `AUTHORITY` / `API_SCOPE` | PWA | External ID redirect and API access token |
 | `VITE_PRIVACY_URL` / `TERMS_URL` / `SUPPORT_URL` | PWA | Store-reviewable legal and support destinations |
 | `ServiceBus__FullyQualifiedNamespace` / `QueueName` | API, worker | Managed-identity report dispatch |
-| `Storage__ServiceUri` / `Container` | API | Private report exports and company logos |
+| `Storage__ServiceUri` / `Container` | API, worker | Private reports, exports, branding, and evidence artifacts |
 | `PdfRenderer__BaseUrl` | API | Internal Playwright renderer origin |
 | `App__PublicUrl` | API | Exact CORS origin |
 | `Stripe__SecretKey` / `WebhookSecret` / `ProPriceId` | API | Billing and entitlements |
 | `Providers__NwsUserAgent` | API, worker | Monitored product/contact identity required by NWS |
 | `Providers__AirNowApiKey` / `NrelApiKey` | API, worker | Pro provider credentials from Key Vault |
+| `SourceMonitoring__Enabled` / `IntervalHours` | Worker | Weekly local/NLCD/NOAA contract checks |
 
 ## Observability gates
 
-Alert on report failure ratio, per-provider schema/parse failures, p95 completion over 90 seconds, jobs remaining queued over five minutes, PDF failures, Stripe signature failures, and worker restart loops. Logs must include correlation/report/provider IDs and latency, but never upstream payloads, access tokens, Stripe secrets, full authorization headers, or customer logo bytes.
+The template creates an operations workbook, alert action group, application/source/workflow rules, and Service Bus backlog/dead-letter alerts. During the disposable deployment, validate workbook views for report/provider/PDF outcomes and release-gate traces, then add any subscription-specific queue-age, billing, or authentication views required by the operations reviewer. Logs must include correlation/report/provider IDs and latency, but never upstream payloads, access tokens, Stripe secrets, full authorization headers, or customer logo bytes.
 
 Before promotion, run the golden-site matrix, one-provider/total-outage tests, billing replay tests, restore testing, account export/deletion, and a seven-day direct-link beta soak.
 

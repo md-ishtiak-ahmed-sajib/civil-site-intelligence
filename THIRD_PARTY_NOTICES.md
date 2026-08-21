@@ -2,7 +2,7 @@
 
 Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from `pnpm-lock.yaml` and runtime/native NuGet assets used by the API and worker. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.
 
-Generated: 2026-08-15
+Generated: 2026-08-17
 
 Regenerate after dependency changes with:
 
@@ -206,6 +206,7 @@ This file is informational and does not replace the license text included with a
 
 | Package | Version | License | Project URL | Copyright/author metadata |
 |---|---:|---|---|---|
+| Azure.Core | 1.55.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.55.0/sdk/core/Azure.Core/README.md | © Microsoft Corporation. All rights reserved. |
 | Azure.Core | 1.60.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.60.0/sdk/core/Azure.Core/README.md | © Microsoft Corporation. All rights reserved. |
 | Azure.Core.Amqp | 1.3.1 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core.Amqp_1.3.1/sdk/core/Azure.Core.Amqp/README.md | © Microsoft Corporation. All rights reserved. |
 | Azure.Identity | 1.21.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Identity_1.21.0/sdk/identity/Azure.Identity/README.md | © Microsoft Corporation. All rights reserved. |
@@ -218,6 +219,7 @@ This file is informational and does not replace the license text included with a
 | Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.11 | MIT | https://asp.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.AspNetCore.OpenApi | 10.0.11 | MIT | https://asp.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Azure.Amqp | 2.7.0 | MIT | https://github.com/Azure/azure-amqp | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.9 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Bcl.Cryptography | 10.0.2 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Build.Framework | 18.0.2 | MIT | http://go.microsoft.com/fwlink/?LinkId=624683 | © Microsoft Corporation. All rights reserved. |
@@ -251,12 +253,15 @@ This file is informational and does not replace the license text included with a
 | Microsoft.Extensions.DependencyModel | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Diagnostics | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Diagnostics.Abstractions | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Extensions.Diagnostics.Abstractions | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Diagnostics.ExceptionSummarization | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.FileProviders.Abstractions | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Extensions.FileProviders.Abstractions | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.FileProviders.Physical | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.FileSystemGlobbing | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Hosting | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Hosting.Abstractions | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Extensions.Hosting.Abstractions | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Http | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Http.Diagnostics | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Http.Resilience | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
@@ -274,7 +279,9 @@ This file is informational and does not replace the license text included with a
 | Microsoft.Extensions.Resilience | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Telemetry | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Telemetry.Abstractions | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Identity.Client | 4.83.1 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Identity.Client | 4.84.2 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Identity.Client.Extensions.Msal | 4.83.1 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Identity.Client.Extensions.Msal | 4.84.2 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.IdentityModel.Abstractions | 8.14.0 | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | © Microsoft Corporation. All rights reserved. |
 | Microsoft.IdentityModel.Abstractions | 8.19.2 | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | © Microsoft Corporation. All rights reserved. |
@@ -286,9 +293,13 @@ This file is informational and does not replace the license text included with a
 | Microsoft.OpenApi | 2.7.5 | MIT | https://github.com/Microsoft/OpenAPI.NET | © Microsoft Corporation. All rights reserved. |
 | Microsoft.VisualStudio.SolutionPersistence | 1.0.52 | MIT | https://github.com/microsoft/vs-solutionpersistence | © Microsoft Corporation. All rights reserved. |
 | Mono.TextTemplating | 3.0.0 | MIT | https://github.com/mono/t4 | Mikayla Hutchinson |
+| NetTopologySuite | 2.6.0 | BSD-3-Clause | https://www.nuget.org/packages/NetTopologySuite/2.6.0 | Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta |
+| NetTopologySuite.IO.PostGis | 2.1.0 | BSD-3-Clause | https://www.nuget.org/packages/NetTopologySuite.IO.PostGis/2.1.0 | Copyright © 2021 NetTopologySuite - Team |
 | Newtonsoft.Json | 13.0.4 | MIT | https://www.newtonsoft.com/json | Copyright © James Newton-King 2008 |
 | Npgsql | 10.0.0 | PostgreSQL | https://github.com/npgsql/npgsql | Copyright 2025 © The Npgsql Development Team |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.0 | PostgreSQL | https://github.com/npgsql/efcore.pg | Copyright 2025 © The Npgsql Development Team |
+| Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite | 10.0.0 | PostgreSQL | https://github.com/npgsql/efcore.pg | Copyright 2025 © The Npgsql Development Team |
+| Npgsql.NetTopologySuite | 10.0.0 | PostgreSQL | https://github.com/npgsql/npgsql | Copyright 2025 © The Npgsql Development Team |
 | OpenTelemetry | 1.15.3 | Apache-2.0 | https://opentelemetry.io/ | Copyright The OpenTelemetry Authors |
 | OpenTelemetry.Api | 1.15.3 | Apache-2.0 | https://opentelemetry.io/ | Copyright The OpenTelemetry Authors |
 | OpenTelemetry.Api.ProviderBuilderExtensions | 1.15.3 | Apache-2.0 | https://opentelemetry.io/ | Copyright The OpenTelemetry Authors |
@@ -304,6 +315,7 @@ This file is informational and does not replace the license text included with a
 | SQLitePCLRaw.core | 2.1.12 | Apache-2.0 | https://www.nuget.org/packages/SQLitePCLRaw.core/2.1.12 | Copyright 2014-2024 SourceGear, LLC |
 | SQLitePCLRaw.lib.e_sqlite3 | 2.1.12 | Apache-2.0 | https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/2.1.12 | Copyright 2014-2024 SourceGear, LLC |
 | SQLitePCLRaw.provider.e_sqlite3 | 2.1.12 | Apache-2.0 | https://www.nuget.org/packages/SQLitePCLRaw.provider.e_sqlite3/2.1.12 | Copyright 2014-2024 SourceGear, LLC |
+| System.ClientModel | 1.11.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.11.0/sdk/core/System.ClientModel/README.md | © Microsoft Corporation. All rights reserved. |
 | System.ClientModel | 1.14.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.14.0/sdk/core/System.ClientModel/README.md | © Microsoft Corporation. All rights reserved. |
 | System.CodeDom | 6.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Composition | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
@@ -315,6 +327,7 @@ This file is informational and does not replace the license text included with a
 | System.Diagnostics.EventLog | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.IdentityModel.Tokens.Jwt | 8.19.2 | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | © Microsoft Corporation. All rights reserved. |
 | System.IO.Hashing | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| System.Memory.Data | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Memory.Data | 10.0.9 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Security.Cryptography.ProtectedData | 4.5.0 | https://github.com/dotnet/corefx/blob/master/LICENSE.TXT | https://dot.net/ | © Microsoft Corporation.  All rights reserved. |
 | System.Threading.RateLimiting | 8.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
@@ -2921,6 +2934,41 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
+### Notice 41f034aafc6c
+
+Components: NetTopologySuite.IO.PostGis@2.1.0
+
+SHA-256: `41f034aafc6c0be6c3aa487cc9556e6eaff28d26499c7ffa1b4f1d2e7e8ba1c9`
+
+~~~~text
+BSD 3-Clause License
+
+Copyright © 2021 NetTopologySuite - Team
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+~~~~
+
 ### Notice 42292ba5eef7
 
 Components: @fluentui/keyboard-keys@9.0.9
@@ -4995,7 +5043,7 @@ Note: Usage of the fonts and icons referenced in Fluent UI React is subject to t
 
 ### Notice 83bf3713044a
 
-Components: Azure.Core.Amqp@1.3.1, Azure.Core@1.60.0, Azure.Identity@1.21.0, Azure.Messaging.ServiceBus@7.20.2, Azure.Monitor.OpenTelemetry.AspNetCore@1.6.0, Azure.Monitor.OpenTelemetry.Exporter@1.8.3, Azure.Storage.Blobs@12.29.1, Azure.Storage.Common@12.28.0, Microsoft.AspNetCore.Authentication.JwtBearer@10.0.11, Microsoft.AspNetCore.OpenApi@10.0.11, Microsoft.Azure.Amqp@2.7.0, Microsoft.Bcl.AsyncInterfaces@10.0.9, Microsoft.Bcl.Cryptography@10.0.2, Microsoft.Data.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Abstractions@10.0.11, Microsoft.EntityFrameworkCore.Design@10.0.11, Microsoft.EntityFrameworkCore.Relational@10.0.11, Microsoft.EntityFrameworkCore.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Sqlite@10.0.11, Microsoft.EntityFrameworkCore@10.0.11, Microsoft.Extensions.AmbientMetadata.Application@10.1.0, Microsoft.Extensions.Caching.Abstractions@10.0.11, Microsoft.Extensions.Caching.Memory@10.0.11, Microsoft.Extensions.Compliance.Abstractions@10.1.0, Microsoft.Extensions.Configuration.Abstractions@10.0.11, Microsoft.Extensions.Configuration.Binder@10.0.11, Microsoft.Extensions.Configuration.CommandLine@10.0.11, Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.11, Microsoft.Extensions.Configuration.FileExtensions@10.0.11, Microsoft.Extensions.Configuration.Json@10.0.11, Microsoft.Extensions.Configuration.UserSecrets@10.0.11, Microsoft.Extensions.Configuration@10.0.11, Microsoft.Extensions.DependencyInjection.Abstractions@10.0.11, Microsoft.Extensions.DependencyInjection.AutoActivation@10.1.0, Microsoft.Extensions.DependencyInjection@10.0.11, Microsoft.Extensions.DependencyModel@10.0.11, Microsoft.Extensions.Diagnostics.Abstractions@10.0.11, Microsoft.Extensions.Diagnostics.ExceptionSummarization@10.1.0, Microsoft.Extensions.Diagnostics@10.0.11, Microsoft.Extensions.FileProviders.Abstractions@10.0.11, Microsoft.Extensions.FileProviders.Physical@10.0.11, Microsoft.Extensions.FileSystemGlobbing@10.0.11, Microsoft.Extensions.Hosting.Abstractions@10.0.11, Microsoft.Extensions.Hosting@10.0.11, Microsoft.Extensions.Http.Diagnostics@10.1.0, Microsoft.Extensions.Http.Resilience@10.1.0, Microsoft.Extensions.Http@10.0.11, Microsoft.Extensions.Logging.Abstractions@10.0.11, Microsoft.Extensions.Logging.Configuration@10.0.11, Microsoft.Extensions.Logging.Console@10.0.11, Microsoft.Extensions.Logging.Debug@10.0.11, Microsoft.Extensions.Logging.EventLog@10.0.11, Microsoft.Extensions.Logging.EventSource@10.0.11, Microsoft.Extensions.Logging@10.0.11, Microsoft.Extensions.ObjectPool@10.0.1, Microsoft.Extensions.Options.ConfigurationExtensions@10.0.11, Microsoft.Extensions.Options@10.0.11, Microsoft.Extensions.Primitives@10.0.11, Microsoft.Extensions.Resilience@10.1.0, Microsoft.Extensions.Telemetry.Abstractions@10.1.0, Microsoft.Extensions.Telemetry@10.1.0, Microsoft.Identity.Client.Extensions.Msal@4.84.2, Microsoft.Identity.Client@4.84.2, Microsoft.IdentityModel.Abstractions@8.14.0, Microsoft.IdentityModel.Abstractions@8.19.2, Microsoft.IdentityModel.JsonWebTokens@8.19.2, Microsoft.IdentityModel.Logging@8.19.2, Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2, Microsoft.IdentityModel.Protocols@8.19.2, Microsoft.IdentityModel.Tokens@8.19.2, Microsoft.OpenApi@2.7.5, System.ClientModel@1.14.0, System.Diagnostics.EventLog@10.0.11, System.IdentityModel.Tokens.Jwt@8.19.2, System.IO.Hashing@10.0.3, System.Memory.Data@10.0.9
+Components: Azure.Core.Amqp@1.3.1, Azure.Core@1.55.0, Azure.Core@1.60.0, Azure.Identity@1.21.0, Azure.Messaging.ServiceBus@7.20.2, Azure.Monitor.OpenTelemetry.AspNetCore@1.6.0, Azure.Monitor.OpenTelemetry.Exporter@1.8.3, Azure.Storage.Blobs@12.29.1, Azure.Storage.Common@12.28.0, Microsoft.AspNetCore.Authentication.JwtBearer@10.0.11, Microsoft.AspNetCore.OpenApi@10.0.11, Microsoft.Azure.Amqp@2.7.0, Microsoft.Bcl.AsyncInterfaces@10.0.3, Microsoft.Bcl.AsyncInterfaces@10.0.9, Microsoft.Bcl.Cryptography@10.0.2, Microsoft.Data.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Abstractions@10.0.11, Microsoft.EntityFrameworkCore.Design@10.0.11, Microsoft.EntityFrameworkCore.Relational@10.0.11, Microsoft.EntityFrameworkCore.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Sqlite@10.0.11, Microsoft.EntityFrameworkCore@10.0.11, Microsoft.Extensions.AmbientMetadata.Application@10.1.0, Microsoft.Extensions.Caching.Abstractions@10.0.11, Microsoft.Extensions.Caching.Memory@10.0.11, Microsoft.Extensions.Compliance.Abstractions@10.1.0, Microsoft.Extensions.Configuration.Abstractions@10.0.11, Microsoft.Extensions.Configuration.Binder@10.0.11, Microsoft.Extensions.Configuration.CommandLine@10.0.11, Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.11, Microsoft.Extensions.Configuration.FileExtensions@10.0.11, Microsoft.Extensions.Configuration.Json@10.0.11, Microsoft.Extensions.Configuration.UserSecrets@10.0.11, Microsoft.Extensions.Configuration@10.0.11, Microsoft.Extensions.DependencyInjection.Abstractions@10.0.11, Microsoft.Extensions.DependencyInjection.AutoActivation@10.1.0, Microsoft.Extensions.DependencyInjection@10.0.11, Microsoft.Extensions.DependencyModel@10.0.11, Microsoft.Extensions.Diagnostics.Abstractions@10.0.11, Microsoft.Extensions.Diagnostics.Abstractions@10.0.3, Microsoft.Extensions.Diagnostics.ExceptionSummarization@10.1.0, Microsoft.Extensions.Diagnostics@10.0.11, Microsoft.Extensions.FileProviders.Abstractions@10.0.11, Microsoft.Extensions.FileProviders.Abstractions@10.0.3, Microsoft.Extensions.FileProviders.Physical@10.0.11, Microsoft.Extensions.FileSystemGlobbing@10.0.11, Microsoft.Extensions.Hosting.Abstractions@10.0.11, Microsoft.Extensions.Hosting.Abstractions@10.0.3, Microsoft.Extensions.Hosting@10.0.11, Microsoft.Extensions.Http.Diagnostics@10.1.0, Microsoft.Extensions.Http.Resilience@10.1.0, Microsoft.Extensions.Http@10.0.11, Microsoft.Extensions.Logging.Abstractions@10.0.11, Microsoft.Extensions.Logging.Configuration@10.0.11, Microsoft.Extensions.Logging.Console@10.0.11, Microsoft.Extensions.Logging.Debug@10.0.11, Microsoft.Extensions.Logging.EventLog@10.0.11, Microsoft.Extensions.Logging.EventSource@10.0.11, Microsoft.Extensions.Logging@10.0.11, Microsoft.Extensions.ObjectPool@10.0.1, Microsoft.Extensions.Options.ConfigurationExtensions@10.0.11, Microsoft.Extensions.Options@10.0.11, Microsoft.Extensions.Primitives@10.0.11, Microsoft.Extensions.Resilience@10.1.0, Microsoft.Extensions.Telemetry.Abstractions@10.1.0, Microsoft.Extensions.Telemetry@10.1.0, Microsoft.Identity.Client.Extensions.Msal@4.83.1, Microsoft.Identity.Client.Extensions.Msal@4.84.2, Microsoft.Identity.Client@4.83.1, Microsoft.Identity.Client@4.84.2, Microsoft.IdentityModel.Abstractions@8.14.0, Microsoft.IdentityModel.Abstractions@8.19.2, Microsoft.IdentityModel.JsonWebTokens@8.19.2, Microsoft.IdentityModel.Logging@8.19.2, Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2, Microsoft.IdentityModel.Protocols@8.19.2, Microsoft.IdentityModel.Tokens@8.19.2, Microsoft.OpenApi@2.7.5, System.ClientModel@1.11.0, System.ClientModel@1.14.0, System.Diagnostics.EventLog@10.0.11, System.IdentityModel.Tokens.Jwt@8.19.2, System.IO.Hashing@10.0.3, System.Memory.Data@10.0.3, System.Memory.Data@10.0.9
 
 SHA-256: `83bf3713044a601f31734882af77df8b8b206c7026e64a4e4fbe7378c8ff7c12`
 
@@ -5496,6 +5544,41 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+### Notice 99e3ff060f32
+
+Components: NetTopologySuite@2.6.0
+
+SHA-256: `99e3ff060f32ab76852e2a3b30d90f92426bd5e363e8b818033f55d9314a8dd9`
+
+~~~~text
+BSD 3-Clause License
+
+Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 ### Notice 9ae69cf142f3
@@ -7610,7 +7693,7 @@ Note: Usage of the fonts and icons referenced in Fluent UI React is subject to t
 
 ### Notice e12c3f94a456
 
-Components: Npgsql.EntityFrameworkCore.PostgreSQL@10.0.0, Npgsql@10.0.0
+Components: Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite@10.0.0, Npgsql.EntityFrameworkCore.PostgreSQL@10.0.0, Npgsql.NetTopologySuite@10.0.0, Npgsql@10.0.0
 
 SHA-256: `e12c3f94a45688dc1932907d856c6f1eaaf614557ed4c3307a8b37b73148e52c`
 

@@ -72,10 +72,10 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | --- | --- | --- | --- |
 | New York City | PLUTO, zoning, DOB permits and violations, traffic counts, street closures, capital projects, and catch basins | Useful urban development and drainage context | Pilot records are not a permit decision, ownership record, or surveyed boundary. |
 | Chicago | Zoning, building permits, building violations, average daily traffic, and roadway-construction moratoriums | Useful nearby development and roadway context | Coverage and fields depend on the live city datasets. |
-| Washington, DC | Zoning, building/occupancy permits, traffic volume, ProTrack projects, MS4 sewer sheds, and storm sewer layers | Brings several city infrastructure views together | Dataset IDs and fields need production pinning and monitoring. |
+| Washington, DC | Zoning, building/occupancy permits, traffic volume, ProTrack projects, MS4 sewer sheds, and storm sewer layers | Brings several city infrastructure views together | IDs/layers are pinned and schema-monitored, but every changed contract still requires manual approval. |
 | Texas | TxDOT roadway inventory and planned projects | Shows public roadway class, available AADT, lanes, surface, and nearby projects | Does not claim statewide zoning or permit coverage. |
 | California | Statewide north/south zoning, General Plan Land Use, and Caltrans AADT | Adds planning and traffic context | Planning polygons are not surveyed site boundaries. |
-| Florida | FDOT AADT and active traffic-monitoring stations | Adds public traffic context | Scheduled roadway-characteristics import remains a release-quality improvement. |
+| Florida | Weekly imported FDOT roadway inventory/AADT plus active traffic-monitoring stations | Adds versioned public roadway and traffic context | Production remains unavailable until the first approved weekly snapshot is imported. It is not a capacity study. |
 | Other U.S. locations | Official Data.gov metadata links where available | Helps discover possible official local sources | Discovery links are not facts about the site and are not evidence. |
 
 ## Product options
@@ -141,14 +141,16 @@ These are product recommendations, not committed features or dates. Every item n
 
 ### Now — release-quality improvements
 
+The engineering work for the first five items is implemented in the repository. Production validation, source approval, the full golden matrix, and professional review remain release gates; see [implementation status](docs/IMPLEMENTATION_STATUS.md).
+
 | Recommendation | Why it matters | Safe delivery condition |
 | --- | --- | --- |
-| Retain clipped NLCD map evidence | Lets offline reports show the land-cover map evidence used by the snapshot | Store a versioned private artifact and retain it with the selected offline copy. |
-| Split NWS caches by data type | Lets alerts refresh quickly while stable point metadata is reused longer | Test stale-data labels, provider outages, and each cache duration separately. |
-| Schedule Florida roadway imports | Makes Florida roadway context more dependable than live-only calls | Record source date/checksum and show dataset age clearly. |
-| Pin and monitor DC source contracts | Prevents renamed or changed layers from quietly changing results | Store approved IDs, URLs, years, and schema checksums; alert on change. |
-| Monitor all pilot schemas | Detects Socrata and ArcGIS changes early | Use versioned field maps, contract tests, and safe unavailable statuses. |
-| Complete quality review | Confirms the product works across real locations and user needs | Run golden-site, accessibility, PDF/map/offline, load, degradation, and interpretation reviews. |
+| Retain clipped NLCD map evidence | Lets offline reports show the land-cover map evidence used by the snapshot | Implemented; production Blob/PDF/offline parity still requires deployed validation. |
+| Split NWS caches by data type | Lets alerts refresh quickly while stable point metadata is reused longer | Implemented and covered by deterministic cache-duration tests. |
+| Schedule Florida roadway imports | Makes Florida roadway context more dependable than live-only calls | Importer and weekly Azure job are implemented; the first production import remains external. |
+| Pin and monitor DC source contracts | Prevents renamed or changed layers from quietly changing results | Pinned registry and schema-change isolation are implemented; source/legal approval remains external. |
+| Monitor all pilot schemas | Detects Socrata and ArcGIS changes early | Versioned registry, safe fields, persistent checks, and alerting are implemented. |
+| Complete quality review | Confirms the product works across real locations and user needs | Remaining: deployed 18-site, manual accessibility, load, security, and professional review. |
 
 ### Next — stronger user workflow
 

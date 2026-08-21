@@ -249,7 +249,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
     $runtimeProjects = @(
         "apps/api/CivilSite.Api.csproj",
-        "apps/worker/CivilSite.Worker.csproj"
+        "apps/worker/CivilSite.Worker.csproj",
+        "tools/CivilSite.FdotIngest/CivilSite.FdotIngest.csproj"
     )
     $dotnetPackagesByKey = @{}
 
@@ -425,7 +426,7 @@ OR MODIFICATIONS.
     $lines.Add("")
     $lines.Add("Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from ``pnpm-lock.yaml`` and runtime/native NuGet assets used by the API and worker. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.")
     $lines.Add("")
-    $lines.Add("Generated: 2026-08-15")
+    $lines.Add("Generated: $((Get-Date).ToString('yyyy-MM-dd'))")
     $lines.Add("")
     $lines.Add("Regenerate after dependency changes with:")
     $lines.Add("")

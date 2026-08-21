@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using CivilSite.Core;
+using Microsoft.EntityFrameworkCore;
 
 namespace CivilSite.Tests;
 
@@ -13,6 +14,8 @@ public sealed class LocalContextProviderTests
         var handler = new RecordingHandler(request =>
             request.RequestUri!.Host == "catalog.data.gov"
                 ? "{\"result\":{\"results\":[]}}"
+                : !request.RequestUri.AbsolutePath.EndsWith("/query", StringComparison.OrdinalIgnoreCase)
+                    ? "{\"fields\":[{\"name\":\"OBJECTID\",\"type\":\"esriFieldTypeOID\"}]}"
                 : request.RequestUri.Query.Contains("returnCountOnly=true", StringComparison.OrdinalIgnoreCase)
                     ? "{\"count\":0}"
                     : "{\"features\":[]}");
@@ -40,7 +43,7 @@ public sealed class LocalContextProviderTests
             if (request.RequestUri.Host == "catalog.data.gov") return "{\"result\":{\"results\":[]}}";
             if (path.Contains("/api/views/", StringComparison.OrdinalIgnoreCase))
                 return "{\"columns\":[{\"fieldName\":\"the_geom\",\"dataTypeName\":\"multipolygon\"}]}";
-            if (request.RequestUri.Query.Contains("$select", StringComparison.OrdinalIgnoreCase)) return "[{\"total\":\"0\"}]";
+            if (Uri.UnescapeDataString(request.RequestUri.Query).Contains("count(*)", StringComparison.OrdinalIgnoreCase)) return "[{\"total\":\"0\"}]";
             return "[]";
         });
         var provider = new LocalContextProvider(new HttpClient(handler), new ProviderOptions());
@@ -49,11 +52,51 @@ public sealed class LocalContextProviderTests
         await provider.GetAsync(site, default);
 
         var zoning = handler.Urls.Single(url => url.Contains("/resource/fdkv-4t4z.json", StringComparison.OrdinalIgnoreCase)
-            && !url.Contains("$select", StringComparison.OrdinalIgnoreCase));
+            && url.Contains("$limit=100", StringComparison.OrdinalIgnoreCase));
         var permits = handler.Urls.Single(url => url.Contains("/resource/ipu4-2q9a.json", StringComparison.OrdinalIgnoreCase)
-            && !url.Contains("$select", StringComparison.OrdinalIgnoreCase));
+            && url.Contains("$limit=100", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("POINT (", Uri.UnescapeDataString(zoning), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("POLYGON ((", Uri.UnescapeDataString(permits), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task PinnedSchemaChange_IsIsolatedAndNeverAutoApproved()
+    {
+        var databasePath = Path.Combine(Path.GetTempPath(), $"civil-site-schema-{Guid.NewGuid():n}.db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<CivilSiteDbContext>().UseSqlite($"Data Source={databasePath};Pooling=False").Options;
+            await using (var database = new CivilSiteDbContext(options))
+            {
+                await database.Database.EnsureCreatedAsync();
+                database.SourceContractChecks.Add(new SourceContractCheckEntity
+                {
+                    SourceKey = "california_zoning_north", Endpoint = "https://approved.example/query", DatasetVersion = "source-contract-v1",
+                    SchemaChecksum = new string('a', 64), Status = "approved", Message = "Approved test baseline", CheckedAt = DateTimeOffset.UtcNow
+                });
+                await database.SaveChangesAsync();
+            }
+            var handler = new RecordingHandler(request =>
+                request.RequestUri!.Host == "catalog.data.gov"
+                    ? "{\"result\":{\"results\":[]}}"
+                    : !request.RequestUri.AbsolutePath.EndsWith("/query", StringComparison.OrdinalIgnoreCase)
+                        ? "{\"fields\":[{\"name\":\"OBJECTID\",\"type\":\"esriFieldTypeOID\"}]}"
+                        : request.RequestUri.Query.Contains("returnCountOnly=true", StringComparison.OrdinalIgnoreCase)
+                            ? "{\"count\":0}"
+                            : "{\"features\":[]}");
+            var provider = new LocalContextProvider(new HttpClient(handler), new ProviderOptions(), new TestContextFactory(options));
+
+            var result = await provider.GetAsync(Site("06", "California", "Los Angeles"), default);
+
+            var changed = Assert.Single(result.Subsources!, item => item.Key == "california_zoning_north");
+            Assert.Equal(ModuleStatus.TemporarilyUnavailable, changed.Status);
+            await using var verification = new CivilSiteDbContext(options);
+            Assert.Equal(new string('a', 64), (await verification.SourceContractChecks.SingleAsync(item => item.SourceKey == changed.Key)).SchemaChecksum);
+        }
+        finally
+        {
+            if (File.Exists(databasePath)) File.Delete(databasePath);
+        }
     }
 
     private static SiteSnapshot Site(string stateFips, string stateName, string placeName) => new(
@@ -73,5 +116,11 @@ public sealed class LocalContextProviderTests
                 Content = new StringContent(response(request), Encoding.UTF8, "application/json")
             });
         }
+    }
+
+    private sealed class TestContextFactory(DbContextOptions<CivilSiteDbContext> options) : IDbContextFactory<CivilSiteDbContext>
+    {
+        public CivilSiteDbContext CreateDbContext() => new(options);
+        public Task<CivilSiteDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) => Task.FromResult(CreateDbContext());
     }
 }

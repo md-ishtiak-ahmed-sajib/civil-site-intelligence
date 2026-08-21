@@ -2,11 +2,12 @@ targetScope = 'resourceGroup'
 
 @description('Short globally unique product prefix.')
 param appName string = 'civilsiteintel'
-param location string = resourceGroup().location
+param location string = 'eastus2'
 param environmentName string = 'beta'
 param apiImage string
 param workerImage string
 param pdfRendererImage string
+param fdotIngestImage string
 @description('Stable HTTPS origin for the PWA, without a trailing slash.')
 param publicWebOrigin string
 param postgresAdminLogin string
@@ -28,6 +29,10 @@ param nrelApiKey string
 param nwsUserAgent string
 @description('Optional Azure Container Registry name in this resource group. When supplied, managed identities receive AcrPull.')
 param containerRegistryName string = ''
+@description('Email receiver for production alerts.')
+param alertEmail string = 'ishtiaksajib.duengg@bec.edu.bd'
+@description('Optional custom PWA hostname such as app.example.com. DNS validation is still required.')
+param customWebDomain string = ''
 
 var resourcePrefix = '${appName}-${environmentName}'
 var tags = { product: 'Civil Site Intelligence', environment: environmentName }
@@ -118,6 +123,44 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   }
 }
 
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2024-05-01' = {
+  name: '${resourcePrefix}-vnet'
+  location: location
+  tags: tags
+  properties: { addressSpace: { addressPrefixes: ['10.20.0.0/16'] } }
+}
+
+resource containerAppsSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
+  parent: virtualNetwork
+  name: 'container-apps'
+  properties: {
+    addressPrefix: '10.20.0.0/23'
+    delegations: [{ name: 'container-apps', properties: { serviceName: 'Microsoft.App/environments' } }]
+  }
+}
+
+resource postgresSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
+  parent: virtualNetwork
+  name: 'postgres'
+  properties: {
+    addressPrefix: '10.20.2.0/28'
+    delegations: [{ name: 'postgres-flexible-server', properties: { serviceName: 'Microsoft.DBforPostgreSQL/flexibleServers' } }]
+  }
+}
+
+resource postgresPrivateDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
+  name: 'private.postgres.database.azure.com'
+  location: 'global'
+  tags: tags
+}
+
+resource postgresPrivateDnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
+  parent: postgresPrivateDns
+  name: '${resourcePrefix}-vnet-link'
+  location: 'global'
+  properties: { registrationEnabled: false, virtualNetwork: { id: virtualNetwork.id } }
+}
+
 resource stripeKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   parent: keyVault
   name: 'stripe-secret-key'
@@ -152,9 +195,15 @@ resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     administratorLogin: postgresAdminLogin
     administratorLoginPassword: postgresAdminPassword
     storage: { storageSizeGB: 32 }
-    backup: { backupRetentionDays: 7, geoRedundantBackup: 'Disabled' }
+    backup: { backupRetentionDays: 14, geoRedundantBackup: 'Disabled' }
     highAvailability: { mode: 'Disabled' }
+    network: {
+      delegatedSubnetResourceId: postgresSubnet.id
+      privateDnsZoneArmResourceId: postgresPrivateDns.id
+      publicNetworkAccess: 'Disabled'
+    }
   }
+  dependsOn: [postgresPrivateDnsLink]
 }
 
 resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = {
@@ -171,17 +220,14 @@ resource pgExtensions 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@
   properties: { value: 'POSTGIS', source: 'user-override' }
 }
 
-resource allowAzureServices 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
-  parent: postgres
-  name: 'AllowAzureServices'
-  properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
-}
-
 resource containerEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: '${resourcePrefix}-cae'
   location: location
   tags: tags
-  properties: { appLogsConfiguration: { destination: 'log-analytics', logAnalyticsConfiguration: { customerId: logs.properties.customerId, sharedKey: logs.listKeys().primarySharedKey } } }
+  properties: {
+    vnetConfiguration: { infrastructureSubnetId: containerAppsSubnet.id, internal: false }
+    appLogsConfiguration: { destination: 'log-analytics', logAnalyticsConfiguration: { customerId: logs.properties.customerId, sharedKey: logs.listKeys().primarySharedKey } }
+  }
 }
 
 resource pdfRenderer 'Microsoft.App/containerApps@2024-03-01' = {
@@ -205,7 +251,7 @@ resource pdfRenderer 'Microsoft.App/containerApps@2024-03-01' = {
         ]
         resources: { cpu: json('1.0'), memory: '2Gi' }
       }]
-      scale: { minReplicas: 1, maxReplicas: 2 }
+      scale: { minReplicas: 0, maxReplicas: 2 }
     }
   }
   dependsOn: empty(containerRegistryName) ? [] : [pdfAcrPull]
@@ -280,7 +326,7 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
       ]
     }
     template: {
-      containers: [{ name: 'worker', image: workerImage, env: [{ name: 'AZURE_CLIENT_ID', value: workerIdentity.properties.clientId }, { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }, { name: 'ServiceBus__FullyQualifiedNamespace', value: '${serviceBus.name}.servicebus.windows.net' }, { name: 'ServiceBus__QueueName', value: reportQueue.name }, { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }, { name: 'OTEL_SERVICE_NAME', value: 'civil-site-worker' }, { name: 'Providers__NwsUserAgent', value: nwsUserAgent }, { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }, { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }], resources: { cpu: json('0.5'), memory: '1Gi' } }]
+      containers: [{ name: 'worker', image: workerImage, env: [{ name: 'AZURE_CLIENT_ID', value: workerIdentity.properties.clientId }, { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }, { name: 'Storage__ServiceUri', value: storage.properties.primaryEndpoints.blob }, { name: 'Storage__Container', value: 'reports' }, { name: 'ServiceBus__FullyQualifiedNamespace', value: '${serviceBus.name}.servicebus.windows.net' }, { name: 'ServiceBus__QueueName', value: reportQueue.name }, { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }, { name: 'OTEL_SERVICE_NAME', value: 'civil-site-worker' }, { name: 'SourceMonitoring__Enabled', value: 'true' }, { name: 'SourceMonitoring__IntervalHours', value: '168' }, { name: 'Providers__NwsUserAgent', value: nwsUserAgent }, { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }, { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }], resources: { cpu: json('0.5'), memory: '1Gi' } }]
       scale: { minReplicas: 1, maxReplicas: 3 }
     }
   }
@@ -297,6 +343,12 @@ resource apiBlobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(storage.id, apiIdentity.id, blobDataContributorRole)
   scope: storage
   properties: { roleDefinitionId: blobDataContributorRole, principalId: apiIdentity.properties.principalId, principalType: 'ServicePrincipal' }
+}
+
+resource workerBlobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(storage.id, workerIdentity.id, blobDataContributorRole)
+  scope: storage
+  properties: { roleDefinitionId: blobDataContributorRole, principalId: workerIdentity.properties.principalId, principalType: 'ServicePrincipal' }
 }
 
 resource apiBusSendAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -349,8 +401,182 @@ resource web 'Microsoft.Web/staticSites@2023-12-01' = {
   properties: { allowConfigFileUpdates: true, enterpriseGradeCdnStatus: 'Disabled', stagingEnvironmentPolicy: 'Enabled' }
 }
 
+resource webCustomDomain 'Microsoft.Web/staticSites/customDomains@2023-12-01' = if (!empty(customWebDomain)) {
+  parent: web
+  name: customWebDomain
+  properties: { validationMethod: 'dns-txt-token' }
+}
+
+resource fdotImport 'Microsoft.App/jobs@2024-03-01' = {
+  name: '${resourcePrefix}-fdot-import'
+  location: location
+  tags: tags
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
+  properties: {
+    environmentId: containerEnvironment.id
+    configuration: {
+      triggerType: 'Schedule'
+      replicaTimeout: 3600
+      replicaRetryLimit: 2
+      scheduleTriggerConfig: { cronExpression: '0 4 * * 1', parallelism: 1, replicaCompletionCount: 1 }
+      registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: workerIdentity.id }]
+      secrets: [{ name: 'postgres-connection', value: postgresConnectionString }]
+    }
+    template: {
+      containers: [{
+        name: 'fdot-import'
+        image: fdotIngestImage
+        env: [{ name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }]
+        resources: { cpu: json('0.5'), memory: '1Gi' }
+      }]
+    }
+  }
+  dependsOn: empty(containerRegistryName) ? [] : [workerAcrPull]
+}
+
+resource alertActionGroup 'Microsoft.Insights/actionGroups@2023-01-01' = {
+  name: '${resourcePrefix}-alerts'
+  location: 'global'
+  tags: tags
+  properties: {
+    groupShortName: 'csi-alerts'
+    enabled: true
+    emailReceivers: [{ name: 'publisher', emailAddress: alertEmail, useCommonAlertSchema: true }]
+  }
+}
+
+resource applicationFailureAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+  name: '${resourcePrefix}-application-failures'
+  location: location
+  tags: tags
+  properties: {
+    displayName: 'Civil Site Intelligence application failures'
+    enabled: true
+    severity: 1
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT5M'
+    scopes: [insights.id]
+    criteria: { allOf: [{ query: 'AppExceptions | where TimeGenerated > ago(5m)', timeAggregation: 'Count', operator: 'GreaterThan', threshold: 0, failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 } }] }
+    actions: { actionGroups: [alertActionGroup.id] }
+  }
+}
+
+resource sourceSchemaAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+  name: '${resourcePrefix}-source-schema'
+  location: location
+  tags: tags
+  properties: {
+    displayName: 'Civil Site Intelligence source schema or contract failure'
+    enabled: true
+    severity: 2
+    evaluationFrequency: 'PT15M'
+    windowSize: 'PT15M'
+    scopes: [insights.id]
+    criteria: { allOf: [{ query: 'AppTraces | where TimeGenerated > ago(15m) | where Message has_any ("schema changed", "contract check failed", "circuit", "rate limit")', timeAggregation: 'Count', operator: 'GreaterThan', threshold: 0, failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 } }] }
+    actions: { actionGroups: [alertActionGroup.id] }
+  }
+}
+
+resource workflowAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+  name: '${resourcePrefix}-workflow-failures'
+  location: location
+  tags: tags
+  properties: {
+    displayName: 'Civil Site Intelligence queue, PDF, billing, or authentication failure'
+    enabled: true
+    severity: 1
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT15M'
+    scopes: [insights.id]
+    criteria: { allOf: [{ query: 'AppTraces | where TimeGenerated > ago(15m) | where Message has_any ("webhook", "PDF", "report job", "authentication", "outside the United States") | where SeverityLevel >= 3', timeAggregation: 'Count', operator: 'GreaterThan', threshold: 0, failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 } }] }
+    actions: { actionGroups: [alertActionGroup.id] }
+  }
+}
+
+resource queueBacklogAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
+  name: '${resourcePrefix}-queue-backlog'
+  location: 'global'
+  tags: tags
+  properties: {
+    description: 'Report queue has more than 100 active messages for 15 minutes.'
+    severity: 1
+    enabled: true
+    scopes: [serviceBus.id]
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT15M'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [{
+        name: 'ReportQueueBacklog'
+        criterionType: 'StaticThresholdCriterion'
+        metricNamespace: 'Microsoft.ServiceBus/namespaces'
+        metricName: 'ActiveMessages'
+        operator: 'GreaterThan'
+        threshold: 100
+        timeAggregation: 'Average'
+        dimensions: [{ name: 'EntityName', operator: 'Include', values: [reportQueue.name] }]
+        skipMetricValidation: false
+      }]
+    }
+    actions: [{ actionGroupId: alertActionGroup.id }]
+  }
+}
+
+resource queueDeadLetterAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
+  name: '${resourcePrefix}-queue-dead-letter'
+  location: 'global'
+  tags: tags
+  properties: {
+    description: 'A report job entered the dead-letter queue.'
+    severity: 1
+    enabled: true
+    scopes: [serviceBus.id]
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT5M'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [{
+        name: 'ReportQueueDeadLetters'
+        criterionType: 'StaticThresholdCriterion'
+        metricNamespace: 'Microsoft.ServiceBus/namespaces'
+        metricName: 'DeadletteredMessages'
+        operator: 'GreaterThan'
+        threshold: 0
+        timeAggregation: 'Maximum'
+        dimensions: [{ name: 'EntityName', operator: 'Include', values: [reportQueue.name] }]
+        skipMetricValidation: false
+      }]
+    }
+    actions: [{ actionGroupId: alertActionGroup.id }]
+  }
+}
+
+resource operationsWorkbook 'Microsoft.Insights/workbooks@2022-04-01' = {
+  name: guid(resourceGroup().id, resourcePrefix, 'operations-workbook')
+  location: location
+  kind: 'shared'
+  tags: tags
+  properties: {
+    displayName: 'Civil Site Intelligence operations'
+    category: 'workbook'
+    sourceId: insights.id
+    version: '1.0'
+    serializedData: string({
+      version: 'Notebook/1.0'
+      items: [
+        { type: 1, content: { json: '# Civil Site Intelligence operations\nReport latency/outcomes, provider degradation, PDF outcomes, billing/authentication failures, source-contract changes, and rejected international requests.' }, name: 'overview' }
+        { type: 3, content: { version: 'KqlItem/1.0', title: 'Report duration p95 and outcomes', query: 'AppMetrics | where Name startswith "report." | summarize Value=sum(Sum) by Name, bin(TimeGenerated, 5m) | order by TimeGenerated asc', size: 0, timeContext: { durationMs: 86400000 }, queryType: 0, resourceType: 'microsoft.insights/components' }, name: 'reports' }
+        { type: 3, content: { version: 'KqlItem/1.0', title: 'Provider and PDF outcomes', query: 'AppMetrics | where Name in ("provider.outcomes", "pdf.outcomes") | summarize Value=sum(Sum) by Name, tostring(Properties), bin(TimeGenerated, 5m)', size: 0, timeContext: { durationMs: 86400000 }, queryType: 0, resourceType: 'microsoft.insights/components' }, name: 'providers-pdf' }
+        { type: 3, content: { version: 'KqlItem/1.0', title: 'Release-gate failures', query: 'AppTraces | where Message has_any ("schema changed", "contract check failed", "webhook", "authentication", "outside the United States", "PDF", "report job") | project TimeGenerated, SeverityLevel, Message | order by TimeGenerated desc', size: 0, timeContext: { durationMs: 604800000 }, queryType: 0, resourceType: 'microsoft.insights/components' }, name: 'release-failures' }
+      ]
+      fallbackResourceIds: [insights.id]
+    })
+  }
+}
+
 output apiUrl string = 'https://${api.properties.configuration.ingress.fqdn}'
 output webHost string = web.properties.defaultHostname
 output keyVaultName string = keyVault.name
 output serviceBusQueue string = reportQueue.name
 output pdfRendererHost string = pdfRenderer.properties.configuration.ingress.fqdn
+output operationsWorkbookName string = operationsWorkbook.properties.displayName

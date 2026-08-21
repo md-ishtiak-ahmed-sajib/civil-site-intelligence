@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import App from './App'
 import { AuthGate } from './components/AuthGate'
+import { UpdatePrompt } from './components/UpdatePrompt'
 import { darkTheme, lightTheme } from './theme'
 import './index.css'
 import 'azure-maps-control/dist/atlas.min.css'
@@ -19,7 +20,7 @@ export function Root() {
   return <FluentProvider theme={isDark ? darkTheme : lightTheme} className="fluent-root">
     <QueryClientProvider client={queryClient}><AuthGate><BrowserRouter>
       <App themeContext={context} />
-      {needRefresh && <div className="update-toast" role="status"><div><strong>Update ready</strong><span>A new version is available.</span></div><button onClick={() => void updateServiceWorker(true)}>Update now</button><button className="quiet" onClick={() => setNeedRefresh(false)}>Later</button></div>}
+      <UpdatePrompt needRefresh={needRefresh} onUpdate={() => void updateServiceWorker(true)} onLater={() => setNeedRefresh(false)} />
     </BrowserRouter></AuthGate></QueryClientProvider>
   </FluentProvider>
 }

@@ -9,13 +9,16 @@ using Azure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables();
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
-    builder.Services.AddOpenTelemetry().UseAzureMonitor();
+    builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
+        .AddMeter("CivilSiteIntelligence.Api", "CivilSiteIntelligence.Reporting", "CivilSiteIntelligence.Pdf"))
+        .UseAzureMonitor();
 }
 
 builder.Services.AddProblemDetails();
@@ -34,7 +37,7 @@ builder.Services.AddDbContextFactory<CivilSiteDbContext>(options =>
 {
     if (!string.IsNullOrWhiteSpace(postgres))
     {
-        options.UseNpgsql(postgres);
+        options.UseNpgsql(postgres, npgsql => npgsql.UseNetTopologySuite());
     }
     else
     {
@@ -52,6 +55,7 @@ builder.Services.AddScoped<QuotaService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ReportProcessor>();
 builder.Services.AddSingleton<IProviderResultCache, EfProviderResultCache>();
+builder.Services.AddSingleton<IRawProviderCache, EfRawProviderCache>();
 builder.Services.AddSingleton<IClock, CivilSite.Core.SystemClock>();
 builder.Services.AddSingleton<IReportExporter, ReportExporter>();
 builder.Services.AddHttpClient<TerrainProvider>(client => client.Timeout = TimeSpan.FromSeconds(20)).AddStandardResilienceHandler();
@@ -183,6 +187,23 @@ api.MapGet("/reports/{reportId}", async (string reportId, HttpContext context, I
     return report is null ? Results.NotFound() : Results.Ok(report);
 }).Produces<ReportDocument>().Produces(StatusCodes.Status404NotFound);
 
+api.MapGet("/reports/{reportId}/artifacts/{artifactId}", async (string reportId, string artifactId, HttpContext context, IReportRepository repository, IArtifactStore artifacts, CancellationToken token) =>
+{
+    var userId = context.User.GetUserId();
+    var report = await repository.GetReportAsync(userId, reportId, token);
+    if (report is null) return Results.NotFound();
+    var reference = report.Modules.Values.SelectMany(module => module.Evidence)
+        .SelectMany(evidence => evidence.Artifacts ?? [])
+        .SingleOrDefault(item => string.Equals(item.Id, artifactId, StringComparison.Ordinal));
+    if (reference is null) return Results.NotFound();
+    var artifact = await artifacts.GetAsync(userId, ArtifactKeys.Evidence(reportId, reference.Id), token);
+    if (artifact is null) return Results.NotFound();
+    var checksum = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(artifact.Content)).ToLowerInvariant();
+    return !string.Equals(checksum, reference.Sha256, StringComparison.Ordinal)
+        ? Results.Problem("The stored evidence artifact failed its integrity check.", statusCode: StatusCodes.Status500InternalServerError)
+        : Results.File(artifact.Content, reference.ContentType);
+}).Produces(StatusCodes.Status404NotFound);
+
 api.MapPost("/reports/{reportId}/refresh", async (string reportId, HttpContext context, IReportRepository repository, ReportService service, CancellationToken token) =>
 {
     var existing = await repository.GetReportAsync(context.User.GetUserId(), reportId, token);
@@ -217,7 +238,7 @@ api.MapGet("/reports/{reportId}/pdf", async (string reportId, HttpContext contex
     return Results.File(await pdfs.CreateAsync(userId, report, !entitlement.IsPro, token), "application/pdf", $"civil-site-{report.Id[..8]}.pdf");
 });
 
-api.MapGet("/reports/{reportId}/print", async (string reportId, HttpContext context, IReportRepository repository, IReportExporter exporter, IArtifactStore artifacts, AzureMapsStaticImageService maps, CancellationToken token) =>
+api.MapGet("/reports/{reportId}/print", async (string reportId, HttpContext context, IReportRepository repository, IReportExporter exporter, IArtifactStore artifacts, AzureMapsStaticImageService maps, ReportPdfService pdfs, CancellationToken token) =>
 {
     var userId = context.User.GetUserId();
     var report = await repository.GetReportAsync(userId, reportId, token);
@@ -228,7 +249,8 @@ api.MapGet("/reports/{reportId}/print", async (string reportId, HttpContext cont
     var entitlement = await repository.GetEntitlementAsync(userId, token);
     var storedLogo = entitlement.IsPro ? await artifacts.GetAsync(userId, "branding/logo", token) : null;
     var logo = storedLogo is null ? null : new BrandingAsset(storedLogo.Content, storedLogo.ContentType);
-    return Results.File(exporter.ToPrintableHtml(report, !entitlement.IsPro, logo, await maps.GetAsync(report.Site, token)), "text/html; charset=utf-8");
+    return Results.File(exporter.ToPrintableHtml(report, !entitlement.IsPro, logo, await maps.GetAsync(report.Site, token),
+        await pdfs.LoadEvidenceAssetsAsync(userId, report, token)), "text/html; charset=utf-8");
 });
 
 api.MapGet("/reports/{reportId}/exports/{format}", async (string reportId, string format, HttpContext context, IReportRepository repository, IReportExporter exporter, IArtifactStore artifacts, CancellationToken token) =>

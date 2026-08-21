@@ -18,6 +18,30 @@ public interface IProviderResultCache
     Task SetAsync(ModuleResult result, SiteSnapshot site, CancellationToken cancellationToken);
 }
 
+public sealed record RawProviderResponse(
+    string Content,
+    string ContentType,
+    string ResponseSha256,
+    DateTimeOffset RetrievedAt,
+    DateTimeOffset ExpiresAt);
+
+public interface IRawProviderCache
+{
+    Task<RawProviderResponse?> GetAsync(string provider, string key, CancellationToken cancellationToken);
+    Task SetAsync(string provider, string key, string content, string contentType, TimeSpan duration, CancellationToken cancellationToken);
+}
+
+public sealed record StoredArtifact(byte[] Content, string ContentType);
+
+public interface IArtifactStore
+{
+    Task SaveAsync(string userId, string key, byte[] content, string contentType, CancellationToken cancellationToken);
+    Task<StoredArtifact?> GetAsync(string userId, string key, CancellationToken cancellationToken);
+    Task DeleteAsync(string userId, string key, CancellationToken cancellationToken);
+    Task DeleteReportAsync(string userId, string reportId, CancellationToken cancellationToken);
+    Task DeleteUserAsync(string userId, CancellationToken cancellationToken);
+}
+
 public sealed record CensusGeography(
     string? StateName,
     string? StateFips,
@@ -63,11 +87,13 @@ public interface IReportExporter
 {
     byte[] ToCsv(ReportDocument report);
     byte[] ToGeoJson(ReportDocument report);
-    byte[] ToPrintableHtml(ReportDocument report, bool watermark, BrandingAsset? branding = null, BrandingAsset? siteMap = null);
+    byte[] ToPrintableHtml(ReportDocument report, bool watermark, BrandingAsset? branding = null, BrandingAsset? siteMap = null,
+        IReadOnlyList<ReportArtifactAsset>? evidenceArtifacts = null);
     byte[] ToPdf(ReportDocument report, bool watermark);
 }
 
 public sealed record BrandingAsset(byte[] Content, string ContentType);
+public sealed record ReportArtifactAsset(string ModuleKey, EvidenceArtifactReference Reference, byte[] Content, string ContentType);
 
 public interface IClock
 {

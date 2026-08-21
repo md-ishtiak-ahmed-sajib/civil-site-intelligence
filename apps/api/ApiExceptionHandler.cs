@@ -1,11 +1,14 @@
 using CivilSite.Core;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics.Metrics;
 
 namespace CivilSite.Api;
 
 public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
+    private static readonly Meter Meter = new("CivilSiteIntelligence.Api");
+    private static readonly Counter<long> Rejections = Meter.CreateCounter<long>("api.rejections");
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
         var (status, title) = exception switch
@@ -28,6 +31,9 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         {
             logger.LogWarning(exception, "API request rejected with status {StatusCode}.", status);
         }
+        Rejections.Add(1,
+            new KeyValuePair<string, object?>("status", status),
+            new KeyValuePair<string, object?>("exception", exception.GetType().Name));
 
         context.Response.StatusCode = status;
         await context.Response.WriteAsJsonAsync(new ProblemDetails

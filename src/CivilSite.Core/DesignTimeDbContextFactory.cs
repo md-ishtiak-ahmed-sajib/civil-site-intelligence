@@ -8,7 +8,7 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Civ
     public CivilSiteDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<CivilSiteDbContext>()
-            .UseNpgsql("Host=localhost;Database=civilsite_design;Username=postgres;Password=design-only")
+            .UseNpgsql("Host=localhost;Database=civilsite_design;Username=postgres;Password=design-only", npgsql => npgsql.UseNetTopologySuite())
             .Options;
         return new CivilSiteDbContext(options);
     }

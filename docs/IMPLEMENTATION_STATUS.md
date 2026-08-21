@@ -1,47 +1,63 @@
-# U.S.-only enrichment implementation status
+# Civil Site Intelligence implementation status
 
-This is the release-gate record for the enrichment plan. `Not-connected-to-project/public-apis-master` was used only as discovery material, is excluded by `.gitignore`, and is not copied, packaged, or treated as an API license.
+Last repository audit: **2026-08-17**. The application remains a U.S.-only beta foundation and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material and is not distributed or treated as licensing authority.
 
-## Latest local verification — 2026-08-15
-
-- Preserved the 130-file beta foundation in Git commit `4d65be5` on `codex/us-enrichment-release` using the repository-local author identity supplied by the owner.
-- Restored the frozen pnpm workspace and .NET solution successfully; frontend/PDF linting, two Vitest tests, the production PWA build, the Release .NET build, and all 24 deterministic .NET tests pass.
-- Regenerated the OpenAPI JSON and TypeScript client with no contract drift. Docker Compose configuration validation also passes.
-- Both opt-in live tests pass: the Houston report completes with evidence and a valid PDF, and NOAA NCEI returns the current 1991–2020 normals contract.
-- Started the local API at `http://localhost:5187` and the production PWA preview at `http://localhost:5173`. Health, manifest, shell, development authentication, and browser rendering checks pass without console errors.
-- Confirmed a Toronto report request returns HTTP 422 without changing quota. A Houston smoke report produced a valid partial snapshot with six available Free modules, seven correctly skipped Pro modules, a 13,923-byte PDF, and a working IndexedDB offline-save toggle.
-- The local smoke report honestly exposed current external limitations: FEMA was temporarily unavailable during the run, and Transportation cannot be available until an annual FHWA NBI/SNBI dataset is imported.
-- Actual Edge installation, true network-disconnected reload, Lighthouse/PWABuilder/MSIX certification, production credentials, Azure deployment, and the seven-day soak remain manual or external release gates. WACK is an optional deprecated local preflight; Partner Center certification is authoritative.
+Verified working-tree base commit: `ea8e50439e4ee82e0a4f8983150343495bad8a88` (`docs: simplify local and Store guide`). The release-completion changes described below are currently uncommitted and must be reviewed and committed before deployment.
 
 ## Implemented in the repository
 
-- Authoritative Census coordinate-geography validation before quota, project creation, or queue dispatch; Azure Maps search is restricted to `countryRegion=US` and filtered again server-side.
-- Versioned 15-module registry exposed by OpenAPI, dynamic Core/Context/Local navigation, explicit plan/coverage/freshness/disclaimer metadata, and `not_entitled` rendering with an upgrade action.
-- Observation geometry, distance, observed/valid time, source-record ID, context radius, and local subsource status across report JSON, UI, CSV, GeoJSON, PDF text, and IndexedDB snapshots.
-- Free providers: Census jurisdiction and NWS alerts/latest observation/24-hour hourly forecast.
-- Pro providers: NOAA NCEI 1991–2020 station normals, USGS ten-year M2.5+ catalog within 100 miles, U.S.-filtered AirNow observations/forecast within 25 miles, documented PVWatts v8 reference solar resource, NWI features/status coverage, and versioned NLCD center/sample/impervious context.
-- Local framework with four-query concurrency, source isolation, point-only zoning/land-use, radius-based nearby features, source totals, 100-record truncation notices, geometry, evidence, and sensitive ownership/contact-field suppression.
-- Pilot connections for NYC, Chicago, DC discovery/resolution, TxDOT roadway/projects, California north/south statewide zoning, California general-plan land use, Caltrans AADT, FDOT AADT/live stations, and Data.gov metadata-only discovery.
-- Entitlement enforcement before provider invocation, six-provider bounded orchestration, 85-second report budget, resilient partial reports, EF Core PostgreSQL migrations, provider-result cache records, and source dataset version records.
-- Key Vault secret references and user-assigned managed identities for API/worker; Blob and Service Bus roles; optional ACR pull roles; deterministic OpenAPI regeneration and Bicep compilation in CI.
+- React/Fluent PWA, ASP.NET Core API, separate worker, Playwright PDF renderer, SQLite development, PostgreSQL production persistence, Service Bus jobs, Stripe entitlements, exports, offline reports, Bicep, and the versioned 15-module registry.
+- U.S.-eligibility resolution before queueing or quota use; Azure Maps U.S.-restricted search; explicit module/subsource statuses and partial reports.
+- Core modules: FEMA flood, USGS terrain, NRCS soils, USGS water, EPA ECHO, and imported FHWA bridge support.
+- Context modules: Census jurisdiction, NWS conditions, NOAA climate normals, USGS seismicity, U.S.-filtered AirNow, NREL solar resource, NWI wetlands, and Annual NLCD land cover.
+- Canonical `us-source-contract-v1` registry for NYC, Chicago, pinned DC, Texas, California, and Florida pilot sources. Every source has an explicit output-field allowlist, geometry mapping, attribution, version metadata, and a persisted reviewed schema checksum. Ownership/contact data is denied again as a second safety check.
+- DC item IDs, service layers, and current effective years are pinned; discovery cannot switch a layer automatically.
+- Source schema checksums, persistent source-contract checks, weekly monitor, four-request local concurrency, 100-record limit/truncation notices, and `temporarily_unavailable` behavior after an approved schema changes. First-seen schemas are `pending_approval`; neither the monitor nor a scheduled import can approve a replacement automatically.
+- Annual NLCD CONUS Collection 1.2/2025 time-enabled WMS, nine screening samples, center impervious context, a 1024×1024 radius-bounded PNG artifact, dataset version, and legacy-year labels for Alaska/Hawaii/Puerto Rico.
+- Owner-scoped private evidence-artifact endpoint, SHA-256 references in immutable report JSON, CSV/GeoJSON metadata, PDF HTML embedding, account/project deletion, and Blob/local artifact stores shared by API and worker. API download, PDF rendering, and offline storage verify artifact integrity against the snapshot checksum.
+- IndexedDB v2 stores selected report JSON and referenced evidence blobs together; logout, deletion, and offline-copy removal clear both. Offline views are labeled historical.
+- NWS raw-response caching: `/points` 24 hours, alerts 2 minutes, hourly forecast/station lookup/latest observation 10 minutes, with original retrieval time retained.
+- Idempotent FDOT RCI Top 30 importer with approved fields, schema validation, paged staging, atomic version activation, original fields, PostGIS geography plus original geometry JSON, dataset version/checksum, and a Monday 04:00 UTC Container Apps Job. Initial/changed schemas require the explicit reviewed `--approve-schema` operation; scheduled jobs cannot approve them. Live Florida traffic stations remain separate.
+- Application metrics for report/provider/PDF/API outcomes, source-contract monitoring, an Azure Monitor operations workbook, action group, and alert rules for application failures, source contracts, queue backlog/dead letters, PDF, billing, and authentication.
+- Balanced beta scaling in Bicep: API and worker warm at one replica, PDF renderer from zero, burstable PostgreSQL with private VNet access and 14-day backups, 30-day logs, private Blob container, managed identities, Key Vault, and worker Blob access. A separate subscription template creates the default USD $100 monthly budget with 50/80/100 percent alerts.
+- CI builds all four containers, validates bootstrap/application/budget Bicep, checks contracts, and runs browser/offline/accessibility tests in addition to deterministic tests.
 
-## Remaining before closed beta
+## Verified in the current working tree
 
-These items require additional implementation or source-owner validation and must not be represented as complete:
+- Release .NET solution build: passed with no warnings or errors.
+- EF migration/model drift check: passed; imported spatial features use a PostGIS geography column in production.
+- Deterministic .NET tests: **29 passed**.
+- Frontend/PDF lint: passed.
+- Frontend unit tests: **4 passed**, including the user-confirmed service-worker update prompt.
+- Production PWA and PDF-renderer build: passed.
+- Playwright Chromium release tests: **3 passed** (offline artifact reload/accessibility scan, development sign-in plus Toronto rejection, and partial-report PDF download).
+- Live government-provider smoke tests: **2 passed**.
+- OpenAPI JSON and generated TypeScript contract: regenerated twice with identical SHA-256 outputs.
+- Bicep CLI 0.46.1 compiled `bootstrap.bicep`, `main.bicep`, and `budget.bicep` without Bicep diagnostics.
+- Production Dockerfiles for API, worker, PDF renderer, and FDOT importer: all four images built successfully; temporary verification tags were removed afterward.
+- Third-party notices regenerated on 2026-08-17; Azure Maps `license.txt`/`thirdpartynotices.txt` and NetTopologySuite/Npgsql spatial notices are included.
+- Local Markdown links, ignored discovery catalog, and prohibited identity/secret value scans: passed.
 
-1. Store clipped NLCD raster evidence in Blob Storage and make selected offline copies retain the corresponding map artifact. The current adapter records versioned WMS sample evidence, not a clipped raster file.
-2. Split NWS cache entries so `/points` metadata can live for 24 hours and observations/forecast for 10 minutes while alerts remain at two minutes. The safe module-level cache currently uses the shortest two-minute lifetime.
-3. Build the scheduled Florida weekly RCI/AADT import into PostGIS. The current Florida pack queries official AADT and active traffic layers live.
-4. Pin DC item IDs/layer URLs/effective years per deployment and persist/alert on schema checksums. The current adapter resolves official records dynamically and isolates missing layers, but does not yet approve a deployment pin set.
-5. Add explicit versioned field maps and schema-checksum alerts for every Socrata/ArcGIS pilot source; run source-owner contract probes and commercial-use/attribution review before feature flags are enabled in production.
-6. Complete source-version discovery/import scheduling for static NOAA/NLCD artifacts and expand automated golden checks for the verified NCEI Common Access station/data contracts.
-7. Add production alert rules/dashboards for provider authentication, rate limits, schema changes, circuit breakers, local dataset rollover, queue backlog, PDF/billing failures, and rejected international records.
-8. Run the 12-site golden matrix, Pro-key live contract tests, PDF/map/offline artifact parity, WCAG 2.2 AA manual testing, load/degradation/security testing, and civil/environmental interpretation review.
+## Repository-controlled work still requiring verification
 
-## External release actions
+- Run the 18-site live golden matrix with production provider credentials and imported FHWA/FDOT data.
+- Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, 200% zoom, load, failure-injection, restore, and security reviews.
+- Build and push all four Linux container images in CI from the final clean commit and retain the registry digests for release provenance.
+- Resolve the Azure Maps production bundle-size warning through a measured performance review; the map library is already route-split but remains a large optional chunk.
 
-- Deploy Bicep to a disposable Azure resource group, verify migrations/PostGIS/backups/restore, configure a real NWS contact User-Agent, Key Vault provider keys, Entra External ID, Azure Maps RBAC/token flow, Stripe product/webhooks, DNS/HTTPS, and telemetry alert destinations.
-- Import current FHWA NBI/SNBI and approved static datasets with recorded year/checksum.
-- Approve and host privacy, terms, support, export/deletion, source attributions, and subscription disclosures.
-- Reverify the Partner Center reservation and approved public manifest identity recorded in `info.md`; retain non-public Partner Center identifiers only in the restricted release record.
-- Produce final screenshots/icons/certification credentials; run Lighthouse, PWABuilder, optional WACK preflight, MSIX install/upgrade/uninstall, and authoritative Partner Center certification; publish hidden, complete the seven-day soak, then enable discoverability.
+## Owner/external release blockers
+
+These cannot be completed from the repository without accounts, credentials, paid infrastructure, or qualified reviewers:
+
+1. Create the Azure subscription/resource groups, install and sign in to Azure CLI, choose the final budget, and deploy a disposable environment.
+2. Register the production domain and configure DNS/HTTPS for the PWA/API.
+3. Configure production Entra External ID, Azure Maps, Stripe, AirNow, NREL, Key Vault secrets, alert recipient, backups, and restoration procedure.
+4. Import the current FHWA NBI/SNBI release and run the first FDOT weekly snapshot.
+5. Complete provider commercial-use, redistribution, attribution, and source-owner contract review using [SOURCE_CONTRACTS.md](SOURCE_CONTRACTS.md).
+6. Complete the civil/environmental sign-off in [PROFESSIONAL_REVIEW.md](PROFESSIONAL_REVIEW.md).
+7. Replace privacy/terms effective-date, retention, domain, jurisdiction, and hosted-URL placeholders; obtain qualified legal review.
+8. Host privacy, terms, support, account-export, and deletion pages on the production HTTPS domain.
+9. Reverify the Partner Center reservation, create private Free/Pro certification credentials, screenshots, icons, listing, and subscription disclosures.
+10. Run Lighthouse, PWABuilder, MSIX install/upgrade/uninstall, Partner Center certification, hidden direct-link release, and the seven-day production soak.
+
+Public discoverability remains prohibited until every external blocker is signed off in the restricted release record.

@@ -56,10 +56,12 @@ public sealed class ReportExporterTests
             Report,
             false,
             new BrandingAsset(new byte[] { 0x89, 0x50, 0x4e, 0x47 }, "image/png"),
-            new BrandingAsset(new byte[] { 0x89, 0x50, 0x4e, 0x47 }, "image/png")));
+            new BrandingAsset(new byte[] { 0x89, 0x50, 0x4e, 0x47 }, "image/png"),
+            [new ReportArtifactAsset("terrain", new EvidenceArtifactReference("map", "land-cover-map", "image/png", new string('b', 64), null, "v1", "https://example.test/map", DateTimeOffset.UnixEpoch), new byte[] { 0x89, 0x50, 0x4e, 0x47 }, "image/png")]));
         Assert.Contains("class=\"company-logo\"", html);
         Assert.Contains("data:image/png;base64,", html);
         Assert.Contains("class=\"site-map\"", html);
+        Assert.Contains("class=\"evidence-image\"", html);
         Assert.DoesNotContain("FREE SCREENING REPORT", html);
     }
 }
