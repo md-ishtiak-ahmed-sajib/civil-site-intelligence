@@ -15,6 +15,7 @@ Last repository audit: **August 21, 2026**. The application remains a U.S.-only 
 - IndexedDB evidence storage and cleanup for offline-copy removal, logout, and successful account deletion. Offline reports are explicitly historical and do not load the interactive Azure Maps SDK.
 - Production fail-closed validation for authentication, PostgreSQL, Service Bus, Blob, Maps, renderer, telemetry, provider configuration, Stripe, HTTPS origin, and trusted proxy network. Production API/worker replicas do not migrate automatically.
 - Dedicated non-root migration, NBI, FDOT, API, worker, and PDF container images. EF migrations now record PostGIS and hardened billing fields; CI tests empty and prior-version PostGIS upgrades.
+- The private PDF renderer uses a digest-pinned Debian 13/Node base and a SHA-256-pinned current Chrome Headless Shell. Runtime npm/Corepack tooling is removed, the browser's complete bundled license remains in the image, and CI separately gates fixable High/Critical findings while retaining the full scan inventory.
 - Forwarded-header trust, HSTS/HTTPS redirection, exact-origin CORS/CSP, generic correlated production errors, telemetry redaction, HTTPS/approved-host source-link validation, upload pixel limits, partitioned rate limits, and liveness/readiness checks.
 - Stripe SDK signature verification, exact Pro-price validation, transactional/idempotent webhook processing, out-of-order-event handling, seven-day `past_due` grace, recovery/cancellation behavior, and retry-safe subscription cancellation before account deletion.
 - Route-loaded Azure Maps. The roughly 1.69 MB SDK is excluded from the service-worker precache; non-map and offline report views do not request it.
@@ -36,6 +37,7 @@ Last repository audit: **August 21, 2026**. The application remains a U.S.-only 
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
 - Azure CLI 2.89.1 and Bicep 0.46.1 are installed; all three Bicep templates compile locally without diagnostics. Azure sign-in and subscription deployment have not occurred.
 - All six production container images built locally and run as non-root users; temporary verification images were removed.
+- The hardened PDF image generated a valid Letter PDF as the non-root runtime user with browser network requests disabled.
 - Third-party notices were regenerated for shipped production projects and retain the Azure Maps license and bundled notices.
 - Local secret scan, ignored-catalog check, signing-file scan, and prohibited private Store-identifier scan passed.
 
@@ -46,7 +48,7 @@ These items need a deployed release-candidate environment or human review and th
 1. Run and retain the full 18-site golden matrix with production provider credentials and current FHWA/FDOT imports.
 2. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
 3. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, PDF/map/export parity, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
-4. Run the newly pinned CI/security/container workflows from the reviewed branch and retain successful checks, image digests, SBOMs, scan results, and release provenance.
+4. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
 5. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
 
 ## Owner and external release blockers

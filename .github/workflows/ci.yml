@@ -126,12 +126,22 @@ jobs:
           tags: civil-site-${{ matrix.name }}:ci
           provenance: false
           sbom: false
-      - name: Scan image for high-severity vulnerabilities
+      - name: Fail on fixable high-severity vulnerabilities
+        id: actionable_scan
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
           image: civil-site-${{ matrix.name }}:ci
           fail-build: true
           severity-cutoff: high
+          only-fixed: true
+          output-format: table
+      - name: Record the complete vulnerability inventory
+        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
+        with:
+          image: civil-site-${{ matrix.name }}:ci
+          fail-build: false
+          output-format: json
+          output-file: civil-site-${{ matrix.name }}.vulnerabilities.json
       - name: Write SPDX SBOM
         uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:
@@ -142,12 +152,13 @@ jobs:
       - name: Record verification provenance
         shell: bash
         run: docker image inspect civil-site-${{ matrix.name }}:ci > civil-site-${{ matrix.name }}.provenance.json
-      - name: Retain SBOM and provenance
+      - name: Retain SBOM, vulnerability inventory, and provenance
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: civil-site-${{ matrix.name }}-supply-chain
           path: |
             civil-site-${{ matrix.name }}.spdx.json
+            civil-site-${{ matrix.name }}.vulnerabilities.json
             civil-site-${{ matrix.name }}.provenance.json
           retention-days: 30
 

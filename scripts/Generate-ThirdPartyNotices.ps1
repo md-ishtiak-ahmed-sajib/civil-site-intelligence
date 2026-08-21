@@ -438,6 +438,23 @@ OR MODIFICATIONS.
         }
     }
 
+    $pdfDockerfilePath = Join-Path $repositoryRoot "apps/pdf-renderer/Dockerfile"
+    $pdfDockerfile = Get-Content -LiteralPath $pdfDockerfilePath -Raw -Encoding UTF8
+    $chromeVersionMatch = [regex]::Match($pdfDockerfile, '(?m)^ARG CHROME_VERSION=([^\r\n]+)$')
+    $chromeChecksumMatch = [regex]::Match($pdfDockerfile, '(?m)^ARG CHROME_HEADLESS_SHELL_SHA256=([0-9a-fA-F]{64})$')
+    if (-not $chromeVersionMatch.Success -or -not $chromeChecksumMatch.Success) {
+        throw "The PDF renderer must pin the Chrome Headless Shell version and SHA-256 checksum."
+    }
+
+    $chromeRuntimeArtifact = [pscustomobject]@{
+        Name = "Chrome Headless Shell"
+        Version = $chromeVersionMatch.Groups[1].Value.Trim()
+        License = "Multiple; bundled LICENSE.headless_shell retained in the container"
+        ProjectUrl = "https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing"
+        Checksum = $chromeChecksumMatch.Groups[1].Value.ToLowerInvariant()
+    }
+    Add-NoticeContent -Component "$($chromeRuntimeArtifact.Name)@$($chromeRuntimeArtifact.Version)" -Content "The Chromium Project`n`nCopyright 2015 The Chromium Authors`n`n$bsdThreeClauseText"
+
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# Third-Party Notices")
     $lines.Add("")
@@ -468,6 +485,14 @@ OR MODIFICATIONS.
     foreach ($package in $dotnetPackagesByKey.Values | Sort-Object Name, Version) {
         $lines.Add("| $(Escape-MarkdownCell $package.Name) | $(Escape-MarkdownCell $package.Version) | $(Escape-MarkdownCell $package.License) | $(Escape-MarkdownCell $package.ProjectUrl) | $(Escape-MarkdownCell $package.CopyrightOrAuthor) |")
     }
+    $lines.Add("")
+    $lines.Add("## Container runtime artifacts")
+    $lines.Add("")
+    $lines.Add("| Component | Version | License/notice location | Project URL | SHA-256 |")
+    $lines.Add("|---|---:|---|---|---|")
+    $lines.Add("| $(Escape-MarkdownCell $chromeRuntimeArtifact.Name) | $(Escape-MarkdownCell $chromeRuntimeArtifact.Version) | $(Escape-MarkdownCell $chromeRuntimeArtifact.License) | $(Escape-MarkdownCell $chromeRuntimeArtifact.ProjectUrl) | ``$($chromeRuntimeArtifact.Checksum)`` |")
+    $lines.Add("")
+    $lines.Add("The renderer accepts only trusted, application-generated report HTML and blocks page network requests. The complete upstream ``LICENSE.headless_shell`` remains beside the executable in the private renderer container and must be included in every redistributed renderer image.")
     $lines.Add("")
     $lines.Add("## Package-supplied license and notice texts")
     $lines.Add("")

@@ -335,6 +335,14 @@ This file is informational and does not replace the license text included with a
 | System.Security.Cryptography.ProtectedData | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Threading.RateLimiting | 8.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 
+## Container runtime artifacts
+
+| Component | Version | License/notice location | Project URL | SHA-256 |
+|---|---:|---|---|---|
+| Chrome Headless Shell | 152.0.7977.42 | Multiple; bundled LICENSE.headless_shell retained in the container | https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing | `129686a270d84ac4637c614802c554634aa827aa13214216f81e0a0b9410f8cf` |
+
+The renderer accepts only trusted, application-generated report HTML and blocks page network requests. The complete upstream `LICENSE.headless_shell` remains beside the executable in the private renderer container and must be included in every redistributed renderer image.
+
 ## Package-supplied license and notice texts
 
 Identical texts are consolidated by SHA-256. The component list above each text identifies every package that supplied that exact artifact. The Azure Maps Web SDK `license.txt` and `thirdpartynotices.txt` are included in this section from the resolved production package. Non-text NUL terminators and line-ending whitespace are removed when source artifacts are rendered safely as Markdown.
@@ -580,6 +588,41 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Note: Usage of the fonts and icons referenced in Fluent UI React is subject to the terms listed at https://aka.ms/fluentui-assets-license
+~~~~
+
+### Notice 10c3fa763020
+
+Components: Chrome Headless Shell@152.0.7977.42
+
+SHA-256: `10c3fa763020df3ce657897c29253f341838bb3040171fde79a6a5c157e718e9`
+
+~~~~text
+The Chromium Project
+
+Copyright 2015 The Chromium Authors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 ### Notice 1325cb60c071

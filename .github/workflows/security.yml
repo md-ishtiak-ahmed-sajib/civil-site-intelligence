@@ -29,6 +29,15 @@ jobs:
           languages: ${{ matrix.language }}
       - uses: github/codeql-action/autobuild@4c0873ef8656cb3c50b3f42fb63bc1ade0cfa827 # v4
       - uses: github/codeql-action/analyze@4c0873ef8656cb3c50b3f42fb63bc1ade0cfa827 # v4
+        with:
+          upload: false
+          output: codeql-results
+      - name: Retain CodeQL results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: codeql-${{ matrix.language }}
+          path: codeql-results
+          retention-days: 30
 
   dependency-review:
     if: github.event_name == 'pull_request'

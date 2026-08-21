@@ -15,6 +15,7 @@ Account identifiers, saved coordinates/addresses, company branding, billing cust
 - AirNow, NREL, Stripe, and other credentials stay in Key Vault and are exposed to Container Apps only as managed-identity secret references. NOAA 1991–2020 normals use the official no-auth Common Access service. The NWS User-Agent must contain a monitored product contact.
 - Foreign coordinates are rejected by Census geography before quota or queue creation. AirNow partner records are independently filtered to U.S. state and territory codes before normalization.
 - Pro users in Stripe `past_due` state retain Pro for one seven-day grace period. Payment recovery restores normal Pro state; afterward, unpaid new activity follows Free limits. Normal cancellation retains Pro through the paid period, but account deletion ends it immediately.
+- CI fails every container build when Grype finds a High or Critical vulnerability with an available fix. The complete scan result, including findings that the upstream distribution currently marks as unfixed, is retained with the image SBOM and provenance for review. Release approval requires reviewing those unfixed findings against the service exposure and updating the pinned base image or browser as soon as a supported fix exists.
 
 ## Provisional retention schedule
 
