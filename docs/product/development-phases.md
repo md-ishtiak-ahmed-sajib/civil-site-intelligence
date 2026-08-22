@@ -109,8 +109,8 @@ data imports, deployed evidence, and qualified reviewers.
 
 Confirmed current work:
 
-- Supply an Azure subscription, monitored budget contact, owner-controlled
-  domain, production Entra/Maps/Stripe/provider configuration, and protected
+- Supply an Azure subscription, monitored budget contact, stable Azure-provided
+  HTTPS origins, production Entra/Maps/Stripe/provider configuration, and protected
   GitHub deployment environment.
 - Deploy a disposable East US 2 environment and validate subscription policy,
   RBAC, DNS/HTTPS, private PostgreSQL and Blob access,
@@ -136,7 +136,7 @@ Confirmed current work:
    [owner release checklist](../release/owner-release-checklist.md).
 2. Record the deployed test evidence and reviewer approvals.
 3. Host approved privacy, terms, support, export, and deletion pages on the
-   production HTTPS domain.
+   production HTTPS origin.
 4. Package and certify the production PWA against the reserved Store product.
 5. Meet the hidden-release soak targets before enabling public discoverability.
 
@@ -154,8 +154,9 @@ The source-level presentation and Blob-networking inconsistencies recorded by
 the August 22 audit have been corrected. The remaining deployed and external
 work is release-critical:
 
-- Azure deployment has not been validated against a real subscription.
-- Production domain, identities, secrets, billing, monitoring, and imports are
+- The budget and beta resource group are deployed, but the application stack
+  has not yet been validated in the Azure subscription.
+- Production origins, identities, secrets, billing, monitoring, and imports are
   not recorded as configured.
 - The 18-site, manual accessibility, deployed load/security/failure, and restore
   records are incomplete.

@@ -40,7 +40,7 @@ Last repository audit: **August 22, 2026**. The application remains a U.S.-only 
 - Playwright Chromium release tests: **4 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
 - OpenAPI JSON and TypeScript generation: deterministic and current.
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
-- Azure CLI 2.89.1 and Bicep 0.46.1 are installed; all three Bicep templates compile locally without diagnostics. Azure sign-in and subscription deployment have not occurred.
+- Azure CLI 2.89.1 and Bicep 0.46.1 are installed; all three Bicep templates compile locally without diagnostics. The Azure trial subscription is signed in and active, the required resource providers are registered, `rg-csi-beta-eus2` exists, and the USD $100 beta budget with 50%, 80%, and 100% alerts is deployed. No billable application resource has been deployed yet.
 - All six production container images built locally and run as non-root users; temporary verification images were removed.
 - The hardened PDF image generated a valid Letter PDF as the non-root runtime user with browser network requests disabled.
 - Third-party notices were regenerated for shipped production projects and retain the Azure Maps license and bundled notices.
@@ -61,16 +61,17 @@ These items need a deployed release-candidate environment or human review and th
 The Projects hero now reports 15 modules, the browser favicon uses the product
 mark, both themes define all referenced CSS variables, the attention-rule label
 includes derived deterministic rules honestly, and Blob public networking is
-disabled behind a dedicated private endpoint. These changes still require the
-latest GitHub CI/security suite and a disposable Azure deployment before they
-are treated as release-validated.
+disabled behind a dedicated private endpoint. These changes passed the latest
+GitHub CI/security suite on pull request #1 and were merged to `main`. They still
+require a disposable Azure application deployment before they are treated as
+production-validated.
 
 ## Owner and external release blockers
 
 The [owner release checklist](owner-release-checklist.md) is the single
 authoritative handoff and evidence index. It covers:
 
-- production ownership and configuration: Azure, domain/DNS, Entra, Maps,
+- production ownership and configuration: Azure-generated HTTPS origins, Entra, Maps,
   Stripe, provider credentials, monitoring, GitHub OIDC, and data imports;
 - source, [professional](../quality/professional-review.md), privacy, legal, and
   hosted-page approvals; and

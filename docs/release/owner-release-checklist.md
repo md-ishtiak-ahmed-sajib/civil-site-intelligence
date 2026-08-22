@@ -12,8 +12,10 @@ record.
 
 ## Current release state
 
-- Repository-controlled implementation: ready for pull-request verification.
-- Azure deployment: **Blocked — owner inputs required**.
+- Repository-controlled implementation: merged to `main` after pull-request and
+  security verification.
+- Azure deployment: **In progress — trial subscription, resource providers,
+  beta resource group, and budget are ready; application inputs remain blocked**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
 - Legal/privacy approval: **Blocked — qualified review not arranged**.
 - Store submission: **Blocked — production origin and approvals required**.
@@ -21,33 +23,36 @@ record.
 
 ## 1. Publisher and account ownership
 
-- [ ] Verify that the Partner Center reservation for **Civil Site Intelligence**
+- [x] Verify that the Partner Center reservation for **Civil Site Intelligence**
   is active.
-- [ ] Verify or create the Partner Center **Company** account required for the
+- [x] Verify or create the Partner Center **Company** account required for the
   publisher/trading name `Sajib-Civil-Engineer-BD`.
-- [ ] Confirm the publisher owns the production web domain used by the PWA.
-- [ ] Record the monitored operations/budget email in the restricted release
+- [x] Approve the stable Azure-generated production HTTPS hostname used by the PWA.
+- [x] Record the monitored operations/budget email in the restricted release
   record.
-- [ ] Confirm access to an Azure subscription and the production tenant.
-- [ ] Approve the default deployment region, East US 2.
-- [ ] Approve the default monthly Azure budget of USD $100 and alerts at 50%,
+- [x] Confirm access to an Azure subscription and the production tenant.
+- [x] Approve the default deployment region, East US 2.
+- [x] Approve the default monthly Azure budget of USD $100 and alerts at 50%,
   80%, and 100%, or record an approved replacement budget.
 
-Evidence: `Blocked — publisher input required`
+Evidence: `Ready — verified 2026-08-22; detailed Azure resource identifiers
+remain in the restricted release record`
 
-## 2. Production domain and public pages
+## 2. Production HTTPS origins and public pages
 
-- [ ] Register an owner-controlled production domain.
-- [ ] Configure `app.<domain>` for the PWA and `api.<domain>` for the API.
+- [x] Select the Azure-provided `*.azurestaticapps.net` hostname for the PWA and
+  `*.azurecontainerapps.io` hostname for the API; no separate domain purchase is
+  required.
+- [ ] Record the generated production PWA and API hostnames after deployment.
 - [ ] Configure and validate HTTPS for both origins.
 - [ ] Finalize and host the approved `/privacy`, `/terms`, `/support`, and
   `/account-data` pages on the production origin.
-- [ ] Replace every effective-date, domain, retention, support, privacy, and
+- [ ] Replace every effective-date, origin, retention, support, privacy, and
   terms placeholder in the public documents.
 - [ ] Confirm that the manifest `id`, `start_url`, and `scope` use the stable
   production origin.
 
-Evidence: `Blocked — domain and approved legal pages required`
+Evidence: `Blocked — generated production origins and approved legal pages required`
 
 ## 3. Azure, identity, and application configuration
 
@@ -55,7 +60,7 @@ Follow the [deployment runbook](../operations/deployment.md). Store secrets in K
 identities or protected GitHub OIDC environments. Frontend `VITE_*` values are
 public build configuration and must never contain secrets.
 
-- [ ] Azure subscription and required resource providers are available.
+- [x] Azure subscription and required resource providers are available.
 - [ ] Protected GitHub `beta` and `production` environments use Azure OIDC.
 - [ ] Entra External ID email and Microsoft sign-in flows are configured.
 - [ ] Azure Maps account, client ID, role assignment, and browser configuration
@@ -96,7 +101,9 @@ The production PWA must be built with:
 - `VITE_PRIVACY_URL`, `VITE_TERMS_URL`, and `VITE_SUPPORT_URL`
 - `VITE_ENABLE_DEMO_AUTH=false`
 
-Evidence: `Blocked — Azure sign-in, domain, identities, and credentials required`
+Evidence: `In progress — Azure sign-in, provider registrations, beta resource
+group, and budget verified 2026-08-22; identities, application resources, and
+credentials remain required`
 
 ## 4. Public-source credentials, imports, and approvals
 

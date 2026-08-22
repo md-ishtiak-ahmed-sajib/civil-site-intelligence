@@ -1,7 +1,7 @@
 # Civil Site Intelligence Privacy Policy — review-ready draft
 
 > **Not yet approved for publication.** Before Microsoft Store submission, set
-> the effective date and production domain; approve the provisional retention periods; confirm the
+> the effective date and production HTTPS origin; approve the provisional retention periods; confirm the
 > production processor locations and legal bases; and obtain qualified legal
 > review. Do not describe this draft as final until that checklist is complete.
 
@@ -181,9 +181,9 @@ version governs the production Service.
 ## Publication checklist
 
 - Set the effective date and obtain counsel approval of the provisional retention periods.
-- Confirm the production domain, processor list, hosting regions, and support URL.
+- Confirm the production HTTPS origin, processor list, hosting regions, and support URL.
 - Verify Store, Stripe, Azure, identity-provider, and data-source disclosures.
 - Validate access, export, deletion, subscription cancellation, and offline cleanup.
 - Obtain qualified privacy/legal review and record approval.
-- Render and host this policy on the owner-controlled HTTPS production domain.
+- Render and host this policy on the publisher-controlled Azure HTTPS production origin.
 - Set `VITE_PRIVACY_URL` to that public URL before building the Store PWA.

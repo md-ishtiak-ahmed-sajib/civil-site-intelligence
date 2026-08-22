@@ -253,7 +253,7 @@ infrastructure definitions, and operational runbooks are substantially
 implemented. It is not recorded as deployed to production or submitted to the
 Microsoft Store.
 
-Production remains blocked on owner-supplied Azure/domain/configuration inputs,
+Production remains blocked on owner-supplied Azure/configuration inputs,
 current dataset imports, deployed quality testing, source approvals, qualified
 legal/privacy review, civil/environmental interpretation review, Store
 certification, and the seven-day hidden-release soak. See
