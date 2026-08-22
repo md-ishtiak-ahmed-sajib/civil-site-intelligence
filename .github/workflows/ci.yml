@@ -93,7 +93,7 @@ jobs:
           export ConnectionStrings__Postgres='Host=localhost;Port=5432;Database=civilsite_upgrade;Username=civilsite;Password=civilsite-ci-password'
           dotnet ef database update 20260817130000_ReleaseEvidenceAndImports --project src/CivilSite.Core --startup-project apps/api --configuration Release
           dotnet run --project tools/CivilSite.DbMigrate --configuration Release
-          test "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc 'SELECT COUNT(*) FROM "__EFMigrationsHistory";')" = "3"
+          test "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc 'SELECT COUNT(*) FROM "__EFMigrationsHistory";')" = "4"
           test -n "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc "SELECT extversion FROM pg_extension WHERE extname='postgis';")"
 
   container-builds:
