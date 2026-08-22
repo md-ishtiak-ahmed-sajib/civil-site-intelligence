@@ -42,6 +42,24 @@ public enum PlanLevel
     Pro
 }
 
+public enum DataFreshness
+{
+    Live,
+    FreshCache,
+    StaleCache,
+    Imported
+}
+
+public enum ProviderReadinessState
+{
+    Ready,
+    PlanRequired,
+    ConfigurationRequired,
+    DatasetRequired,
+    ApprovalRequired,
+    NetworkDegraded
+}
+
 public sealed record SiteSnapshot(
     double Latitude,
     double Longitude,
@@ -125,7 +143,10 @@ public sealed record ModuleResult(
     bool Retryable,
     long UpstreamLatencyMs,
     double? ContextRadiusMiles = null,
-    IReadOnlyList<SubsourceResult>? Subsources = null)
+    IReadOnlyList<SubsourceResult>? Subsources = null,
+    string? DiagnosticCode = null,
+    DateTimeOffset? SourceAttemptedAt = null,
+    DataFreshness? DataFreshness = null)
 {
     [JsonIgnore]
     public IReadOnlyList<PendingEvidenceArtifact> PendingArtifacts { get; init; } = [];
@@ -179,7 +200,7 @@ public sealed class EntitlementDocument
     {
         if (!string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase)) return false;
         if (string.IsNullOrWhiteSpace(StripeStatus)) return true;
-        if (StripeStatus is "active" or "trialing") return true;
+        if (StripeStatus is "active" or "trialing" or "development") return true;
         return string.Equals(StripeStatus, "past_due", StringComparison.OrdinalIgnoreCase)
             && GraceEndsAt > now;
     }
@@ -241,6 +262,12 @@ public sealed record ProviderInfo(
     double? ContextRadiusMiles,
     string Description,
     string Disclaimer);
+public sealed record ProviderReadinessInfo(
+    string Module,
+    string Title,
+    ProviderReadinessState State,
+    string Summary,
+    string? Action = null);
 public sealed record BillingLink(string Url);
 public sealed record BrandingStatus(bool HasLogo);
 public sealed record LocationSearchResult(string Label, double Latitude, double Longitude, string? Confidence);

@@ -163,7 +163,8 @@ public static class DatabaseBootstrapper
                 "Content" TEXT NOT NULL,
                 "ResponseSha256" TEXT NOT NULL,
                 "RetrievedAt" TEXT NOT NULL,
-                "ExpiresAt" TEXT NOT NULL
+                "ExpiresAt" TEXT NOT NULL,
+                "StaleUntil" TEXT NULL
               );
               CREATE INDEX IF NOT EXISTS "IX_ProviderCacheEntries_ExpiresAt" ON "ProviderCacheEntries" ("ExpiresAt");
               CREATE TABLE IF NOT EXISTS "SourceDatasetVersions" (
@@ -207,6 +208,7 @@ public static class DatabaseBootstrapper
             await EnsureSqliteColumnAsync(database, "Entitlements", "StripeStatus", "TEXT NULL", cancellationToken);
             await EnsureSqliteColumnAsync(database, "Entitlements", "LastStripeEventCreatedAt", "TEXT NULL", cancellationToken);
             await EnsureSqliteColumnAsync(database, "Entitlements", "GraceEndsAt", "TEXT NULL", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "ProviderCacheEntries", "StaleUntil", "TEXT NULL", cancellationToken);
             await EnsureSqliteColumnAsync(database, "WebhookEvents", "Type", "TEXT NOT NULL DEFAULT 'legacy'", cancellationToken);
             await EnsureSqliteColumnAsync(database, "WebhookEvents", "EventCreatedAt", "TEXT NOT NULL DEFAULT '0001-01-01T00:00:00+00:00'", cancellationToken);
             await EnsureSqliteColumnAsync(database, "WebhookEvents", "Outcome", "TEXT NOT NULL DEFAULT 'processed'", cancellationToken);
@@ -337,6 +339,7 @@ public sealed class ProviderCacheEntryEntity
     public required string ResponseSha256 { get; set; }
     public DateTimeOffset RetrievedAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? StaleUntil { get; set; }
 }
 
 public sealed class SourceDatasetVersionEntity

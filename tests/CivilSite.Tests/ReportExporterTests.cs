@@ -21,7 +21,7 @@ public sealed class ReportExporterTests
                 "terrain", ModuleStatus.Available, "Terrain available.",
                 [new Observation("center_elevation", "Center elevation", "14.3", "m", "number", 29.7604, -95.3698)],
                 [new Evidence("usgs", "USGS", "https://example.test", DateTimeOffset.UnixEpoch, new string('a', 64), null, "US", "Screening only")],
-                [], [], false, 25)
+                [], [], false, 25, DiagnosticCode: "live_ok", SourceAttemptedAt: DateTimeOffset.UnixEpoch, DataFreshness: DataFreshness.Live)
         }
     };
 
@@ -39,6 +39,8 @@ public sealed class ReportExporterTests
         var csv = Encoding.UTF8.GetString(new ReportExporter().ToCsv(Report));
         Assert.Contains("center_elevation", csv);
         Assert.Contains("USGS", csv);
+        Assert.Contains("diagnostic_code,source_attempted_at,data_freshness", csv);
+        Assert.Contains("live_ok", csv);
     }
 
     [Fact]

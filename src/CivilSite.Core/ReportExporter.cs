@@ -8,7 +8,7 @@ public sealed class ReportExporter : IReportExporter
 {
     public byte[] ToCsv(ReportDocument report)
     {
-        var output = new StringBuilder("module,status,key,label,value,unit,distance_miles,observed_at,valid_through,source_effective_date,source_record_id,provider,retrieved_at,source_url,context_radius_miles,coverage,response_sha256,dataset_version,schema_checksum,artifact_ids,artifact_sha256,disclaimer\r\n");
+        var output = new StringBuilder("module,status,key,label,value,unit,distance_miles,observed_at,valid_through,source_effective_date,source_record_id,provider,retrieved_at,source_url,context_radius_miles,coverage,response_sha256,dataset_version,schema_checksum,artifact_ids,artifact_sha256,disclaimer,diagnostic_code,source_attempted_at,data_freshness\r\n");
         foreach (var module in report.Modules.Values.OrderBy(value => value.ModuleKey))
         {
             var evidence = module.Evidence.FirstOrDefault();
@@ -28,7 +28,8 @@ public sealed class ReportExporter : IReportExporter
                     Csv(evidence?.ResponseSha256), Csv(evidence?.DatasetVersion), Csv(evidence?.SchemaChecksum),
                     Csv(evidence?.Artifacts is null ? null : string.Join(';', evidence.Artifacts.Select(item => item.Id))),
                     Csv(evidence?.Artifacts is null ? null : string.Join(';', evidence.Artifacts.Select(item => item.Sha256))),
-                    Csv(evidence?.Disclaimer ?? ModuleCatalog.Get(module.ModuleKey).Disclaimer)
+                    Csv(evidence?.Disclaimer ?? ModuleCatalog.Get(module.ModuleKey).Disclaimer), Csv(module.DiagnosticCode),
+                    Csv(module.SourceAttemptedAt?.ToString("O", CultureInfo.InvariantCulture)), Csv(module.DataFreshness?.ToString())
                 }));
             }
             foreach (var additionalEvidence in module.Evidence.Skip(1))
@@ -43,7 +44,8 @@ public sealed class ReportExporter : IReportExporter
                     Csv(additionalEvidence.SchemaChecksum),
                     Csv(additionalEvidence.Artifacts is null ? null : string.Join(';', additionalEvidence.Artifacts.Select(item => item.Id))),
                     Csv(additionalEvidence.Artifacts is null ? null : string.Join(';', additionalEvidence.Artifacts.Select(item => item.Sha256))),
-                    Csv(additionalEvidence.Disclaimer)
+                    Csv(additionalEvidence.Disclaimer), Csv(module.DiagnosticCode),
+                    Csv(module.SourceAttemptedAt?.ToString("O", CultureInfo.InvariantCulture)), Csv(module.DataFreshness?.ToString())
                 }));
             }
         }
@@ -83,6 +85,9 @@ public sealed class ReportExporter : IReportExporter
                     status = module.Status.ToString(),
                     module.Summary,
                     module.ContextRadiusMiles,
+                    module.DiagnosticCode,
+                    module.SourceAttemptedAt,
+                    module.DataFreshness,
                     disclaimer = ModuleCatalog.Get(module.ModuleKey).Disclaimer,
                     sources = module.Evidence.Select(item => new { item.ProviderId, item.ProviderName, item.SourceUrl, item.RetrievedAt, item.EffectiveDate, item.CoverageNote, item.ResponseSha256, item.DatasetVersion, item.SchemaChecksum, item.Artifacts })
                 }
@@ -146,6 +151,8 @@ public sealed class ReportExporter : IReportExporter
             var definition = ModuleCatalog.Get(module.ModuleKey);
             output.Append($"<section><h2>{Html(ToTitle(module.ModuleKey))}</h2><p><span class=\"status\">{Html(module.Status.ToString())}</span> — {Html(module.Summary)}</p>");
             if (module.ContextRadiusMiles.HasValue) output.Append($"<p class=\"meta\">Context radius: {module.ContextRadiusMiles.Value:G} miles</p>");
+            if (module.SourceAttemptedAt.HasValue || module.DataFreshness.HasValue || !string.IsNullOrWhiteSpace(module.DiagnosticCode))
+                output.Append($"<p class=\"meta\">Source attempt: {Html(module.SourceAttemptedAt?.ToString("O", CultureInfo.InvariantCulture))} · data: {Html(module.DataFreshness?.ToString())} · diagnostic: {Html(module.DiagnosticCode)}</p>");
             output.Append($"<p class=\"meta\"><strong>Module limitation:</strong> {Html(definition.Disclaimer)}</p>");
             output.Append("<table>");
             foreach (var observation in module.Observations)
@@ -230,6 +237,9 @@ public sealed class ReportExporter : IReportExporter
             yield return $"{ToTitle(module.ModuleKey).ToUpperInvariant()} — {module.Status}";
             yield return module.Summary;
             if (module.ContextRadiusMiles.HasValue) yield return $"Context radius: {module.ContextRadiusMiles.Value:G} miles";
+            if (module.SourceAttemptedAt.HasValue) yield return $"Source attempted: {module.SourceAttemptedAt.Value:O}";
+            if (module.DataFreshness.HasValue) yield return $"Data freshness: {module.DataFreshness}";
+            if (!string.IsNullOrWhiteSpace(module.DiagnosticCode)) yield return $"Diagnostic: {module.DiagnosticCode}";
             yield return $"Module limitation: {definition.Disclaimer}";
             foreach (var observation in module.Observations)
             {

@@ -95,6 +95,44 @@ public sealed class ReportProcessorTests
         Assert.Equal(0, conditions.InvocationCount);
         Assert.Equal("Cached official conditions", saved?.Modules["conditions"].Summary);
         Assert.True(saved?.QuotaCredited);
+        Assert.Equal(DataFreshness.FreshCache, saved?.Modules["conditions"].DataFreshness);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_UsesStaleEvidenceOnlyWhenLiveSourceIsTemporarilyUnavailable()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+        var live = new StubProvider("terrain", ModuleResult.Unavailable("terrain", ModuleStatus.TemporarilyUnavailable,
+            "Timed out", "temporary timeout", true));
+        var evidence = new Evidence("usgs-epqs", "USGS EPQS", "https://epqs.nationalmap.gov/v1/json",
+            DateTimeOffset.UtcNow.AddDays(-2), new string('a', 64), null, "United States", "Screening only");
+        var stale = new ModuleResult("terrain", ModuleStatus.Available, "Earlier terrain", [new("center", "Center", "10", "m")], [evidence], [], [], true, 1);
+
+        await new ReportProcessor(repository, [live], new SystemClock(), new StubCache(null, stale)).ProcessAsync(report.Id, default);
+
+        var result = (await repository.GetReportForProcessingAsync(report.Id, default))!.Modules["terrain"];
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, result.Status);
+        Assert.Equal(DataFreshness.StaleCache, result.DataFreshness);
+        Assert.NotEmpty(result.Observations);
+        Assert.Contains(result.Warnings, warning => warning.Contains("historical evidence", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ProcessAsync_ClassifiesTimeoutExceptionAsRetryableSourceOutage()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+
+        await new ReportProcessor(repository, [new ThrowingProvider("terrain", new TimeoutException("test timeout"))], new SystemClock())
+            .ProcessAsync(report.Id, default);
+
+        var result = (await repository.GetReportForProcessingAsync(report.Id, default))!.Modules["terrain"];
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, result.Status);
+        Assert.Equal("provider_timeout", result.DiagnosticCode);
+        Assert.True(result.Retryable);
     }
 
     [Fact]
@@ -146,10 +184,17 @@ public sealed class ReportProcessorTests
         }
     }
 
-    private sealed class StubCache(ModuleResult? result) : IProviderResultCache
+    private sealed class StubCache(ModuleResult? result, ModuleResult? stale = null) : IProviderResultCache
     {
         public Task<ModuleResult?> GetAsync(string moduleKey, SiteSnapshot site, CancellationToken cancellationToken) => Task.FromResult(result);
+        public Task<ModuleResult?> GetStaleAsync(string moduleKey, SiteSnapshot site, CancellationToken cancellationToken) => Task.FromResult(stale);
         public Task SetAsync(ModuleResult moduleResult, SiteSnapshot site, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class ThrowingProvider(string moduleKey, Exception exception) : ISiteDataProvider
+    {
+        public string ModuleKey => moduleKey;
+        public Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken) => Task.FromException<ModuleResult>(exception);
     }
 
     private sealed class MemoryRepository : IReportRepository

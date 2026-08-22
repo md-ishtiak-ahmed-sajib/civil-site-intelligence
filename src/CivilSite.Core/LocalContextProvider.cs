@@ -191,8 +191,9 @@ public sealed class LocalContextProvider(
                 .ToArray();
             if (approvedFields.Length == 0)
                 throw new JsonException("The ArcGIS schema contains no approved public fields from source-contract v1.");
-            var schemaChecksum = SchemaChecksum(fields.Select(field => $"{ProviderSupport.String(field, "name")}:{ProviderSupport.String(field, "type")}"));
-            if (await SchemaChangedAsync(source, schemaChecksum, cancellationToken)) return SchemaChanged(source, schemaChecksum);
+            var schemaFields = fields.Select(field => $"{ProviderSupport.String(field, "name")}:{ProviderSupport.String(field, "type")}").ToArray();
+            var schemaChecksum = SchemaChecksum(schemaFields);
+            if (await SchemaChangedAsync(source, schemaChecksum, schemaFields, cancellationToken)) return SchemaChanged(source, schemaChecksum);
             var parameters = new Dictionary<string, string>
             {
                 ["where"] = "1=1",
@@ -283,9 +284,10 @@ public sealed class LocalContextProvider(
                 .Where(name => !string.IsNullOrWhiteSpace(name) && (string.Equals(name, field, StringComparison.OrdinalIgnoreCase) || AllowedField(source, name!)))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-            var schemaChecksum = SchemaChecksum(columns.EnumerateArray().Select(column =>
-                $"{ProviderSupport.String(column, "fieldName")}:{ProviderSupport.String(column, "dataTypeName")}"));
-            if (await SchemaChangedAsync(source, schemaChecksum, cancellationToken)) return SchemaChanged(source, schemaChecksum);
+            var schemaFields = columns.EnumerateArray().Select(column =>
+                $"{ProviderSupport.String(column, "fieldName")}:{ProviderSupport.String(column, "dataTypeName")}").ToArray();
+            var schemaChecksum = SchemaChecksum(schemaFields);
+            if (await SchemaChangedAsync(source, schemaChecksum, schemaFields, cancellationToken)) return SchemaChanged(source, schemaChecksum);
             var spatialType = ProviderSupport.String(spatial, "dataTypeName") ?? "point";
             string predicate;
             if (spatialType == "point")
@@ -469,15 +471,51 @@ public sealed class LocalContextProvider(
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(contract))).ToLowerInvariant();
     }
 
-    private async Task<bool> SchemaChangedAsync(LocalSource source, string observedChecksum, CancellationToken cancellationToken)
+    private async Task<bool> SchemaChangedAsync(LocalSource source, string observedChecksum, IReadOnlyList<string> observedFields, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(source.ApprovedSchemaChecksum)
-            && !string.Equals(source.ApprovedSchemaChecksum, observedChecksum, StringComparison.Ordinal)) return true;
-        if (contextFactory is null) return false;
+        var pinnedMismatch = !string.IsNullOrWhiteSpace(source.ApprovedSchemaChecksum)
+            && !string.Equals(source.ApprovedSchemaChecksum, observedChecksum, StringComparison.Ordinal);
+        if (contextFactory is null) return pinnedMismatch;
         await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var contract = await database.SourceContractChecks.AsNoTracking().SingleOrDefaultAsync(item => item.SourceKey == source.Key, cancellationToken);
-        return contract is null || !string.Equals(contract.SchemaChecksum, observedChecksum, StringComparison.Ordinal)
-            || !string.Equals(contract.Status, "approved", StringComparison.OrdinalIgnoreCase);
+        var contract = await database.SourceContractChecks.SingleOrDefaultAsync(item => item.SourceKey == source.Key, cancellationToken);
+        var approved = contract is not null
+            && string.Equals(contract.SchemaChecksum, observedChecksum, StringComparison.Ordinal)
+            && string.Equals(contract.Status, "approved", StringComparison.OrdinalIgnoreCase)
+            && !pinnedMismatch;
+        if (approved) return false;
+
+        if (contract is null)
+        {
+            contract = new SourceContractCheckEntity
+            {
+                SourceKey = source.Key,
+                Endpoint = source.Endpoint,
+                DatasetVersion = source.DatasetVersion,
+                SchemaChecksum = observedChecksum,
+                Status = "pending",
+                Message = DescribeSchema(observedFields),
+                CheckedAt = DateTimeOffset.UtcNow
+            };
+            database.SourceContractChecks.Add(contract);
+        }
+        else if (!string.Equals(contract.Status, "approved", StringComparison.OrdinalIgnoreCase)
+            && (!string.Equals(contract.SchemaChecksum, observedChecksum, StringComparison.Ordinal) || pinnedMismatch))
+        {
+            contract.Endpoint = source.Endpoint;
+            contract.DatasetVersion = source.DatasetVersion;
+            contract.SchemaChecksum = observedChecksum;
+            contract.Status = "pending";
+            contract.Message = DescribeSchema(observedFields);
+            contract.CheckedAt = DateTimeOffset.UtcNow;
+        }
+        await database.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private static string DescribeSchema(IReadOnlyList<string> fields)
+    {
+        var description = $"Observed fields: {string.Join(", ", fields.Order(StringComparer.OrdinalIgnoreCase))}";
+        return description.Length <= 1000 ? description : $"{description[..970]}… (field list truncated; checksum covers the complete schema)";
     }
 
     private static LocalQueryResult SchemaChanged(LocalSource source, string observedChecksum) => new(

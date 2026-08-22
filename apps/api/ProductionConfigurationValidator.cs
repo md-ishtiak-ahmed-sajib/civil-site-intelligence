@@ -24,6 +24,8 @@ public static class ProductionConfigurationValidator
         Require(configuration["Providers:AirNowApiKey"], "Providers:AirNowApiKey", missing);
         Require(configuration["Providers:NrelApiKey"], "Providers:NrelApiKey", missing);
         Require(configuration["Proxy:KnownNetwork"], "Proxy:KnownNetwork", missing);
+        if (!string.IsNullOrWhiteSpace(configuration["Development:DemoPlan"]))
+            missing.Add("Development:DemoPlan must be unset");
         var nws = configuration["Providers:NwsUserAgent"];
         if (!string.IsNullOrWhiteSpace(nws)
             && !System.Text.RegularExpressions.Regex.IsMatch(nws, @"^[^/\s]+/[^\s]+\s+\(\+(?:https://|mailto:).+\)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))

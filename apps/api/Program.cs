@@ -87,13 +87,24 @@ builder.Services.AddScoped<IReportRepository, EfReportRepository>();
 builder.Services.AddScoped<QuotaService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ReportProcessor>();
+builder.Services.AddScoped<ProviderReadinessService>();
 builder.Services.AddSingleton<IProviderResultCache, EfProviderResultCache>();
 builder.Services.AddSingleton<IRawProviderCache, EfRawProviderCache>();
 builder.Services.AddSingleton<IClock, CivilSite.Core.SystemClock>();
 builder.Services.AddSingleton<IReportExporter, ReportExporter>();
-builder.Services.AddHttpClient<TerrainProvider>(client => client.Timeout = TimeSpan.FromSeconds(20)).AddStandardResilienceHandler();
+builder.Services.AddHttpClient<TerrainProvider>(client => client.Timeout = TimeSpan.FromSeconds(40)).AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = 1;
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(35);
+});
 builder.Services.AddHttpClient<SoilProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
-builder.Services.AddHttpClient<FloodProvider>(client => client.Timeout = TimeSpan.FromSeconds(25)).AddStandardResilienceHandler();
+builder.Services.AddHttpClient<FloodProvider>(client => client.Timeout = TimeSpan.FromSeconds(35)).AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = 1;
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddHttpClient<WaterProvider>(client => client.Timeout = TimeSpan.FromSeconds(25)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<EnvironmentProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<CensusLocationResolver>(client => client.Timeout = TimeSpan.FromSeconds(15)).AddStandardResilienceHandler();
@@ -105,7 +116,12 @@ builder.Services.AddHttpClient<AirNowProvider>(client => client.Timeout = TimeSp
 builder.Services.AddHttpClient<NrelSolarResourceProvider>(client => client.Timeout = TimeSpan.FromSeconds(15)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<NwiWetlandsProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<NlcdLandCoverProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
-builder.Services.AddHttpClient<LocalContextProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
+builder.Services.AddHttpClient<LocalContextProvider>(client => client.Timeout = TimeSpan.FromSeconds(35)).AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = 1;
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddTransient<ISiteDataProvider>(provider => provider.GetRequiredService<TerrainProvider>());
 builder.Services.AddTransient<ISiteDataProvider>(provider => provider.GetRequiredService<SoilProvider>());
 builder.Services.AddTransient<ISiteDataProvider>(provider => provider.GetRequiredService<FloodProvider>());
@@ -209,6 +225,19 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Database:Migr
 {
     using var scope = app.Services.CreateScope();
     await DatabaseBootstrapper.InitializeAsync(scope.ServiceProvider.GetRequiredService<CivilSiteDbContext>());
+
+    if (app.Environment.IsDevelopment())
+    {
+        var demoPlan = app.Configuration["Development:DemoPlan"] ?? "pro";
+        if (demoPlan is not ("free" or "pro"))
+            throw new InvalidOperationException("Development:DemoPlan must be 'free' or 'pro'.");
+        var repository = scope.ServiceProvider.GetRequiredService<IReportRepository>();
+        var entitlement = await repository.GetEntitlementAsync("demo-user", CancellationToken.None);
+        entitlement.Plan = demoPlan;
+        entitlement.StripeStatus = demoPlan == "pro" ? "development" : null;
+        entitlement.GraceEndsAt = null;
+        await repository.SaveEntitlementAsync(entitlement, CancellationToken.None);
+    }
 }
 
 var api = app.MapGroup("/api/v1").RequireAuthorization();
@@ -463,6 +492,10 @@ api.MapPost("/billing/portal", async (HttpContext context, BillingService billin
 
 api.MapGet("/providers", () => Results.Ok(ModuleCatalog.ProviderInfo()))
     .Produces<IReadOnlyList<ProviderInfo>>();
+
+api.MapGet("/providers/readiness", async (HttpContext context, ProviderReadinessService readiness, CancellationToken token) =>
+    Results.Ok(await readiness.GetAsync(context.User.GetUserId(), token)))
+    .Produces<IReadOnlyList<ProviderReadinessInfo>>();
 
 api.MapGet("/maps/token", async (TokenCredential credential, IConfiguration configuration, CancellationToken token) =>
 {

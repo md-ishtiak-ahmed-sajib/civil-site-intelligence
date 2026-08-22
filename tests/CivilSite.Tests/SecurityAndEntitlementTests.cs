@@ -37,6 +37,16 @@ public sealed class SecurityAndEntitlementTests
     }
 
     [Fact]
+    public void DevelopmentEntitlement_EnablesProWithoutChangingProductionStripeRules()
+    {
+        var entitlement = new EntitlementDocument
+        {
+            UserId = "demo-user", Plan = "pro", StripeStatus = "development"
+        };
+        Assert.True(entitlement.HasProAccess(DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
     public void ProductionApiConfiguration_FailsClosedAndAcceptsCompleteSettings()
     {
         var incomplete = CreateProductionBuilder([]);
@@ -65,6 +75,14 @@ public sealed class SecurityAndEntitlementTests
             ["Worker:RunInApi"] = "false"
         });
         ProductionConfigurationValidator.Validate(complete);
+
+        complete.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Development:DemoPlan"] = "pro"
+        });
+        Assert.Contains("Development:DemoPlan must be unset",
+            Assert.Throws<InvalidOperationException>(() => ProductionConfigurationValidator.Validate(complete)).Message,
+            StringComparison.Ordinal);
     }
 
     [Fact]

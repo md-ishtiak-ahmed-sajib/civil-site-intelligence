@@ -247,6 +247,9 @@ namespace CivilSite.Core.Migrations
                     b.Property<DateTimeOffset>("RetrievedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("StaleUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Key");
 
                     b.HasIndex("ExpiresAt");

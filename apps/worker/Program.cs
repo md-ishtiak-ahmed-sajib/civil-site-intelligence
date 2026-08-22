@@ -55,9 +55,19 @@ else
     var artifactPath = builder.Configuration["Storage:LocalPath"] ?? "../api/data/artifacts";
     builder.Services.AddSingleton<IArtifactStore>(new LocalArtifactStore(Path.GetFullPath(artifactPath, builder.Environment.ContentRootPath)));
 }
-builder.Services.AddHttpClient<TerrainProvider>(client => client.Timeout = TimeSpan.FromSeconds(20)).AddStandardResilienceHandler();
+builder.Services.AddHttpClient<TerrainProvider>(client => client.Timeout = TimeSpan.FromSeconds(40)).AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = 1;
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(35);
+});
 builder.Services.AddHttpClient<SoilProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
-builder.Services.AddHttpClient<FloodProvider>(client => client.Timeout = TimeSpan.FromSeconds(25)).AddStandardResilienceHandler();
+builder.Services.AddHttpClient<FloodProvider>(client => client.Timeout = TimeSpan.FromSeconds(35)).AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = 1;
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddHttpClient<WaterProvider>(client => client.Timeout = TimeSpan.FromSeconds(25)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<EnvironmentProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<CensusLocationResolver>(client => client.Timeout = TimeSpan.FromSeconds(15)).AddStandardResilienceHandler();
@@ -69,7 +79,12 @@ builder.Services.AddHttpClient<AirNowProvider>(client => client.Timeout = TimeSp
 builder.Services.AddHttpClient<NrelSolarResourceProvider>(client => client.Timeout = TimeSpan.FromSeconds(15)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<NwiWetlandsProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
 builder.Services.AddHttpClient<NlcdLandCoverProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
-builder.Services.AddHttpClient<LocalContextProvider>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
+builder.Services.AddHttpClient<LocalContextProvider>(client => client.Timeout = TimeSpan.FromSeconds(35)).AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = 1;
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddHttpClient<SourceContractMonitor>(client => client.Timeout = TimeSpan.FromSeconds(30)).AddStandardResilienceHandler();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<SourceContractMonitor>());
 builder.Services.AddTransient<ISiteDataProvider>(provider => provider.GetRequiredService<TerrainProvider>());

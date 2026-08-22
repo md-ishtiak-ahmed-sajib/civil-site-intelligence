@@ -1,6 +1,6 @@
 # Civil Site Intelligence implementation status
 
-Last repository audit: **August 21, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+Last repository audit: **August 22, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
 
 ## Implemented in the repository
 
@@ -19,17 +19,21 @@ Last repository audit: **August 21, 2026**. The application remains a U.S.-only 
 - Forwarded-header trust, HSTS/HTTPS redirection, exact-origin CORS/CSP, generic correlated production errors, telemetry redaction, HTTPS/approved-host source-link validation, upload pixel limits, partitioned rate limits, and liveness/readiness checks.
 - Stripe SDK signature verification, exact Pro-price validation, transactional/idempotent webhook processing, out-of-order-event handling, seven-day `past_due` grace, recovery/cancellation behavior, and retry-safe subscription cancellation before account deletion.
 - Route-loaded Azure Maps. The roughly 1.69 MB SDK is excluded from the service-worker precache; non-map and offline report views do not request it.
+- Development-only `demo-user` Pro testing now invokes all Pro modules without weakening production Stripe enforcement. The authenticated source-readiness view distinguishes missing keys, imports, schema approvals, plan gates, and recent network degradation without exposing secrets.
+- Terrain preserves a valid center elevation when optional surrounding samples time out, limits perimeter sampling to three concurrent requests, and omits slope when sampling is insufficient. FEMA zone and panel calls degrade independently, Polly timeouts are retryable source outages, and official Flood/Terrain results support clearly labeled stale-cache fallback.
+- The local source-contract tool lists observed schemas and requires the operator to repeat the exact checksum before approval; approved contracts are never silently replaced.
+- The single [owner release checklist](OWNER_RELEASE_CHECKLIST.md) records every production input, deployed validation, human approval, and Store gate without placing secrets or private reviewer records in Git.
 - Bicep for private PostgreSQL/Blob access, managed identities, Key Vault references, Service Bus, probes, monitoring/alerts, recovery windows, custom domains, budget alerts, and separately run migration/import jobs.
 - CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, six non-root container builds, SBOMs, vulnerability scans, and provenance. Deployment images are represented by digest-pinned parameters.
 
-## Verified locally on August 21, 2026
+## Verified locally on August 22, 2026
 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **38 passed**.
+- Deterministic .NET tests: **45 passed**.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
-- Frontend/PDF lint: passed. Frontend unit tests: **4 passed**.
+- Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
 - Local and fail-closed production PWA builds: passed.
 - Local desktop Lighthouse preflight: **100 performance, 100 accessibility, and 100 best practices**. Production HTTPS must be measured separately.
 - Playwright Chromium release tests: **3 passed**, including checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
@@ -54,6 +58,8 @@ These items need a deployed release-candidate environment or human review and th
 ## Owner and external release blockers
 
 These require the publisher's accounts, domain, credentials, paid infrastructure, private certification records, or qualified reviewers:
+
+Use [OWNER_RELEASE_CHECKLIST.md](OWNER_RELEASE_CHECKLIST.md) as the authoritative owner handoff and evidence index. Detailed procedures remain in the linked deployment, source-contract, professional-review, privacy, terms, and Store runbooks.
 
 1. Sign in to Azure, create the subscription/resource groups, choose the final budget, deploy a disposable environment, and validate resource-provider availability, RBAC, private networking, probes, alerts, backups, and restore.
 2. Register the production domain; configure `app.<domain>` and `api.<domain>` DNS and HTTPS.

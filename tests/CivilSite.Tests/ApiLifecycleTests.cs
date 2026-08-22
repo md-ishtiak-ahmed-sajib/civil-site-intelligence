@@ -121,6 +121,14 @@ public sealed class ApiLifecycleTests
         using (var reportsDocument = JsonDocument.Parse(await client.GetStringAsync("/api/v1/reports")))
             Assert.Equal(2, reportsDocument.RootElement.GetArrayLength());
 
+        using (var readiness = JsonDocument.Parse(await client.GetStringAsync("/api/v1/providers/readiness")))
+        {
+            var items = readiness.RootElement.EnumerateArray().ToArray();
+            Assert.Contains(items, item => item.GetProperty("module").GetString() == "climate" && item.GetProperty("state").GetString() == "plan_required");
+            Assert.Contains(items, item => item.GetProperty("module").GetString() == "transportation" && item.GetProperty("state").GetString() == "dataset_required");
+            Assert.Contains(items, item => item.GetProperty("module").GetString() == "azure_maps" && item.GetProperty("state").GetString() == "configuration_required");
+        }
+
         var created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var payload = JsonSerializer.Serialize(new
         {

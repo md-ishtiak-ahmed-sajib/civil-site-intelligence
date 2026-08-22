@@ -22,7 +22,10 @@ public sealed class AirNowProvider(HttpClient client, ProviderOptions options) :
         {
             return ModuleResult.Unavailable(ModuleKey, ModuleStatus.TemporarilyUnavailable,
                 "EPA AirNow is not configured.",
-                "A production AirNow API key must be stored server-side before this module can run.", true);
+                "A production AirNow API key must be stored server-side before this module can run.", true) with
+            {
+                DiagnosticCode = "configuration_required"
+            };
         }
 
         var common = new Dictionary<string, string>

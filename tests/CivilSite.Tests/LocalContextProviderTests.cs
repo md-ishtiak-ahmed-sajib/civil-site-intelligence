@@ -99,6 +99,36 @@ public sealed class LocalContextProviderTests
         }
     }
 
+    [Fact]
+    public async Task FirstObservedSchema_IsStoredPendingWithReviewableFields()
+    {
+        var databasePath = Path.Combine(Path.GetTempPath(), $"civil-site-schema-pending-{Guid.NewGuid():n}.db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<CivilSiteDbContext>().UseSqlite($"Data Source={databasePath};Pooling=False").Options;
+            await using (var database = new CivilSiteDbContext(options)) await database.Database.EnsureCreatedAsync();
+            var handler = new RecordingHandler(request =>
+                request.RequestUri!.Host == "catalog.data.gov"
+                    ? "{\"result\":{\"results\":[]}}"
+                    : !request.RequestUri.AbsolutePath.EndsWith("/query", StringComparison.OrdinalIgnoreCase)
+                        ? "{\"fields\":[{\"name\":\"OBJECTID\",\"type\":\"esriFieldTypeOID\"}]}"
+                        : "{\"features\":[]}");
+            var provider = new LocalContextProvider(new HttpClient(handler), new ProviderOptions(), new TestContextFactory(options));
+
+            await provider.GetAsync(Site("06", "California", "Los Angeles"), default);
+
+            await using var verification = new CivilSiteDbContext(options);
+            var pending = await verification.SourceContractChecks.SingleAsync(item => item.SourceKey == "california_zoning_north");
+            Assert.Equal("pending", pending.Status);
+            Assert.Contains("OBJECTID:esriFieldTypeOID", pending.Message, StringComparison.Ordinal);
+            Assert.Equal(64, pending.SchemaChecksum.Length);
+        }
+        finally
+        {
+            if (File.Exists(databasePath)) File.Delete(databasePath);
+        }
+    }
+
     private static SiteSnapshot Site(string stateFips, string stateName, string placeName) => new(
         34.0522, -118.2437, 1, null, DateTimeOffset.UtcNow,
         new CensusGeography(stateName, stateFips, null, null, placeName, null, null, null,

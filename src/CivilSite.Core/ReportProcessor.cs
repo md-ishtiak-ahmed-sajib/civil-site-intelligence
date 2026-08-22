@@ -93,30 +93,64 @@ public sealed class ReportProcessor(
     private static async Task<ModuleResult> SafeGetAsync(
         ISiteDataProvider provider,
         SiteSnapshot site,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateTimeOffset attemptedAt)
     {
         try
         {
-            return await provider.GetAsync(site, cancellationToken);
+            var result = await provider.GetAsync(site, cancellationToken);
+            return result with
+            {
+                SourceAttemptedAt = result.SourceAttemptedAt ?? attemptedAt,
+                DataFreshness = result.DataFreshness ?? (result.Status is ModuleStatus.Available or ModuleStatus.NoData
+                    ? CivilSite.Core.DataFreshness.Live
+                    : null)
+            };
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return ModuleResult.Unavailable(provider.ModuleKey, ModuleStatus.TemporarilyUnavailable,
-                "The source timed out.", "The upstream data source did not respond before the timeout.", true);
+                "The source timed out.", "The upstream data source did not respond before the timeout.", true) with
+            {
+                DiagnosticCode = "provider_timeout",
+                SourceAttemptedAt = attemptedAt
+            };
         }
         catch (HttpRequestException exception)
         {
             return ModuleResult.Unavailable(provider.ModuleKey, ModuleStatus.TemporarilyUnavailable,
                 "The source is temporarily unavailable.",
-                $"The provider request failed ({exception.GetType().Name}). Retry this source later.", true);
+                $"The provider request failed ({exception.GetType().Name}). Retry this source later.", true) with
+            {
+                DiagnosticCode = "provider_network_error",
+                SourceAttemptedAt = attemptedAt
+            };
+        }
+        catch (Exception exception) when (IsTransient(exception))
+        {
+            return ModuleResult.Unavailable(provider.ModuleKey, ModuleStatus.TemporarilyUnavailable,
+                "The source timed out.", "The upstream data source did not respond before the timeout. Retry this source later.", true) with
+            {
+                DiagnosticCode = "provider_timeout",
+                SourceAttemptedAt = attemptedAt
+            };
         }
         catch (Exception exception)
         {
             return ModuleResult.Unavailable(provider.ModuleKey, ModuleStatus.Failed,
                 "The source response could not be processed.",
-                $"The provider response failed validation ({exception.GetType().Name}).", false);
+                $"The provider response failed validation ({exception.GetType().Name}).", false) with
+            {
+                DiagnosticCode = "provider_response_invalid",
+                SourceAttemptedAt = attemptedAt
+            };
         }
     }
+
+    private static bool IsTransient(Exception exception) =>
+        exception is TimeoutException
+        || string.Equals(exception.GetType().FullName, "Polly.Timeout.TimeoutRejectedException", StringComparison.Ordinal)
+        || (exception.InnerException is not null && IsTransient(exception.InnerException));
 
     private async Task<ModuleResult> RunProviderAsync(
         ISiteDataProvider provider,
@@ -132,7 +166,7 @@ public sealed class ReportProcessor(
             return new ModuleResult(provider.ModuleKey, ModuleStatus.NotEntitled,
                 $"{definition.Title} is available on the Pro plan.", [], [], [],
                 ["The provider was not called and no upstream quota was consumed."], false, 0,
-                definition.ContextRadiusMiles);
+                definition.ContextRadiusMiles, DiagnosticCode: "plan_required");
         }
 
         if (resultCache is not null)
@@ -140,7 +174,8 @@ public sealed class ReportProcessor(
             try
             {
                 var cached = await resultCache.GetAsync(provider.ModuleKey, site, providerToken);
-                if (cached is not null) return SanitizeLinks(cached);
+                if (cached is not null)
+                    return SanitizeLinks(cached with { DataFreshness = CivilSite.Core.DataFreshness.FreshCache });
             }
             catch when (!providerToken.IsCancellationRequested)
             {
@@ -153,7 +188,8 @@ public sealed class ReportProcessor(
         {
             await concurrency.WaitAsync(providerToken);
             acquired = true;
-            var result = SanitizeLinks(await SafeGetAsync(provider, site, providerToken));
+            var attemptedAt = clock.UtcNow;
+            var result = SanitizeLinks(await SafeGetAsync(provider, site, providerToken, attemptedAt));
             if (resultCache is not null)
             {
                 try
@@ -164,6 +200,33 @@ public sealed class ReportProcessor(
                 {
                     // Preserve usable provider results if the cache store is degraded.
                 }
+
+                if (result.Status == ModuleStatus.TemporarilyUnavailable)
+                {
+                    try
+                    {
+                        var stale = await resultCache.GetStaleAsync(provider.ModuleKey, site, requestToken);
+                        if (stale is not null)
+                        {
+                            var retrievedAt = stale.Evidence.Select(item => item.RetrievedAt).DefaultIfEmpty().Min();
+                            var age = retrievedAt == default ? "an earlier retrieval" : $"{Math.Max(0, (clock.UtcNow - retrievedAt).TotalDays):0.#} days old";
+                            return SanitizeLinks(stale with
+                            {
+                                Status = ModuleStatus.TemporarilyUnavailable,
+                                Summary = $"The live source is unavailable; showing cached observations from {age}.",
+                                Warnings = [.. stale.Warnings, .. result.Warnings, "Cached observations are historical evidence and must be verified against the current official source."],
+                                Retryable = true,
+                                DiagnosticCode = result.DiagnosticCode ?? "stale_cache_fallback",
+                                SourceAttemptedAt = attemptedAt,
+                                DataFreshness = CivilSite.Core.DataFreshness.StaleCache
+                            });
+                        }
+                    }
+                    catch when (!requestToken.IsCancellationRequested)
+                    {
+                        // A stale-cache lookup is optional and cannot hide the live failure.
+                    }
+                }
             }
             return result;
         }
@@ -171,7 +234,11 @@ public sealed class ReportProcessor(
         {
             return ModuleResult.Unavailable(provider.ModuleKey, ModuleStatus.TemporarilyUnavailable,
                 "The report time budget expired before this source completed.",
-                "Retry this source from the completed partial report.", true);
+                "Retry this source from the completed partial report.", true) with
+            {
+                DiagnosticCode = "report_budget_expired",
+                SourceAttemptedAt = clock.UtcNow
+            };
         }
         finally
         {

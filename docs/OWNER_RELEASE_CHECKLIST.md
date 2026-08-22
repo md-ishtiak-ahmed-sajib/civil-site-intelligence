@@ -1,0 +1,190 @@
+# Owner release checklist
+
+This is the single handoff checklist for moving Civil Site Intelligence from the
+locally verified release candidate to a hidden Microsoft Store release. Complete
+the linked runbooks for the detailed procedures.
+
+Do **not** write passwords, API keys, access tokens, connection strings,
+certification credentials, private reviewer details, or signing material in this
+file, a Git issue, or a pull request. Record only `Ready`, `Blocked`, or
+`Approved` and a link or identifier for evidence stored in the restricted release
+record.
+
+## Current release state
+
+- Repository-controlled implementation: ready for pull-request verification.
+- Azure deployment: **Blocked — owner inputs required**.
+- Source and professional approval: **Blocked — reviewers not arranged**.
+- Legal/privacy approval: **Blocked — qualified review not arranged**.
+- Store submission: **Blocked — production origin and approvals required**.
+- Public discoverability: prohibited until every section below is approved.
+
+## 1. Publisher and account ownership
+
+- [ ] Verify that the Partner Center reservation for **Civil Site Intelligence**
+  is active.
+- [ ] Verify or create the Partner Center **Company** account required for the
+  publisher/trading name `Sajib-Civil-Engineer-BD`.
+- [ ] Confirm the publisher owns the production web domain used by the PWA.
+- [ ] Record the monitored operations/budget email in the restricted release
+  record.
+- [ ] Confirm access to an Azure subscription and the production tenant.
+- [ ] Approve the default deployment region, East US 2.
+- [ ] Approve the default monthly Azure budget of USD $100 and alerts at 50%,
+  80%, and 100%, or record an approved replacement budget.
+
+Evidence: `Blocked — publisher input required`
+
+## 2. Production domain and public pages
+
+- [ ] Register an owner-controlled production domain.
+- [ ] Configure `app.<domain>` for the PWA and `api.<domain>` for the API.
+- [ ] Configure and validate HTTPS for both origins.
+- [ ] Host the approved privacy policy, terms, and support page on the production
+  origin.
+- [ ] Host working account-export and account-deletion instructions.
+- [ ] Replace every effective-date, domain, retention, support, privacy, and
+  terms placeholder in the public documents.
+- [ ] Confirm that the manifest `id`, `start_url`, and `scope` use the stable
+  production origin.
+
+Evidence: `Blocked — domain and approved legal pages required`
+
+## 3. Azure, identity, and application configuration
+
+Follow [DEPLOYMENT.md](DEPLOYMENT.md). Store secrets in Key Vault and use managed
+identities or protected GitHub OIDC environments. Frontend `VITE_*` values are
+public build configuration and must never contain secrets.
+
+- [ ] Azure subscription and required resource providers are available.
+- [ ] Protected GitHub `beta` and `production` environments use Azure OIDC.
+- [ ] Entra External ID email and Microsoft sign-in flows are configured.
+- [ ] Azure Maps account, client ID, role assignment, and browser configuration
+  are configured.
+- [ ] Stripe product, USD $19/month Pro price, Checkout, portal, and signed
+  webhook are configured.
+- [ ] PostgreSQL/PostGIS, private Blob Storage, Service Bus, PDF renderer,
+  Application Insights, Key Vault, managed identities, DNS, and certificates are
+  configured.
+- [ ] The NWS User-Agent contains the production product/version and a monitored
+  HTTPS or email contact.
+- [ ] The trusted Container Apps proxy network is recorded and verified.
+- [ ] `Worker__RunInApi=false` and `Development__DemoPlan` is absent in every
+  deployed environment.
+
+The production API must pass startup validation for these configuration names:
+
+- `ConnectionStrings__Postgres`
+- `Authentication__Authority` and `Authentication__Audience`
+- `App__PublicUrl`
+- `AzureMaps__ClientId`
+- `Storage__ServiceUri`
+- `ServiceBus__FullyQualifiedNamespace`
+- `PdfRenderer__BaseUrl`
+- `APPLICATIONINSIGHTS_CONNECTION_STRING`
+- `Stripe__SecretKey`, `Stripe__WebhookSecret`, and `Stripe__ProPriceId`
+- `Providers__NwsUserAgent`, `Providers__AirNowApiKey`, and
+  `Providers__NrelApiKey`
+- `Proxy__KnownNetwork`
+
+The production PWA must be built with:
+
+- `VITE_API_BASE_URL`
+- `VITE_AZURE_MAPS_CLIENT_ID`
+- `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_AUTHORITY`, and
+  `VITE_ENTRA_API_SCOPE`
+- `VITE_ENTRA_REDIRECT_URI`
+- `VITE_PRIVACY_URL`, `VITE_TERMS_URL`, and `VITE_SUPPORT_URL`
+- `VITE_ENABLE_DEMO_AUTH=false`
+
+Evidence: `Blocked — Azure sign-in, domain, identities, and credentials required`
+
+## 4. Public-source credentials, imports, and approvals
+
+Follow [SOURCE_CONTRACTS.md](SOURCE_CONTRACTS.md). A detected source change must
+remain unavailable until deliberately reviewed; monitoring must never approve a
+replacement automatically.
+
+- [ ] Obtain the EPA AirNow production API key and store it in Key Vault.
+- [ ] Obtain the NREL production API key and store it in Key Vault.
+- [ ] Download the current official FHWA NBI/SNBI release, record its source URL,
+  year, SHA-256, and terms, upload it to private Blob Storage, and approve its
+  first schema deliberately.
+- [ ] Download the current official FDOT RCI/AADT release, record its source URL,
+  effective date, SHA-256, and terms, and approve its first schema deliberately.
+- [ ] Review and approve every enabled local-source endpoint, safe-field mapping,
+  geometry, year, attribution, redistribution condition, and schema checksum.
+- [ ] Import FHWA and FDOT data before beta reports are allowed.
+- [ ] Enable weekly source monitoring in alert-only mode and test schema-change
+  alerts.
+- [ ] Complete commercial-use, attribution, redistribution, disclaimer, privacy,
+  and rate-limit review for every enabled provider.
+
+Evidence: `Blocked — credentials, official files, and qualified source review required`
+
+## 5. Release-candidate validation
+
+Use [GOLDEN_SITES.md](GOLDEN_SITES.md) and retain evidence against the exact
+release commit and deployed image digests.
+
+- [ ] Run all 18 golden locations across all 15 modules and six local pilots.
+- [ ] Verify Alaska, Hawaii, Puerto Rico, another U.S. territory, border/coastal
+  behavior, and Toronto rejection.
+- [ ] Run provider timeout, malformed response, rate limit, schema change,
+  pagination, circuit-breaker, duplicate-job, and total-outage tests.
+- [ ] Run cross-user report/artifact access and telemetry-redaction tests.
+- [ ] Verify Free/Pro quotas, wrong Stripe price, replay/out-of-order events,
+  seven-day payment grace, recovery, cancellation, and deletion retry.
+- [ ] Verify PostgreSQL restore, Blob recovery, account deletion, and offline
+  cleanup.
+- [ ] Verify snapshot ID, units, source versions, and SHA-256 parity across the
+  UI, static map, PDF, CSV, GeoJSON, evidence artifacts, and offline copy.
+- [ ] Complete keyboard, screen-reader, Windows high-contrast, dark-theme, and
+  200% zoom review.
+- [ ] Confirm report orchestration p95 below 90 seconds, desktop Lighthouse at
+  least 90, PDF success at least 99%, and hard report failure below 2%.
+
+Evidence: `Blocked — deployed beta environment required`
+
+## 6. Human approval
+
+- [ ] Obtain qualified civil/environmental approval using
+  [PROFESSIONAL_REVIEW.md](PROFESSIONAL_REVIEW.md).
+- [ ] Obtain qualified privacy/legal approval for retention, international
+  processing, subscriptions, refunds, tax, warranty, liability, governing law,
+  and dispute terms.
+- [ ] Approve the public privacy policy and terms with final effective dates.
+- [ ] Store signatures and private reviewer details in the restricted release
+  record, not Git.
+
+Evidence: `Blocked — reviewers not arranged`
+
+## 7. Microsoft Store and hidden release
+
+Follow [STORE_RELEASE.md](STORE_RELEASE.md) and
+[STORE_SUBMISSION_DRAFT.md](STORE_SUBMISSION_DRAFT.md).
+
+- [ ] Run Lighthouse and PWABuilder against the production origin.
+- [ ] Generate the Windows Store package with the reserved Partner Center
+  identity and verify its manifest.
+- [ ] Prepare final Store icons, description, feature list, subscription and
+  Stripe disclosure, IARC answers, privacy/support information, and at least four
+  current screenshots.
+- [ ] Provide working Free and Pro certification accounts privately in Partner
+  Center.
+- [ ] Test clean install, launch, authentication, billing, report generation,
+  PDF/export, offline mode, update, protocol/shortcut launch, and uninstall.
+- [ ] Submit with hidden/direct-link availability and allow Microsoft to sign the
+  certified MSIX.
+- [ ] Complete seven consecutive production-soak days with no unresolved
+  security, billing, deletion, provider-contract, monitoring, queue, or PDF
+  incident.
+- [ ] Record final approval before enabling public discoverability.
+
+Evidence: `Blocked — production origin and preceding approvals required`
+
+## Release authorization
+
+Public release is authorized only when every checkbox above is complete and the
+restricted release record identifies the release commit, image digests, package
+SHA-256, Store submission, reviewer approvals, and publisher approval.

@@ -14,5 +14,9 @@ describe('StatusBadge', () => {
     render(<StatusBadge status="complete" />)
     expect(screen.getByText('Complete')).toBeInTheDocument()
   })
-})
 
+  it('describes entitlement as a plan requirement', () => {
+    render(<StatusBadge status="not_entitled" />)
+    expect(screen.getByText('Pro plan required')).toBeInTheDocument()
+  })
+})

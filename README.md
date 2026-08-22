@@ -63,6 +63,7 @@ flowchart LR
 - [Review-ready privacy policy](Privacy.md)
 - [Code-signing policy](code_signing_policy.md)
 - [Deployment runbook](docs/DEPLOYMENT.md)
+- [Owner release checklist](docs/OWNER_RELEASE_CHECKLIST.md)
 - [Microsoft Store release checklist](docs/STORE_RELEASE.md)
 - [Store submission draft](docs/STORE_SUBMISSION_DRAFT.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
@@ -84,7 +85,7 @@ dotnet run --project apps/api --launch-profile http
 pnpm dev
 ```
 
-Open `http://localhost:5173/app`. In Development, `X-User-Id` supplies an isolated demo identity. Production requires a configured Entra authority and audience; the development handler must not be used for a deployed environment.
+Open `http://localhost:5173/app`. In Development, `X-User-Id` supplies an isolated demo identity. The default `demo-user` receives a clearly labeled Local Pro test entitlement so every Pro adapter can be tested; production rejects this development setting and still requires Stripe-backed entitlement. Production requires a configured Entra authority and audience; the development handler must not be used for a deployed environment.
 
 SQLite is used by default. To exercise PostgreSQL locally:
 

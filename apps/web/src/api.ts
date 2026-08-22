@@ -1,4 +1,4 @@
-import type { CreateReportInput, LocationSearchResult, ProjectDocument, ProviderInfo, ReportDocument, UsageSummary } from './types'
+import type { CreateReportInput, LocationSearchResult, ProjectDocument, ProviderInfo, ProviderReadinessInfo, ReportDocument, UsageSummary } from './types'
 import type { SavedArtifact } from './offline'
 import createClient from 'openapi-fetch'
 import type { paths } from './generated/api-schema'
@@ -39,6 +39,7 @@ export const api = {
   getUsage: () => unwrap<UsageSummary>(contractClient.GET('/api/v1/usage')),
   deleteAccount: () => unwrap<void>(contractClient.DELETE('/api/v1/account')),
   getProviders: () => unwrap<ProviderInfo[]>(contractClient.GET('/api/v1/providers')),
+  getProviderReadiness: () => unwrap<ProviderReadinessInfo[]>(contractClient.GET('/api/v1/providers/readiness')),
   searchLocations: (query: string) => unwrap<LocationSearchResult[]>(contractClient.GET('/api/v1/maps/search', { params: { query: { query } } })),
   reverseLocation: (latitude: number, longitude: number) => unwrap<LocationSearchResult>(contractClient.GET('/api/v1/maps/reverse', { params: { query: { latitude, longitude } } })),
   getMapToken: () => unwrap<{ token: string; expiresOn: string }>(contractClient.GET('/api/v1/maps/token')),

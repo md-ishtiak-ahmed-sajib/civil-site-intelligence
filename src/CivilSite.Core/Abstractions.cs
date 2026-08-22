@@ -15,6 +15,7 @@ public interface IUnitedStatesLocationResolver
 public interface IProviderResultCache
 {
     Task<ModuleResult?> GetAsync(string moduleKey, SiteSnapshot site, CancellationToken cancellationToken);
+    Task<ModuleResult?> GetStaleAsync(string moduleKey, SiteSnapshot site, CancellationToken cancellationToken);
     Task SetAsync(ModuleResult result, SiteSnapshot site, CancellationToken cancellationToken);
 }
 

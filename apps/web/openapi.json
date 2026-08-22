@@ -671,6 +671,28 @@
         }
       }
     },
+    "/api/v1/providers/readiness": {
+      "get": {
+        "tags": [
+          "CivilSite.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderReadinessInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/maps/token": {
       "get": {
         "tags": [
@@ -963,6 +985,15 @@
           }
         }
       },
+      "DataFreshness": {
+        "enum": [
+          "live",
+          "fresh_cache",
+          "stale_cache",
+          "imported",
+          null
+        ]
+      },
       "Evidence": {
         "required": [
           "providerId",
@@ -1215,6 +1246,29 @@
             "items": {
               "$ref": "#/components/schemas/SubsourceResult"
             }
+          },
+          "diagnosticCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceAttemptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "dataFreshness": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DataFreshness"
+              }
+            ]
           }
         }
       },
@@ -1436,6 +1490,45 @@
             "type": "string"
           }
         }
+      },
+      "ProviderReadinessInfo": {
+        "required": [
+          "module",
+          "title",
+          "state",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProviderReadinessState"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "action": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProviderReadinessState": {
+        "enum": [
+          "ready",
+          "plan_required",
+          "configuration_required",
+          "dataset_required",
+          "approval_required",
+          "network_degraded"
+        ]
       },
       "ReportDocument": {
         "required": [

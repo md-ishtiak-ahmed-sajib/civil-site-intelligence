@@ -38,7 +38,7 @@ export function Shell({ children, theme }: { children: ReactNode; theme: { isDar
         </NavLink>)}
       </nav>
       <div className="rail-footer">
-        <div className="plan-tile"><span>{usage.data?.plan === 'pro' ? 'PRO PLAN' : 'FREE PLAN'}</span><strong>{usage.data?.reportLimit ?? 2} reports / period</strong><NavLink to="/app/account">View plan</NavLink></div>
+        <div className="plan-tile"><span>{usage.data?.billingStatus === 'development' ? 'LOCAL PRO TEST' : usage.data?.plan === 'pro' ? 'PRO PLAN' : 'FREE PLAN'}</span><strong>{usage.data?.reportLimit ?? 2} reports / period</strong><NavLink to="/app/account">View plan</NavLink></div>
         <div className="profile"><span className="avatar">{initials}</span><span><strong>{displayName}</strong><small>Individual workspace</small></span></div>
       </div>
     </aside>

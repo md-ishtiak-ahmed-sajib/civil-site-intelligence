@@ -133,6 +133,17 @@ public sealed class TerrainProvider(HttpClient client, ProviderOptions options) 
 {
     public string ModuleKey => "terrain";
 
+    private sealed record TerrainSample(
+        double East,
+        double North,
+        double Latitude,
+        double Longitude,
+        double Elevation,
+        string Raw,
+        string? Date,
+        double? Resolution,
+        long ElapsedMs);
+
     public async Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken)
     {
         if (!SiteValidation.IsLikelyUnitedStates(site.Latitude, site.Longitude))
@@ -148,74 +159,121 @@ public sealed class TerrainProvider(HttpClient client, ProviderOptions options) 
             (sampleDistance, -sampleDistance), (-sampleDistance, -sampleDistance)
         };
 
-        var samples = new List<(double Latitude, double Longitude, double Elevation, string Raw, string? Date, double? Resolution)>();
-        long latency = 0;
-        foreach (var offset in offsets)
-        {
-            var point = GeoMath.Offset(site.Latitude, site.Longitude, offset.East, offset.North);
-            var query = ProviderSupport.Query(new Dictionary<string, string>
-            {
-                ["x"] = point.Longitude.ToString(CultureInfo.InvariantCulture),
-                ["y"] = point.Latitude.ToString(CultureInfo.InvariantCulture),
-                ["units"] = "Meters",
-                ["wkid"] = "4326",
-                ["includeDate"] = "true"
-            });
-            var sourceUrl = $"{options.UsgsElevationUrl}?{query}";
-            var response = await ProviderSupport.GetAsync(client, sourceUrl, cancellationToken);
-            latency += response.ElapsedMs;
-            using var document = JsonDocument.Parse(response.Content);
-            var root = document.RootElement;
-            var valueText = ProviderSupport.String(root, "value")
-                ?? (root.TryGetProperty("value", out var value) ? value.ToString() : null);
-            if (!double.TryParse(valueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var elevation))
-            {
-                continue;
-            }
-            var date = root.TryGetProperty("attributes", out var attributes)
-                ? ProviderSupport.String(attributes, "AcquisitionDate")
-                : null;
-            var resolution = root.TryGetProperty("resolution", out var resolutionValue) && resolutionValue.TryGetDouble(out var parsedResolution)
-                ? parsedResolution
-                : (double?)null;
-            samples.Add((point.Latitude, point.Longitude, elevation, response.Content, date, resolution));
-        }
+        using var providerBudget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        providerBudget.CancelAfter(TimeSpan.FromSeconds(35));
 
-        if (samples.Count == 0)
+        // The center point is the minimum useful terrain result. Surrounding samples are
+        // best-effort and cannot turn a valid center elevation into a failed module.
+        var center = await FetchAsync(offsets[0], site, providerBudget.Token);
+        if (center is null)
         {
             return ModuleResult.Unavailable(ModuleKey, ModuleStatus.NoData, "No elevation samples were returned.", "USGS returned no usable elevation values.");
         }
 
-        var center = samples[0].Elevation;
+        using var concurrency = new SemaphoreSlim(3, 3);
+        var surroundingTasks = offsets.Skip(1).Select(async offset =>
+        {
+            await concurrency.WaitAsync(providerBudget.Token);
+            try
+            {
+                return await FetchAsync(offset, site, providerBudget.Token);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                return null;
+            }
+            finally
+            {
+                concurrency.Release();
+            }
+        }).ToArray();
+        TerrainSample?[] surrounding;
+        try
+        {
+            surrounding = await Task.WhenAll(surroundingTasks);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            surrounding = [];
+        }
+
+        var samples = new[] { center }.Concat(surrounding.OfType<TerrainSample>()).ToArray();
+        var latency = samples.Sum(sample => sample.ElapsedMs);
+
         var minimum = samples.Min(sample => sample.Elevation);
         var maximum = samples.Max(sample => sample.Elevation);
         var relief = maximum - minimum;
-        var approximateSlope = sampleDistance > 0 ? relief / (sampleDistance * 2) * 100 : 0;
+        var spatiallyDistributed = samples.Count(sample => sample.East > 0) > 0
+            && samples.Count(sample => sample.East < 0) > 0
+            && samples.Count(sample => sample.North > 0) > 0
+            && samples.Count(sample => sample.North < 0) > 0;
+        var canEstimateSlope = samples.Length >= 5 && spatiallyDistributed && sampleDistance > 0;
+        var approximateSlope = canEstimateSlope ? relief / (sampleDistance * 2) * 100 : (double?)null;
         var effectiveDate = samples.Select(sample => sample.Date).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
-        var sourceResolution = samples[0].Resolution;
+        var sourceResolution = center.Resolution;
         var source = $"{options.UsgsElevationUrl}?x={site.Longitude.ToString(CultureInfo.InvariantCulture)}&y={site.Latitude.ToString(CultureInfo.InvariantCulture)}&units=Meters&wkid=4326";
         var combinedRaw = string.Join('\n', samples.Select(sample => sample.Raw));
+        var observations = new List<Observation>
+        {
+            new("center_elevation", "Center elevation", ProviderSupport.Format(center.Elevation, 1), "m", "number", site.Latitude, site.Longitude, effectiveDate, "USGS EPQS point sample"),
+            new("sample_count", "Usable terrain samples", samples.Length.ToString(CultureInfo.InvariantCulture), null, "number"),
+            new("sampled_min_elevation", "Sampled minimum elevation", ProviderSupport.Format(minimum, 1), "m", "number"),
+            new("sampled_max_elevation", "Sampled maximum elevation", ProviderSupport.Format(maximum, 1), "m", "number"),
+            new("sampled_relief", "Sampled relief", ProviderSupport.Format(relief, 1), "m", "number"),
+            new("source_resolution", "Source raster resolution", sourceResolution is double sourceMeters ? ProviderSupport.Format(sourceMeters, 1) : "Not reported", sourceResolution.HasValue ? "m" : null),
+            new("vertical_datum", "Vertical datum", "Not reported by the EPQS response", PrecisionNote: "Confirm the source raster's vertical reference before comparing elevations with survey or design data.")
+        };
+        if (approximateSlope.HasValue)
+            observations.Insert(5, new("approximate_slope", "Approximate sampled slope", ProviderSupport.Format(approximateSlope.Value, 1), "%", "number", PrecisionNote: $"Screening estimate from {samples.Length} spatially distributed samples; not a survey or grading surface."));
+
+        var warnings = new List<string> { "Slope is an approximate screening metric and must not be used for grading or cut/fill design." };
+        if (samples.Length < offsets.Length)
+            warnings.Add($"USGS returned {samples.Length} of {offsets.Length} requested samples. Center elevation remains usable; terrain range may be incomplete.");
+        if (!canEstimateSlope)
+            warnings.Add("Approximate slope was omitted because fewer than five spatially distributed samples were available.");
 
         return new ModuleResult(
             ModuleKey,
             ModuleStatus.Available,
-            $"Center elevation {ProviderSupport.Format(center, 1)} m; sampled relief {ProviderSupport.Format(relief, 1)} m.",
-            [
-                new("center_elevation", "Center elevation", ProviderSupport.Format(center, 1), "m", "number", site.Latitude, site.Longitude, effectiveDate, "USGS EPQS point sample"),
-                new("sampled_min_elevation", "Sampled minimum elevation", ProviderSupport.Format(minimum, 1), "m", "number"),
-                new("sampled_max_elevation", "Sampled maximum elevation", ProviderSupport.Format(maximum, 1), "m", "number"),
-                new("sampled_relief", "Sampled relief", ProviderSupport.Format(relief, 1), "m", "number"),
-                new("approximate_slope", "Approximate sampled slope", ProviderSupport.Format(approximateSlope, 1), "%", "number", PrecisionNote: "Screening estimate from a nine-point sample; not a survey or grading surface."),
-                new("source_resolution", "Source raster resolution", sourceResolution is double sourceMeters ? ProviderSupport.Format(sourceMeters, 1) : "Not reported", sourceResolution.HasValue ? "m" : null),
-                new("vertical_datum", "Vertical datum", "Not reported by the EPQS response", PrecisionNote: "Confirm the source raster's vertical reference before comparing elevations with survey or design data.")
-            ],
+            $"Center elevation {ProviderSupport.Format(center.Elevation, 1)} m; {samples.Length}-point sampled relief {ProviderSupport.Format(relief, 1)} m.",
+            observations,
             [ProviderSupport.EvidenceFor("usgs-epqs", "USGS Elevation Point Query Service", source, combinedRaw, "United States; point samples from The National Map", effectiveDate)],
             approximateSlope >= 10
                 ? [new("terrain-steep-sample", AttentionLevel.Review, "Review terrain variability", "The sampled elevation range indicates notable terrain change within the screening area.", "approximate_slope")]
                 : [],
-            ["Slope is an approximate screening metric and must not be used for grading or cut/fill design."],
+            warnings,
             true,
             latency);
+    }
+
+    private async Task<TerrainSample?> FetchAsync(
+        (double East, double North) offset,
+        SiteSnapshot site,
+        CancellationToken cancellationToken)
+    {
+        var point = GeoMath.Offset(site.Latitude, site.Longitude, offset.East, offset.North);
+        var query = ProviderSupport.Query(new Dictionary<string, string>
+        {
+            ["x"] = point.Longitude.ToString(CultureInfo.InvariantCulture),
+            ["y"] = point.Latitude.ToString(CultureInfo.InvariantCulture),
+            ["units"] = "Meters",
+            ["wkid"] = "4326",
+            ["includeDate"] = "true"
+        });
+        var response = await ProviderSupport.GetAsync(client, $"{options.UsgsElevationUrl}?{query}", cancellationToken);
+        using var document = JsonDocument.Parse(response.Content);
+        var root = document.RootElement;
+        var valueText = ProviderSupport.String(root, "value")
+            ?? (root.TryGetProperty("value", out var value) ? value.ToString() : null);
+        if (!double.TryParse(valueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var elevation)) return null;
+        var date = root.TryGetProperty("attributes", out var attributes)
+            ? ProviderSupport.String(attributes, "AcquisitionDate")
+            : null;
+        var resolution = root.TryGetProperty("resolution", out var resolutionValue) && resolutionValue.TryGetDouble(out var parsedResolution)
+            ? parsedResolution
+            : (double?)null;
+        return new TerrainSample(offset.East, offset.North, point.Latitude, point.Longitude, elevation,
+            response.Content, date, resolution, response.ElapsedMs);
     }
 }
 
@@ -327,16 +385,27 @@ public sealed class FloodProvider(HttpClient client, ProviderOptions options) : 
             ["f"] = "json"
         });
         var panelUrl = $"{options.FemaPanelLayerUrl}?{panelQuery}";
-        var responseTask = ProviderSupport.GetAsync(client, sourceUrl, cancellationToken);
-        var panelTask = ProviderSupport.GetAsync(client, panelUrl, cancellationToken);
-        var response = await responseTask;
+        async Task<((string Content, long ElapsedMs)? Response, Exception? Error)> TryGetAsync(string url)
+        {
+            try
+            {
+                return (await ProviderSupport.GetAsync(client, url, cancellationToken), null);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                return (null, exception);
+            }
+        }
+
+        var responses = await Task.WhenAll(TryGetAsync(sourceUrl), TryGetAsync(panelUrl));
+        var floodResponse = responses[0];
+        var panelResponseResult = responses[1];
         var observations = new List<Observation>();
         var evidence = new List<Evidence>();
         var warnings = new List<string>();
         long panelLatency = 0;
-        try
+        if (panelResponseResult.Response is { } panelResponse)
         {
-            var panelResponse = await panelTask;
             panelLatency = panelResponse.ElapsedMs;
             using var panelDocument = JsonDocument.Parse(panelResponse.Content);
             if (panelDocument.RootElement.TryGetProperty("error", out var panelError))
@@ -360,10 +429,32 @@ public sealed class FloodProvider(HttpClient client, ProviderOptions options) : 
                 warnings.Add("No FEMA FIRM panel footprint was returned at the selected point.");
             }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        else if (panelResponseResult.Error is { } panelError)
         {
-            warnings.Add($"FEMA panel metadata is temporarily unavailable ({exception.GetType().Name}).");
+            warnings.Add($"FEMA panel metadata is temporarily unavailable ({panelError.GetType().Name}).");
         }
+
+        if (floodResponse.Response is not { } response)
+        {
+            if (observations.Count > 0)
+            {
+                warnings.Add($"FEMA flood-zone features are temporarily unavailable ({floodResponse.Error?.GetType().Name ?? "request failure"}).");
+                return new ModuleResult(
+                    ModuleKey,
+                    ModuleStatus.TemporarilyUnavailable,
+                    "FEMA panel metadata is available; the live flood-zone layer could not be retrieved.",
+                    observations,
+                    evidence,
+                    [],
+                    warnings,
+                    true,
+                    panelLatency,
+                    DiagnosticCode: "fema_zone_degraded");
+            }
+
+            throw floodResponse.Error ?? new HttpRequestException("FEMA flood-zone data is temporarily unavailable.");
+        }
+
         using var document = JsonDocument.Parse(response.Content);
         if (document.RootElement.TryGetProperty("error", out var error))
         {
@@ -685,7 +776,7 @@ public sealed class TransportationProvider(CivilSiteDbContext database) : ISiteD
                 ModuleStatus.TemporarilyUnavailable,
                 "The annual NBI/SNBI dataset has not been loaded.",
                 "Run the CivilSite.NbiIngest command with the latest FHWA annual CSV before querying transportation data.",
-                true);
+                true) with { DiagnosticCode = "dataset_required" };
         }
         var box = GeoMath.BoundingBox(site);
         var candidates = await database.NbiBridges.AsNoTracking()
@@ -706,7 +797,8 @@ public sealed class TransportationProvider(CivilSiteDbContext database) : ISiteD
             return new ModuleResult(ModuleKey, ModuleStatus.NoData, "No bridge record in the loaded annual dataset falls within the screening radius.",
                 [new Observation("bridge_count", "Nearby NBI/SNBI bridges", "0", ValueType: "integer")],
                 [ProviderSupport.EvidenceFor("fhwa-nbi", "FHWA National Bridge Inventory", source, $"dataset={year};count=0", $"Locally indexed FHWA annual dataset {year}", year)],
-                [], ["No inventory record does not establish absence of structures, restrictions, or transportation constraints."], false, 0);
+                [], ["No inventory record does not establish absence of structures, restrictions, or transportation constraints."], false, 0,
+                DataFreshness: CivilSite.Core.DataFreshness.Imported);
         }
 
         var observations = new List<Observation>
@@ -734,7 +826,8 @@ public sealed class TransportationProvider(CivilSiteDbContext database) : ISiteD
             observations,
             [ProviderSupport.EvidenceFor("fhwa-nbi", "FHWA National Bridge Inventory", source, raw, $"Locally indexed FHWA annual dataset {year}", year,
                 "Inventory and condition fields are screening information, may lag inspections, and do not establish load capacity, clearance, or route suitability.")],
-            flags, ["Verify current bridge data and route restrictions with the owner agency."], false, 0);
+            flags, ["Verify current bridge data and route restrictions with the owner agency."], false, 0,
+            DataFreshness: CivilSite.Core.DataFreshness.Imported);
     }
 
     private static string? FirstReported(params string?[] values) => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value) && value != "N");
