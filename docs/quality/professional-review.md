@@ -14,7 +14,14 @@ The qualified reviewer must examine the current golden-site reports and confirm 
 - [ ] Bridge and traffic labels do not determine structural adequacy, roadway capacity, or access approval.
 - [ ] Climate and seismicity labels are context only, not design rainfall, code values, or seismic hazard.
 - [ ] Zoning, permit, violation, planning, and project records do not infer compliance or ownership.
-- [ ] Attention items are limited to source-native FEMA, NWS, AirNow, and NWI facts.
+- [ ] FEMA SFHA, NRCS hydric/group-D, EPA ECHO formal-action, FHWA condition,
+      NWS alert, AirNow category, and NWI-intersection attention rules repeat or
+      directly classify source fields without becoming clearance or risk claims.
+- [ ] The terrain attention rule is clearly identified as a derived screening
+      rule based on sampled public elevations, uses the documented threshold,
+      and does not imply survey or design slope.
+- [ ] UI wording does not call every attention rule “source-native” while a
+      derived terrain rule is enabled.
 - [ ] `no_data`, `outside_coverage`, `temporarily_unavailable`, `not_entitled`, and `failed` cannot be read as “no risk.”
 - [ ] PDF, UI, offline, CSV, and GeoJSON disclaimers are consistent.
 

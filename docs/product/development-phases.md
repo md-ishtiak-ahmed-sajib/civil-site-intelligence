@@ -1,0 +1,189 @@
+# Project Development Phases
+
+The phases below are a logical reconstruction from the repository tree, Git
+history, and current project records. They describe verifiable groups of work;
+they are not claimed to be the original project schedule.
+
+## Project Status
+
+The implementation-status record documents local and CI verification of the
+release-candidate application foundation; it does not imply that later
+uncommitted documentation edits have passed CI. The U.S.-only 15-module report
+product, PWA, API, worker,
+persistence, exports, offline records, billing foundation, infrastructure code,
+and release runbooks are substantially implemented.
+
+It is not recorded as deployed to a production Azure environment or published
+through the Microsoft Store. The active phase is production and release
+validation. See [implementation status](../release/implementation-status.md) for the
+current operational record.
+
+## Completed Phases
+
+### Phase 1 — Beta foundation
+
+**✅ Complete in the repository**
+
+- Created the pnpm/.NET monorepo, React/Fluent PWA, ASP.NET Core API, shared core,
+  background worker, PDF renderer, data tools, tests, and Bicep foundation.
+- Added individual projects, site reports, report states, immutable snapshots,
+  quotas, partial results, PDF/CSV/GeoJSON, offline copies, branding, account
+  export/deletion, and Stripe integration.
+- Implemented the six Core provider modules and U.S. location validation.
+- Established the preliminary-screening boundary and six explicit provider
+  statuses.
+
+### Phase 2 — Build, legal, feature, and Store documentation foundation
+
+**✅ Complete as a documentation foundation**
+
+- Added local build/run guidance, product feature documentation, proprietary
+  licensing and notices, privacy and signing policy sources, deployment
+  runbooks, and Microsoft Store submission material.
+- Recorded the reserved Store identity and Store-only signing path in controlled
+  release documents.
+- Added source, professional-review, security/privacy, golden-site, and
+  implementation-status records.
+
+The documents intentionally remain review-ready rather than final where they
+contain production URLs, retention, legal, source, or professional approvals.
+
+### Phase 3 — U.S.-only national and local enrichment
+
+**✅ Complete in the repository**
+
+- Expanded the module catalog to 15 Core, Context, and Local modules.
+- Added Census/NWS Free context plus NOAA climate, USGS seismicity, EPA AirNow,
+  NREL solar, USFWS wetlands, and USGS/MRLC land-cover Pro adapters.
+- Added versioned official Local Context packs for NYC, Chicago, Washington,
+  DC, Texas, California, and Florida.
+- Added local source-contract field allowlists, schema checks, pinned DC layers,
+  official Data.gov discovery-only links, and approval-safe source monitoring.
+- Added NBI/SNBI and FDOT import tools, provider/raw caching, source versions,
+  temporal/geometry fields, NLCD evidence images, and non-public artifacts.
+- Preserved U.S.-only filtering and plan-based provider short-circuiting.
+
+### Phase 4 — Repository-side release hardening and supply-chain controls
+
+**✅ Complete in the repository**
+
+- Replaced production schema creation with EF migrations and a dedicated
+  migration tool/job while retaining SQLite convenience for Development.
+- Added fail-closed production validation for API, worker, authentication,
+  queues, storage, maps, providers, billing, PDF, and telemetry.
+- Added rate limits, liveness/readiness checks, exact-origin CORS, HTTPS/HSTS,
+  forwarded-header controls, safe Problem Details, telemetry redaction, source
+  link allowlisting, and logo validation.
+- Hardened Stripe subscription price checks, webhook idempotency/order,
+  `past_due` grace, recovery, cancellation, and account-deletion handling.
+- Added a checksum-verified, best-effort report basemap for the production PDF
+  and offline view and excluded Azure Maps assets from service-worker
+  precaching. The basemap is not a copy of the interactive source layers.
+- Added non-root containers, digest/provenance procedures, Bicep validation,
+  CodeQL, dependency/secret/container scanning, SBOMs, and migration tests.
+
+### Phase 5 — Local Pro testing and provider recovery diagnostics
+
+**✅ Complete in the repository**
+
+- Made the Development demo identity Pro by default so all adapters can be
+  exercised locally without weakening production entitlement checks.
+- Kept Local Pro clearly labeled and restricted demo behavior to Development or
+  an explicitly enabled local preview.
+- Added provider-readiness information and optional module diagnostics,
+  attempted time, and freshness metadata.
+- Improved FEMA/terrain source recovery and historical stale-cache fallback
+  while retaining honest degraded statuses and provenance.
+- Added schema-approval and cache-provenance coverage across report, export,
+  PDF, offline, OpenAPI, and TypeScript representations.
+
+## Current Phase
+
+### Phase 6 — Production and release validation
+
+**🚧 In progress / externally blocked**
+
+Repository-controlled implementation is substantially complete. The remaining
+work depends on a real Azure environment, owner accounts/configuration, current
+data imports, deployed evidence, and qualified reviewers.
+
+Confirmed current work:
+
+- Supply an Azure subscription, monitored budget contact, owner-controlled
+  domain, production Entra/Maps/Stripe/provider configuration, and protected
+  GitHub deployment environment.
+- Deploy a disposable East US 2 environment and validate subscription policy,
+  RBAC, DNS/HTTPS, private PostgreSQL access, non-public artifact access,
+  migrations, queues,
+  containers, monitoring, backups, and restore.
+- Import and approve current FHWA NBI/SNBI and FDOT records with version and
+  checksum provenance.
+- Execute the documented 18-site matrix across every module and pilot region,
+  plus international rejection and injected failure scenarios.
+- Complete manual keyboard, screen-reader, forced-colors, dark-theme, and 200%
+  zoom testing; deployed performance/load, provider-failure, cross-user,
+  billing, deletion, report/evidence/checksum consistency, static-map delivery,
+  and backup/recovery testing.
+- Obtain source-contract, privacy/legal, and civil/environmental approvals.
+- Complete PWABuilder/Partner Center packaging, certification, hidden/direct-link
+  release, and the seven-day production soak.
+
+## Confirmed release work
+
+**⬜ Planned and required before public release**
+
+1. Close every owner input in
+   [owner release checklist](../release/owner-release-checklist.md).
+2. Record the deployed test evidence and reviewer approvals.
+3. Host approved privacy, terms, support, export, and deletion pages on the
+   production HTTPS domain.
+4. Package and certify the production PWA against the reserved Store product.
+5. Meet the hidden-release soak targets before enabling public discoverability.
+
+## Non-committed roadmap
+
+Recommended **Next** and **Later** ideas are maintained only in the
+[product feature guide](features.md). They are advisory, are not release tasks
+or delivery promises, and remain subject to evidence, legal, privacy, security,
+source, and professional review. The product exclusions recorded there remain
+out of scope rather than future phases.
+
+## Technical Debt / Remaining Work
+
+The audit found these concrete repository-side inconsistencies. They are not
+new product features, but they should be corrected before Store packaging:
+
+- The Projects hero says “6 authoritative data modules” while the module
+  registry contains 15.
+- `apps/web/public/favicon.svg` is still the default Vite icon and does not match
+  the PWA icons.
+- `index.css` references undefined `--panel-alt`, `--focus`, and `--text`
+  custom properties.
+- Blob containers are non-public and owner-scoped, but current Bicep does not
+  configure Blob private-network isolation.
+
+The remaining deployed and external work is also release-critical:
+
+- Azure deployment has not been validated against a real subscription.
+- Production domain, identities, secrets, billing, monitoring, and imports are
+  not recorded as configured.
+- The 18-site, manual accessibility, deployed load/security/failure, and restore
+  records are incomplete.
+- Source contracts and civil/environmental interpretations are not signed off.
+- Privacy, terms, retention, international processing, billing/refund, and
+  liability material needs qualified review and final hosted URLs.
+- The Store package, certification, hidden release, and soak are incomplete.
+
+Azure Maps performance should be measured in the deployed PWA before further
+optimization. It is a recorded recommendation, not a confirmed defect.
+
+## Related Documentation
+
+- [Documentation Index](../README.md)
+- [Product Requirements](requirements.md)
+- [Product Feature Guide](features.md)
+- [Architecture](../engineering/architecture.md)
+- [Development Rules](../engineering/development-rules.md)
+- [Design System](../engineering/design-system.md)
+- [Implementation Status](../release/implementation-status.md)
+- [AI Agent Instructions](../../AGENTS.md)

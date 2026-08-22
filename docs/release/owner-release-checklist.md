@@ -52,7 +52,7 @@ Evidence: `Blocked — domain and approved legal pages required`
 
 ## 3. Azure, identity, and application configuration
 
-Follow [DEPLOYMENT.md](DEPLOYMENT.md). Store secrets in Key Vault and use managed
+Follow the [deployment runbook](../operations/deployment.md). Store secrets in Key Vault and use managed
 identities or protected GitHub OIDC environments. Frontend `VITE_*` values are
 public build configuration and must never contain secrets.
 
@@ -101,7 +101,7 @@ Evidence: `Blocked — Azure sign-in, domain, identities, and credentials requir
 
 ## 4. Public-source credentials, imports, and approvals
 
-Follow [SOURCE_CONTRACTS.md](SOURCE_CONTRACTS.md). A detected source change must
+Follow the [source-contract register](../operations/source-contracts.md). A detected source change must
 remain unavailable until deliberately reviewed; monitoring must never approve a
 replacement automatically.
 
@@ -124,7 +124,7 @@ Evidence: `Blocked — credentials, official files, and qualified source review 
 
 ## 5. Release-candidate validation
 
-Use [GOLDEN_SITES.md](GOLDEN_SITES.md) and retain evidence against the exact
+Use the [golden-site matrix](../quality/golden-site-matrix.md) and retain evidence against the exact
 release commit and deployed image digests.
 
 - [ ] Run all 18 golden locations across all 15 modules and six local pilots.
@@ -149,7 +149,7 @@ Evidence: `Blocked — deployed beta environment required`
 ## 6. Human approval
 
 - [ ] Obtain qualified civil/environmental approval using
-  [PROFESSIONAL_REVIEW.md](PROFESSIONAL_REVIEW.md).
+  [professional-review checklist](../quality/professional-review.md).
 - [ ] Obtain qualified privacy/legal approval for retention, international
   processing, subscriptions, refunds, tax, warranty, liability, governing law,
   and dispute terms.
@@ -161,8 +161,8 @@ Evidence: `Blocked — reviewers not arranged`
 
 ## 7. Microsoft Store and hidden release
 
-Follow [STORE_RELEASE.md](STORE_RELEASE.md) and
-[STORE_SUBMISSION_DRAFT.md](STORE_SUBMISSION_DRAFT.md).
+Follow the [Microsoft Store release guide](microsoft-store-release.md) and
+[Store submission draft](store-submission-draft.md).
 
 - [ ] Run Lighthouse and PWABuilder against the production origin.
 - [ ] Generate the Windows Store package with the reserved Partner Center

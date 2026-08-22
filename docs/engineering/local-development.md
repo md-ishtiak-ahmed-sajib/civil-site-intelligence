@@ -1,6 +1,8 @@
-# Civil Site Intelligence — build, run, test, and publish
+# Civil Site Intelligence — local build, run, and test
 
-This guide shows one recommended way to run and test Civil Site Intelligence on a Windows PC. It also explains how to prepare the app for the Microsoft Store.
+This guide shows one recommended way to run and test Civil Site Intelligence on
+a Windows PC. For production packaging and publishing, use the
+[Microsoft Store release guide](../release/microsoft-store-release.md).
 
 The recommended local setup uses SQLite, the built-in development sign-in, the worker inside the API, and the built-in PDF generator. The local `demo-user` receives an explicit **Local Pro test** entitlement, so every Pro module is attempted. Production still uses normal Free/Stripe Pro rules.
 
@@ -198,80 +200,6 @@ Test the installed app:
 
 This is a local PWA test. It is not the final Microsoft Store package.
 
-## 8. Prepare the production app
-
-Do not submit the local app address to Microsoft. First deploy the complete app to one stable HTTPS domain that you control.
-
-Before packaging, production must have:
-
-- Production Microsoft Entra External ID sign-in.
-- Azure Maps for address search and maps.
-- Stripe production billing and verified webhooks.
-- Required government-provider keys stored in Azure Key Vault.
-- PostgreSQL/PostGIS, report storage, migrations, backups, and current imported datasets.
-- Production monitoring and alerts for report, provider, queue, PDF, and billing failures.
-- Working account export and deletion.
-- Public HTTPS pages for the privacy policy, terms, and support.
-- Final legal and professional review.
-- Passing accessibility, security, billing, offline, PDF, provider-failure, and representative-site tests.
-
-The repository is still a beta foundation. Complete every unfinished release item in [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) before Store submission.
-
-Never place provider secrets, Stripe secrets, passwords, test accounts, or signing files in the PWA, Git repository, screenshots, or Store listing.
-
-## 9. Use the approved Microsoft Store identity
-
-Enter these values exactly when PWABuilder requests the Partner Center identity:
-
-| Field | Value |
-| --- | --- |
-| App name | Civil Site Intelligence |
-| Package identity name | `Sajib-Civil-Engineer-BD.CivilSiteIntelligence` |
-| Publisher | `CN=5F94008D-1A8C-4CB5-AB4F-7470ED48FD13` |
-| Publisher display name | `Sajib-Civil-Engineer-BD` |
-| Store ID | `9PGHVHW7RJ1Z` |
-
-Verify that the **Civil Site Intelligence** name reservation is still active in Partner Center before packaging.
-Also verify the Partner Center account type against the current Store policy. Because
-the public publisher name is `Sajib-Civil-Engineer-BD`, confirm with Microsoft
-whether the submission must use a verified company account; convert or create the
-correct account before submitting if required.
-
-## 10. Package and submit to the Microsoft Store
-
-Use this single publishing path:
-
-1. Open the deployed production PWA in Edge and test sign-in, reports, billing, exports, offline reading, privacy links, and account deletion.
-2. Enter the production HTTPS URL in [PWABuilder](https://www.pwabuilder.com/).
-3. Fix every important manifest, service-worker, icon, HTTPS, and security finding in the PWABuilder report.
-4. Select **Package for stores > Windows**.
-5. Enter the exact identity values from section 9 and download the Windows package.
-6. Test the package on clean supported Windows 10 and 11 computers. Test install, launch, upgrade, offline use, and uninstall.
-7. Open the Civil Site Intelligence product in Partner Center and start a submission.
-8. Set the Store download price to **Free**, the initial market to **United States**, and the category to **Productivity**. Use **Business** as the secondary category if it is available.
-9. Upload the package created by PWABuilder.
-10. Complete pricing and availability, properties, age rating, packages, Store listing, privacy information, and submission options.
-11. Provide the final description, feature list, icons, subscription disclosure, privacy URL, terms URL, support contact, and at least four current screenshots.
-12. Give Microsoft working Free and Pro certification accounts and clear test instructions through Partner Center. Never add these credentials to Git.
-13. Explain the online-data requirement, Stripe subscription, Free allowance, partial results, location handling, offline limits, exports, and preliminary-screening disclaimer in the certification notes.
-14. Publish the first approved release as hidden or available by direct link only.
-15. Test production for seven days. Make the Store listing publicly discoverable only after there are no unresolved authentication, billing, privacy, provider, monitoring, or PDF problems.
-
-Microsoft signs the certified Store MSIX package. You do not need to buy or manage a commercial code-signing certificate for this Store-only publishing path.
-
-Current official guidance:
-
-- [Turn a website into a high-quality Store PWA](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/pwa/turn-your-website-pwa)
-- [Microsoft Store PWA submission checklist](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/pwa/create-app-submission)
-- [Microsoft code-signing guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
-- [Current Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies)
-
-## 11. Update the app after publishing
-
-Normal hosted updates to the frontend, API, or service worker usually do not require a new Store package. Deploy them through the normal production release process.
-
-Create a new PWABuilder package and Partner Center submission when you change the PWA manifest, app identity, name, icons, scope, start URL, declared capabilities, or package metadata.
-
 ## Essential troubleshooting
 
 - **Port 5173 or 5187 is already being used:** stop the older app process, then start the API and web app again.
@@ -280,3 +208,11 @@ Create a new PWABuilder package and Partner Center submission when you change th
 - **The report is partial:** this is valid when at least one provider returned useful information. Review each module status and evidence.
 - **A source is unavailable or failed:** open **Data sources** for its readiness action. Use **Retry source** after correcting configuration or after the official service recovers.
 - **The Local Pro test allowance is exhausted:** stop the API, change `Database__Path` to a new local filename, and restart it. Keep the old database if you need its reports.
+
+## Related documentation
+
+- [Documentation index](../README.md)
+- [Architecture](architecture.md)
+- [Development rules](development-rules.md)
+- [Implementation status](../release/implementation-status.md)
+- [Microsoft Store release](../release/microsoft-store-release.md)

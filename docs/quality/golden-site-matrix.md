@@ -39,4 +39,4 @@ For every site record all 15 module statuses, subsource statuses, units, geometr
 
 For every run, compare snapshot IDs and SHA-256 values across the interactive report, static map, evidence artifacts, PDF, CSV, GeoJSON, and offline copy. Record p95 orchestration time, hard-failure rate, and PDF success rate for the release candidate.
 
-Do not mark a release candidate approved until automated checks pass and a civil/environmental reviewer signs the labels, source-native flags, and disclaimers in [PROFESSIONAL_REVIEW.md](PROFESSIONAL_REVIEW.md).
+Do not mark a release candidate approved until automated checks pass and a civil/environmental reviewer signs the labels, source-native flags, and disclaimers in [professional review](professional-review.md).

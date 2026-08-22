@@ -1,6 +1,8 @@
 # Deployment runbook
 
-Use this runbook with the root [operator guide](../info.md), [privacy policy source](../Privacy.md), and [code-signing policy](../code_signing_policy.md).
+Use this runbook with the [local development guide](../engineering/local-development.md),
+[privacy policy source](../legal/privacy-policy.md), and
+[code-signing policy](../release/code-signing-policy.md).
 
 ## Environment inventory
 

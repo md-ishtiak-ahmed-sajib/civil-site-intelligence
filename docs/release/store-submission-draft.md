@@ -56,7 +56,7 @@ Civil Site Intelligence Pro costs USD $19 per month and is purchased through Str
 7. The app never presents a missing source as no risk. It prominently states the preliminary-screening limitation in the report and exported PDF.
 8. Support: `[SUPPORT URL]` / `ishtiaksajib.duengg@bec.edu.bd`. Privacy: `[PRIVACY URL]`. Terms: `[TERMS URL]`.
 
-Do not place test credentials in this file. Supply them only through Partner Center's protected certification-notes field. The canonical review-ready policy source is [`Privacy.md`](../Privacy.md); it must be approved and hosted before submission.
+Do not place test credentials in this file. Supply them only through Partner Center's protected certification-notes field. The canonical review-ready policy source is the [privacy policy](../legal/privacy-policy.md); it must be approved and hosted before submission.
 
 ## Asset and questionnaire record
 

@@ -2,8 +2,10 @@
 
 > Not approved for publication. The product owner and qualified counsel must replace bracketed values and approve subscription, warranty, liability, governing-law, and dispute provisions before this document is hosted at the production terms URL.
 
-**Effective date:** `[DATE]`  
-**Provider:** `[LEGAL ENTITY AND ADDRESS]`  
+**Effective date:** `[DATE]`
+
+**Provider:** `[LEGAL ENTITY AND ADDRESS]`
+
 **Support:** `[SUPPORT EMAIL AND URL]`
 
 Civil Site Intelligence provides preliminary site-screening information derived from third-party public sources. It is not a survey, engineering design, environmental due-diligence opinion, flood determination, code or regulatory-compliance determination, or professional advice. It does not determine bearing capacity, foundation suitability, environmental liability, or absence of flood risk. Users remain responsible for field verification, current agency records, licensed-professional judgment, and all project decisions.
