@@ -79,6 +79,8 @@ source of truth for each subject.
 - [Code-signing policy](docs/release/code-signing-policy.md)
 - [Review-ready privacy policy](docs/legal/privacy-policy.md)
 - [Terms draft](docs/legal/terms-of-use-draft.md)
+- [Support page source](docs/legal/support.md)
+- [Account data controls](docs/legal/account-data.md)
 
 ### Root legal and distribution files
 

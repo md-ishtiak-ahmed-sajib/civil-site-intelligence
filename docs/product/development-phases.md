@@ -113,7 +113,7 @@ Confirmed current work:
   domain, production Entra/Maps/Stripe/provider configuration, and protected
   GitHub deployment environment.
 - Deploy a disposable East US 2 environment and validate subscription policy,
-  RBAC, DNS/HTTPS, private PostgreSQL access, non-public artifact access,
+  RBAC, DNS/HTTPS, private PostgreSQL and Blob access,
   migrations, queues,
   containers, monitoring, backups, and restore.
 - Import and approve current FHWA NBI/SNBI and FDOT records with version and
@@ -148,21 +148,11 @@ or delivery promises, and remain subject to evidence, legal, privacy, security,
 source, and professional review. The product exclusions recorded there remain
 out of scope rather than future phases.
 
-## Technical Debt / Remaining Work
+## Remaining release work
 
-The audit found these concrete repository-side inconsistencies. They are not
-new product features, but they should be corrected before Store packaging:
-
-- The Projects hero says “6 authoritative data modules” while the module
-  registry contains 15.
-- `apps/web/public/favicon.svg` is still the default Vite icon and does not match
-  the PWA icons.
-- `index.css` references undefined `--panel-alt`, `--focus`, and `--text`
-  custom properties.
-- Blob containers are non-public and owner-scoped, but current Bicep does not
-  configure Blob private-network isolation.
-
-The remaining deployed and external work is also release-critical:
+The source-level presentation and Blob-networking inconsistencies recorded by
+the August 22 audit have been corrected. The remaining deployed and external
+work is release-critical:
 
 - Azure deployment has not been validated against a real subscription.
 - Production domain, identities, secrets, billing, monitoring, and imports are

@@ -145,4 +145,5 @@ changes.
 - [Store submission draft](store-submission-draft.md)
 - [Privacy policy](../legal/privacy-policy.md)
 - [Terms of use draft](../legal/terms-of-use-draft.md)
-
+- [Support page](../legal/support.md)
+- [Account data controls](../legal/account-data.md)

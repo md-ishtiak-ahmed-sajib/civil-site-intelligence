@@ -40,9 +40,8 @@ Evidence: `Blocked — publisher input required`
 - [ ] Register an owner-controlled production domain.
 - [ ] Configure `app.<domain>` for the PWA and `api.<domain>` for the API.
 - [ ] Configure and validate HTTPS for both origins.
-- [ ] Host the approved privacy policy, terms, and support page on the production
-  origin.
-- [ ] Host working account-export and account-deletion instructions.
+- [ ] Finalize and host the approved `/privacy`, `/terms`, `/support`, and
+  `/account-data` pages on the production origin.
 - [ ] Replace every effective-date, domain, retention, support, privacy, and
   terms placeholder in the public documents.
 - [ ] Confirm that the manifest `id`, `start_url`, and `scope` use the stable

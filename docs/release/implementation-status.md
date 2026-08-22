@@ -23,7 +23,8 @@ Last repository audit: **August 22, 2026**. The application remains a U.S.-only 
 - Terrain preserves a valid center elevation when optional surrounding samples time out, limits perimeter sampling to three concurrent requests, and omits slope when sampling is insufficient. FEMA zone and panel calls degrade independently, Polly timeouts are retryable source outages, and official Flood/Terrain results support clearly labeled stale-cache fallback.
 - The local source-contract tool lists observed schemas and requires the operator to repeat the exact checksum before approval; approved contracts are never silently replaced.
 - The single [owner release checklist](owner-release-checklist.md) records every production input, deployed validation, human approval, and Store gate without placing secrets or private reviewer records in Git.
-- Bicep for private-network PostgreSQL, non-public RBAC-controlled Blob access, managed identities, Key Vault references, Service Bus, probes, monitoring/alerts, recovery windows, custom domains, budget alerts, and separately run migration/import jobs. Blob private-endpoint/network isolation is not currently configured.
+- Bicep for private-network PostgreSQL and Blob Storage, dedicated Blob private endpoint/private DNS, disabled public Storage networking, managed identities, Key Vault references, Service Bus, probes, monitoring/alerts, recovery windows, custom domains, budget alerts, and separately run migration/import jobs.
+- Unauthenticated `/privacy`, `/terms`, `/support`, and `/account-data` routes compile directly from the canonical legal/support Markdown. Draft and placeholder text still blocks production publication until qualified review is complete.
 - CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, six non-root container builds, SBOMs, vulnerability scans, and provenance. Deployment images are represented by digest-pinned parameters.
 
 ## Verified locally on August 22, 2026
@@ -35,8 +36,8 @@ Last repository audit: **August 22, 2026**. The application remains a U.S.-only 
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
 - Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
 - Local and fail-closed production PWA builds: passed.
-- Local desktop Lighthouse preflight: **100 performance, 100 accessibility, and 100 best practices**. Production HTTPS must be measured separately.
-- Playwright Chromium release tests: **3 passed**, including checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
+- The previous local desktop Lighthouse preflight recorded **100 performance, 100 accessibility, and 100 best practices**. The current release bundle and production HTTPS deployment must be measured again.
+- Playwright Chromium release tests: **4 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
 - OpenAPI JSON and TypeScript generation: deterministic and current.
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
 - Azure CLI 2.89.1 and Bicep 0.46.1 are installed; all three Bicep templates compile locally without diagnostics. Azure sign-in and subscription deployment have not occurred.
@@ -55,21 +56,14 @@ These items need a deployed release-candidate environment or human review and th
 4. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
 5. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
 
-## Verified repository inconsistencies
+## Repository release corrections
 
-These source-level issues remain open and must not be confused with completed
-release work:
-
-- The Projects hero displays “6 authoritative data modules,” while
-  `ModuleCatalog.cs` defines 15.
-- `apps/web/public/favicon.svg` is the default Vite favicon rather than the app
-  identity.
-- `apps/web/src/index.css` references undefined `--panel-alt`, `--focus`, and
-  `--text` variables.
-- The report heading says “SOURCE-NATIVE RULES,” although its enabled terrain
-  attention rule is derived from sampled elevations.
-- Blob content is non-public and owner-scoped, but current Bicep does not add a
-  storage private endpoint or network ACL.
+The Projects hero now reports 15 modules, the browser favicon uses the product
+mark, both themes define all referenced CSS variables, the attention-rule label
+includes derived deterministic rules honestly, and Blob public networking is
+disabled behind a dedicated private endpoint. These changes still require the
+latest GitHub CI/security suite and a disposable Azure deployment before they
+are treated as release-validated.
 
 ## Owner and external release blockers
 

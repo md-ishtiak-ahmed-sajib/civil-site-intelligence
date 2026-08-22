@@ -100,7 +100,7 @@ function Overview({ report, modules, definitions, onOpen, historicalSnapshot }: 
         const module = report.modules[definition.module]
         return <button key={definition.module} onClick={() => onOpen(definition.module)}><span>{definition.title}</span>{module ? <><StatusBadge status={module.status}/><small>{module.summary}</small></> : <><span className="pending-dot">Pending</span><small>Waiting for the source adapter</small></>}</button>
       })}</div></div>
-      <div className="attention-card"><div className="section-heading compact"><div><span className="section-kicker">SOURCE-NATIVE RULES</span><h2>Attention items</h2></div><strong>{flags.length}</strong></div>{flags.length === 0 ? <p className="quiet-copy">No attention rules have fired yet. This is not a statement of no risk.</p> : <div className="flag-list">{flags.map(flag => <button key={`${flag.module}-${flag.code}`} onClick={() => onOpen(flag.module)}><span className={`flag-level ${flag.level}`}/><div><strong>{flag.title}</strong><p>{flag.explanation}</p></div></button>)}</div>}</div>
+      <div className="attention-card"><div className="section-heading compact"><div><span className="section-kicker">DETERMINISTIC ATTENTION RULES</span><h2>Attention items</h2></div><strong>{flags.length}</strong></div>{flags.length === 0 ? <p className="quiet-copy">No attention rules have fired yet. This is not a statement of no risk.</p> : <div className="flag-list">{flags.map(flag => <button key={`${flag.module}-${flag.code}`} onClick={() => onOpen(flag.module)}><span className={`flag-level ${flag.level}`}/><div><strong>{flag.title}</strong><p>{flag.explanation}</p></div></button>)}</div>}</div>
     </div>
   </div>
 }

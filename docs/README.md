@@ -27,6 +27,8 @@ implementation-status record explains what has and has not been verified.
 | Signing and package-integrity rules | [Code-signing policy](release/code-signing-policy.md) |
 | Public-facing privacy policy source | [Privacy policy](legal/privacy-policy.md) |
 | Public-facing commercial terms source | [Terms of use draft](legal/terms-of-use-draft.md) |
+| Public support content | [Support page](legal/support.md) |
+| Public account export/deletion guidance | [Account data controls](legal/account-data.md) |
 
 ## Repository-level documents
 
@@ -63,4 +65,3 @@ When documents disagree, use this order:
    progress and blockers.
 4. The subject-specific canonical document listed above.
 5. Git history for evidence-supported project phases only.
-

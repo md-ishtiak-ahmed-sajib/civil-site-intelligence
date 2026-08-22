@@ -74,6 +74,6 @@ Do not place test credentials in this file. Supply them only through Partner Cen
 - Public privacy email: `ishtiaksajib.duengg@bec.edu.bd`
 - Public postal address: Golabari, Puraton Bazar, Kurigram, Rangpur 5660, Bangladesh
 - Public telephone: `+8801783889301`
-- Production domain and hosted privacy/terms/support URLs: `[CONFIGURE BEFORE SUBMISSION]`
+- Production domain and hosted privacy/terms/support/account-data URLs: `[CONFIGURE BEFORE SUBMISSION]`
 - Legal/privacy approval: `[REQUIRED BEFORE SUBMISSION]`
 - Partner Center account-type review for the `Sajib-Civil-Engineer-BD` publisher name: `[VERIFY COMPANY-ACCOUNT REQUIREMENT BEFORE SUBMISSION]`

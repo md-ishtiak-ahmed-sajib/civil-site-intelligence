@@ -230,7 +230,7 @@ readiness dependency for the application itself.
 | Stripe | Pro Checkout, customer portal, subscription state, and signed webhooks |
 | Azure Database for PostgreSQL/PostGIS | Production records, caches, source checks, and imported spatial data |
 | Azure Service Bus | Production report dispatch from the transactional outbox |
-| Azure Blob Storage | Non-public, owner-scoped evidence, maps, PDFs, exports, and branding artifacts; current Bicep does not configure a storage private endpoint |
+| Azure Blob Storage | Non-public, owner-scoped evidence, maps, PDFs, exports, and branding artifacts through managed identity, private endpoint, and private DNS |
 | Azure Container Apps and Static Web Apps | API/worker/PDF/jobs and hosted PWA deployment target |
 | Application Insights/OpenTelemetry | Repository telemetry instrumentation plus Azure monitoring, alert, and workbook resources; deployed end-to-end validation remains incomplete |
 | FEMA NFHL | Flood mapping |

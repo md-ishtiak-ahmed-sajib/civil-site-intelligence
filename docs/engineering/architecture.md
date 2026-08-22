@@ -160,7 +160,8 @@ the application architecture, package, or provider-licensing authority.
 - PostgreSQL 17 with PostGIS/NetTopologySuite in production
 - A non-public Azure Blob container, accessed through managed identity and
   owner-scoped keys, for large evidence, maps, reports, exports, and branding.
-  The current Bicep does not add a storage private endpoint or network ACL.
+  Bicep disables public Storage networking and connects the Container Apps VNet
+  through a dedicated Blob private endpoint and private DNS zone.
 - Dexie/IndexedDB for user-selected offline browser copies
 
 ### Authentication and billing
@@ -269,6 +270,10 @@ layers.
 | Browser route | Page |
 | --- | --- |
 | `/` | Redirects to `/app/projects` |
+| `/privacy` | Public privacy policy compiled from `docs/legal/privacy-policy.md` |
+| `/terms` | Public terms compiled from `docs/legal/terms-of-use-draft.md` |
+| `/support` | Public support information compiled from `docs/legal/support.md` |
+| `/account-data` | Public export and deletion guidance compiled from `docs/legal/account-data.md` |
 | `/app` | Redirects to `/app/projects` |
 | `/app/projects` | Projects and recent reports |
 | `/app/new` | Address/coordinate/map input and report creation |
@@ -277,8 +282,9 @@ layers.
 | `/app/exports` | Report and offline-copy export workspace |
 | `/app/account` | Plan, billing, branding, export, and account deletion |
 
-Unknown routes redirect to Projects. Route modules are lazy loaded inside the
-shared application shell.
+The four public routes render outside `AuthGate`. Application and account-data
+operations under `/app` remain authenticated. Unknown routes redirect to
+Projects. Application route modules are lazy loaded inside the shared shell.
 
 Major API families are listed below. User-facing operations require Entra or
 Development authentication; the Stripe webhook is authenticated by its Stripe

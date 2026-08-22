@@ -37,6 +37,22 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+test('public legal and support pages do not require sign-in', async ({ page }) => {
+  const pages = [
+    ['/privacy', 'Civil Site Intelligence Privacy Policy'],
+    ['/terms', 'Civil Site Intelligence terms of use'],
+    ['/support', 'Civil Site Intelligence support'],
+    ['/account-data', 'Civil Site Intelligence account data controls'],
+  ] as const
+  for (const [path, heading] of pages) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1, name: new RegExp(heading, 'i') })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Legal and support navigation' })).toBeVisible()
+    const accessibility = await new AxeBuilder({ page }).analyze()
+    expect(accessibility.violations.filter(violation => violation.impact === 'critical')).toEqual([])
+  }
+})
+
 test('report evidence is accessible and survives an offline reload', async ({ page, context }) => {
   await page.goto(`/app/report/${report.id}`)
   await expect(page.getByRole('heading', { name: 'Houston, Texas' })).toBeVisible()

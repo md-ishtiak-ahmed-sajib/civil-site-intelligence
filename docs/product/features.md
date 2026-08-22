@@ -202,3 +202,5 @@ These limits make the product more trustworthy: users can see what the data says
 - [Implementation status](../release/implementation-status.md) — verified beta work and remaining release gates.
 - [Privacy policy](../legal/privacy-policy.md) — review-ready data-handling policy.
 - [Terms draft](../legal/terms-of-use-draft.md) — commercial terms and product boundary.
+- [Support page](../legal/support.md) — account, billing, report, and source-help procedures.
+- [Account data controls](../legal/account-data.md) — export, offline cleanup, and deletion guidance.

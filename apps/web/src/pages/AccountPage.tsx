@@ -25,9 +25,9 @@ export function AccountPage() {
   const deleteLogo = useMutation({ mutationFn: api.deleteLogo, onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['branding'] }); queryClient.removeQueries({ queryKey: ['branding-logo'] }) } })
   const data = usage.data
   const account = getCurrentAccount()
-  const privacyUrl = import.meta.env.VITE_PRIVACY_URL as string | undefined
-  const termsUrl = import.meta.env.VITE_TERMS_URL as string | undefined
-  const supportUrl = import.meta.env.VITE_SUPPORT_URL as string | undefined
+  const privacyUrl = (import.meta.env.VITE_PRIVACY_URL as string | undefined) ?? '/privacy'
+  const termsUrl = (import.meta.env.VITE_TERMS_URL as string | undefined) ?? '/terms'
+  const supportUrl = (import.meta.env.VITE_SUPPORT_URL as string | undefined) ?? '/support'
   const displayName = account?.name ?? 'Demo Consultant'
   const initials = displayName.split(/\s+/).map(value => value[0]).join('').slice(0, 2).toUpperCase()
   const logout = async () => { await offlineReports.clear(); await signOut() }

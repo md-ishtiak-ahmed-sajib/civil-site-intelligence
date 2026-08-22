@@ -95,6 +95,13 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
     allowBlobPublicAccess: false
     minimumTlsVersion: 'TLS1_2'
     supportsHttpsTrafficOnly: true
+    publicNetworkAccess: 'Disabled'
+    networkAcls: {
+      bypass: 'AzureServices'
+      defaultAction: 'Deny'
+      ipRules: []
+      virtualNetworkRules: []
+    }
   }
 }
 
@@ -173,6 +180,15 @@ resource postgresSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' =
   }
 }
 
+resource privateEndpointsSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
+  parent: virtualNetwork
+  name: 'private-endpoints'
+  properties: {
+    addressPrefix: '10.20.3.0/27'
+    privateEndpointNetworkPolicies: 'Disabled'
+  }
+}
+
 resource postgresPrivateDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
   name: 'private.postgres.database.azure.com'
   location: 'global'
@@ -184,6 +200,48 @@ resource postgresPrivateDnsLink 'Microsoft.Network/privateDnsZones/virtualNetwor
   name: '${resourcePrefix}-vnet-link'
   location: 'global'
   properties: { registrationEnabled: false, virtualNetwork: { id: virtualNetwork.id } }
+}
+
+resource storageBlobPrivateDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
+  name: 'privatelink.blob.${environment().suffixes.storage}'
+  location: 'global'
+  tags: tags
+}
+
+resource storageBlobPrivateDnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
+  parent: storageBlobPrivateDns
+  name: '${resourcePrefix}-vnet-link'
+  location: 'global'
+  properties: { registrationEnabled: false, virtualNetwork: { id: virtualNetwork.id } }
+}
+
+resource storageBlobPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: '${resourcePrefix}-blob-pe'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: privateEndpointsSubnet.id }
+    privateLinkServiceConnections: [{
+      name: '${resourcePrefix}-blob-connection'
+      properties: {
+        privateLinkServiceId: storage.id
+        groupIds: ['blob']
+        requestMessage: 'Civil Site Intelligence private artifact access'
+      }
+    }]
+  }
+}
+
+resource storageBlobPrivateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: storageBlobPrivateEndpoint
+  name: 'default'
+  properties: {
+    privateDnsZoneConfigs: [{
+      name: 'blob'
+      properties: { privateDnsZoneId: storageBlobPrivateDns.id }
+    }]
+  }
+  dependsOn: [storageBlobPrivateDnsLink]
 }
 
 resource stripeKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
