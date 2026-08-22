@@ -8,7 +8,7 @@ public sealed class ReportExporter : IReportExporter
 {
     public byte[] ToCsv(ReportDocument report)
     {
-        var output = new StringBuilder("module,status,key,label,value,unit,distance_miles,observed_at,valid_through,source_effective_date,source_record_id,provider,retrieved_at,source_url,context_radius_miles,coverage,response_sha256,disclaimer\r\n");
+        var output = new StringBuilder("module,status,key,label,value,unit,distance_miles,observed_at,valid_through,source_effective_date,source_record_id,provider,retrieved_at,source_url,context_radius_miles,coverage,response_sha256,dataset_version,schema_checksum,artifact_ids,artifact_sha256,disclaimer,diagnostic_code,source_attempted_at,data_freshness\r\n");
         foreach (var module in report.Modules.Values.OrderBy(value => value.ModuleKey))
         {
             var evidence = module.Evidence.FirstOrDefault();
@@ -25,7 +25,11 @@ public sealed class ReportExporter : IReportExporter
                     Csv(observation.SourceEffectiveDate), Csv(observation.SourceRecordId), Csv(evidence?.ProviderName),
                     Csv(evidence?.RetrievedAt.ToString("O", CultureInfo.InvariantCulture)), Csv(evidence?.SourceUrl),
                     Csv(module.ContextRadiusMiles?.ToString("G", CultureInfo.InvariantCulture)), Csv(evidence?.CoverageNote),
-                    Csv(evidence?.ResponseSha256), Csv(evidence?.Disclaimer ?? ModuleCatalog.Get(module.ModuleKey).Disclaimer)
+                    Csv(evidence?.ResponseSha256), Csv(evidence?.DatasetVersion), Csv(evidence?.SchemaChecksum),
+                    Csv(evidence?.Artifacts is null ? null : string.Join(';', evidence.Artifacts.Select(item => item.Id))),
+                    Csv(evidence?.Artifacts is null ? null : string.Join(';', evidence.Artifacts.Select(item => item.Sha256))),
+                    Csv(evidence?.Disclaimer ?? ModuleCatalog.Get(module.ModuleKey).Disclaimer), Csv(module.DiagnosticCode),
+                    Csv(module.SourceAttemptedAt?.ToString("O", CultureInfo.InvariantCulture)), Csv(module.DataFreshness?.ToString())
                 }));
             }
             foreach (var additionalEvidence in module.Evidence.Skip(1))
@@ -36,7 +40,12 @@ public sealed class ReportExporter : IReportExporter
                     Csv(module.Summary), Csv(null), Csv(null), Csv(null), Csv(null), Csv(additionalEvidence.EffectiveDate), Csv(null),
                     Csv(additionalEvidence.ProviderName), Csv(additionalEvidence.RetrievedAt.ToString("O", CultureInfo.InvariantCulture)),
                     Csv(additionalEvidence.SourceUrl), Csv(module.ContextRadiusMiles?.ToString("G", CultureInfo.InvariantCulture)),
-                    Csv(additionalEvidence.CoverageNote), Csv(additionalEvidence.ResponseSha256), Csv(additionalEvidence.Disclaimer)
+                    Csv(additionalEvidence.CoverageNote), Csv(additionalEvidence.ResponseSha256), Csv(additionalEvidence.DatasetVersion),
+                    Csv(additionalEvidence.SchemaChecksum),
+                    Csv(additionalEvidence.Artifacts is null ? null : string.Join(';', additionalEvidence.Artifacts.Select(item => item.Id))),
+                    Csv(additionalEvidence.Artifacts is null ? null : string.Join(';', additionalEvidence.Artifacts.Select(item => item.Sha256))),
+                    Csv(additionalEvidence.Disclaimer), Csv(module.DiagnosticCode),
+                    Csv(module.SourceAttemptedAt?.ToString("O", CultureInfo.InvariantCulture)), Csv(module.DataFreshness?.ToString())
                 }));
             }
         }
@@ -76,8 +85,11 @@ public sealed class ReportExporter : IReportExporter
                     status = module.Status.ToString(),
                     module.Summary,
                     module.ContextRadiusMiles,
+                    module.DiagnosticCode,
+                    module.SourceAttemptedAt,
+                    module.DataFreshness,
                     disclaimer = ModuleCatalog.Get(module.ModuleKey).Disclaimer,
-                    sources = module.Evidence.Select(item => new { item.ProviderId, item.ProviderName, item.SourceUrl, item.RetrievedAt, item.EffectiveDate, item.CoverageNote, item.ResponseSha256 })
+                    sources = module.Evidence.Select(item => new { item.ProviderId, item.ProviderName, item.SourceUrl, item.RetrievedAt, item.EffectiveDate, item.CoverageNote, item.ResponseSha256, item.DatasetVersion, item.SchemaChecksum, item.Artifacts })
                 }
             });
             foreach (var observation in module.Observations.Where(value => value.Geometry.HasValue || value.Latitude.HasValue && value.Longitude.HasValue))
@@ -111,11 +123,12 @@ public sealed class ReportExporter : IReportExporter
         return JsonSerializer.SerializeToUtf8Bytes(new { type = "FeatureCollection", features }, new JsonSerializerOptions { WriteIndented = true });
     }
 
-    public byte[] ToPrintableHtml(ReportDocument report, bool watermark, BrandingAsset? branding = null, BrandingAsset? siteMap = null)
+    public byte[] ToPrintableHtml(ReportDocument report, bool watermark, BrandingAsset? branding = null, BrandingAsset? siteMap = null,
+        IReadOnlyList<ReportArtifactAsset>? evidenceArtifacts = null)
     {
         var output = new StringBuilder();
         output.Append("<!doctype html><html><head><meta charset=\"utf-8\"><style>");
-        output.Append("@page{size:Letter;margin:.65in}body{font:10pt 'Segoe UI',sans-serif;color:#18342b}.report-brand{display:flex;align-items:center;justify-content:space-between;gap:24px}.company-logo{display:block;max-width:170px;max-height:58px;object-fit:contain}.site-map{width:100%;max-height:285px;display:block;object-fit:cover;border:1px solid #cddbd5;border-radius:5px}.map-frame{position:relative;margin:14px 0;break-inside:avoid}.map-pin{position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:4px solid white;border-radius:50%;background:#145b43;box-shadow:0 2px 6px #0008}.map-frame figcaption{margin-top:4px;color:#5b6f68;font-size:8pt}h1{font-size:24pt;margin:0}h2{font-size:15pt;border-bottom:2px solid #d6f36b;padding-bottom:5px}table{width:100%;border-collapse:collapse}td{padding:5px;border-bottom:1px solid #d9e2de;vertical-align:top}.meta{color:#5b6f68}.status{font-weight:700}.warning{background:#fff8df;padding:10px;border-left:4px solid #c39100}.evidence{font-size:8pt;word-break:break-all}.watermark{position:fixed;inset:42% 0;text-align:center;transform:rotate(-30deg);font-size:52pt;color:#12473418;z-index:-1}section{break-inside:avoid;margin-top:20px}</style></head><body>");
+        output.Append("@page{size:Letter;margin:.65in}body{font:10pt 'Segoe UI',sans-serif;color:#18342b}.report-brand{display:flex;align-items:center;justify-content:space-between;gap:24px}.company-logo{display:block;max-width:170px;max-height:58px;object-fit:contain}.site-map,.evidence-image{width:100%;max-height:285px;display:block;object-fit:contain;border:1px solid #cddbd5;border-radius:5px}.map-frame,.evidence-figure{position:relative;margin:14px 0;break-inside:avoid}.map-pin{position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:4px solid white;border-radius:50%;background:#145b43;box-shadow:0 2px 6px #0008}.map-frame figcaption,.evidence-figure figcaption{margin-top:4px;color:#5b6f68;font-size:8pt}h1{font-size:24pt;margin:0}h2{font-size:15pt;border-bottom:2px solid #d6f36b;padding-bottom:5px}table{width:100%;border-collapse:collapse}td{padding:5px;border-bottom:1px solid #d9e2de;vertical-align:top}.meta{color:#5b6f68}.status{font-weight:700}.warning{background:#fff8df;padding:10px;border-left:4px solid #c39100}.evidence{font-size:8pt;word-break:break-all}.watermark{position:fixed;inset:42% 0;text-align:center;transform:rotate(-30deg);font-size:52pt;color:#12473418;z-index:-1}section{break-inside:avoid;margin-top:20px}</style></head><body>");
         if (watermark)
         {
             output.Append("<div class=\"watermark\">FREE SCREENING REPORT</div>");
@@ -138,6 +151,8 @@ public sealed class ReportExporter : IReportExporter
             var definition = ModuleCatalog.Get(module.ModuleKey);
             output.Append($"<section><h2>{Html(ToTitle(module.ModuleKey))}</h2><p><span class=\"status\">{Html(module.Status.ToString())}</span> — {Html(module.Summary)}</p>");
             if (module.ContextRadiusMiles.HasValue) output.Append($"<p class=\"meta\">Context radius: {module.ContextRadiusMiles.Value:G} miles</p>");
+            if (module.SourceAttemptedAt.HasValue || module.DataFreshness.HasValue || !string.IsNullOrWhiteSpace(module.DiagnosticCode))
+                output.Append($"<p class=\"meta\">Source attempt: {Html(module.SourceAttemptedAt?.ToString("O", CultureInfo.InvariantCulture))} · data: {Html(module.DataFreshness?.ToString())} · diagnostic: {Html(module.DiagnosticCode)}</p>");
             output.Append($"<p class=\"meta\"><strong>Module limitation:</strong> {Html(definition.Disclaimer)}</p>");
             output.Append("<table>");
             foreach (var observation in module.Observations)
@@ -149,6 +164,11 @@ public sealed class ReportExporter : IReportExporter
             foreach (var flag in module.Flags)
             {
                 output.Append($"<p class=\"warning\"><strong>{Html(flag.Title)}:</strong> {Html(flag.Explanation)}</p>");
+            }
+            foreach (var artifact in evidenceArtifacts?.Where(item => item.ModuleKey == module.ModuleKey) ?? [])
+            {
+                if (!artifact.ContentType.StartsWith("image/", StringComparison.Ordinal)) continue;
+                output.Append($"<figure class=\"evidence-figure\"><img class=\"evidence-image\" alt=\"{Html(artifact.Reference.Kind)} evidence\" src=\"data:{Html(artifact.ContentType)};base64,{Convert.ToBase64String(artifact.Content)}\"><figcaption>{Html(artifact.Reference.Kind)} · dataset {Html(artifact.Reference.DatasetVersion)} · SHA-256 {Html(artifact.Reference.Sha256)}</figcaption></figure>");
             }
             if (module.Subsources is { Count: > 0 })
             {
@@ -217,6 +237,9 @@ public sealed class ReportExporter : IReportExporter
             yield return $"{ToTitle(module.ModuleKey).ToUpperInvariant()} — {module.Status}";
             yield return module.Summary;
             if (module.ContextRadiusMiles.HasValue) yield return $"Context radius: {module.ContextRadiusMiles.Value:G} miles";
+            if (module.SourceAttemptedAt.HasValue) yield return $"Source attempted: {module.SourceAttemptedAt.Value:O}";
+            if (module.DataFreshness.HasValue) yield return $"Data freshness: {module.DataFreshness}";
+            if (!string.IsNullOrWhiteSpace(module.DiagnosticCode)) yield return $"Diagnostic: {module.DiagnosticCode}";
             yield return $"Module limitation: {definition.Disclaimer}";
             foreach (var observation in module.Observations)
             {
@@ -232,6 +255,8 @@ public sealed class ReportExporter : IReportExporter
                 yield return $"Source: {evidence.ProviderName} | Retrieved: {evidence.RetrievedAt:O}";
                 yield return evidence.SourceUrl;
                 yield return $"SHA-256: {evidence.ResponseSha256}";
+                if (!string.IsNullOrWhiteSpace(evidence.DatasetVersion)) yield return $"Dataset version: {evidence.DatasetVersion}";
+                foreach (var artifact in evidence.Artifacts ?? []) yield return $"Evidence artifact: {artifact.Id} | SHA-256: {artifact.Sha256}";
             }
         }
     }

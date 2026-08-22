@@ -20,10 +20,10 @@ export function ProjectsPage() {
   return <div className="page-stack">
     <section className="hero-panel">
       <div><span className="section-kicker">PRELIMINARY SITE SCREENING</span><h1>Know the site before<br />the field visit.</h1><p>Turn a U.S. location into a sourced civil screening report—terrain, flood, soil, water, environmental, and infrastructure evidence in one place.</p><Link to="/app/new" className="primary-link"><DocumentAdd24Regular /> Start a new report</Link></div>
-      <div className="hero-visual" aria-hidden><span className="contour one"/><span className="contour two"/><span className="contour three"/><div className="hero-pin"><ShieldCheckmark24Regular /></div><div className="signal-card"><span>6</span><small>authoritative<br />data modules</small></div></div>
+      <div className="hero-visual" aria-hidden><span className="contour one"/><span className="contour two"/><span className="contour three"/><div className="hero-pin"><ShieldCheckmark24Regular /></div><div className="signal-card"><span>15</span><small>authoritative<br />data modules</small></div></div>
     </section>
     <section className="metric-row" aria-label="Workspace summary">
-      <article><span>REPORT ALLOWANCE</span><strong>{usage.data ? `${usage.data.reportsUsed} / ${usage.data.reportLimit}` : '—'}</strong><small>{usage.data?.plan === 'pro' ? 'Pro billing period' : 'This calendar month'}</small><div className="mini-progress"><i style={{ width: usage.data ? `${Math.min(100, usage.data.reportsUsed / usage.data.reportLimit * 100)}%` : 0 }} /></div></article>
+      <article><span>REPORT ALLOWANCE</span><strong>{usage.data ? `${usage.data.reportsUsed} / ${usage.data.reportLimit}` : '—'}</strong><small>{usage.data?.billingStatus === 'development' ? 'Local test period' : usage.data?.plan === 'pro' ? 'Pro billing period' : 'This calendar month'}</small><div className="mini-progress"><i style={{ width: usage.data ? `${Math.min(100, usage.data.reportsUsed / usage.data.reportLimit * 100)}%` : 0 }} /></div></article>
       <article><span>ACTIVE PROJECTS</span><strong>{projects.data?.length ?? '—'}</strong><small>{usage.data ? `${usage.data.projectLimit - usage.data.projectsUsed} spaces remaining` : 'Loading workspace'}</small></article>
       <article><span>DATA PROVENANCE</span><strong>100%</strong><small>Source and retrieval time retained</small></article>
     </section>

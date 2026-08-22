@@ -7,6 +7,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { getCurrentAccount } from '../auth'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
 
 const nav = [
   { to: '/app/projects', label: 'Projects', icon: Folder24Regular },
@@ -18,6 +19,7 @@ const nav = [
 
 export function Shell({ children, theme }: { children: ReactNode; theme: { isDark: boolean; setDark: Dispatch<SetStateAction<boolean>> } }) {
   const location = useLocation()
+  const isOnline = useOnlineStatus()
   const usage = useQuery({ queryKey: ['usage'], queryFn: api.getUsage })
   const account = getCurrentAccount()
   const displayName = account?.name ?? 'Demo Consultant'
@@ -36,7 +38,7 @@ export function Shell({ children, theme }: { children: ReactNode; theme: { isDar
         </NavLink>)}
       </nav>
       <div className="rail-footer">
-        <div className="plan-tile"><span>{usage.data?.plan === 'pro' ? 'PRO PLAN' : 'FREE PLAN'}</span><strong>{usage.data?.reportLimit ?? 2} reports / period</strong><NavLink to="/app/account">View plan</NavLink></div>
+        <div className="plan-tile"><span>{usage.data?.billingStatus === 'development' ? 'LOCAL PRO TEST' : usage.data?.plan === 'pro' ? 'PRO PLAN' : 'FREE PLAN'}</span><strong>{usage.data?.reportLimit ?? 2} reports / period</strong><NavLink to="/app/account">View plan</NavLink></div>
         <div className="profile"><span className="avatar">{initials}</span><span><strong>{displayName}</strong><small>Individual workspace</small></span></div>
       </div>
     </aside>
@@ -44,7 +46,7 @@ export function Shell({ children, theme }: { children: ReactNode; theme: { isDar
       <header className="top-bar">
         <div><span className="eyebrow">WORKSPACE</span><strong>{current}</strong></div>
         <div className="top-actions">
-          {!navigator.onLine && <span className="offline-indicator"><WifiOff20Regular /> Offline</span>}
+          {!isOnline && <span className="offline-indicator"><WifiOff20Regular /> Offline</span>}
           <button className="icon-button" onClick={() => theme.setDark(value => !value)} aria-label={theme.isDark ? 'Use light theme' : 'Use dark theme'}>
             {theme.isDark ? <WeatherSunny24Regular /> : <WeatherMoon24Regular />}
           </button>

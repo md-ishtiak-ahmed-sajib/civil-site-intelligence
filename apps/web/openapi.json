@@ -214,6 +214,61 @@
         }
       }
     },
+    "/api/v1/reports/{reportId}/artifacts/{artifactId}": {
+      "get": {
+        "tags": [
+          "CivilSite.Api"
+        ],
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{reportId}/map": {
+      "get": {
+        "tags": [
+          "CivilSite.Api"
+        ],
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/reports/{reportId}/refresh": {
       "post": {
         "tags": [
@@ -616,6 +671,28 @@
         }
       }
     },
+    "/api/v1/providers/readiness": {
+      "get": {
+        "tags": [
+          "CivilSite.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderReadinessInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/maps/token": {
       "get": {
         "tags": [
@@ -908,6 +985,15 @@
           }
         }
       },
+      "DataFreshness": {
+        "enum": [
+          "live",
+          "fresh_cache",
+          "stale_cache",
+          "imported",
+          null
+        ]
+      },
       "Evidence": {
         "required": [
           "providerId",
@@ -948,6 +1034,81 @@
           },
           "disclaimer": {
             "type": "string"
+          },
+          "datasetVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schemaChecksum": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "artifacts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceArtifactReference"
+            }
+          }
+        }
+      },
+      "EvidenceArtifactReference": {
+        "required": [
+          "id",
+          "kind",
+          "contentType",
+          "sha256",
+          "bounds",
+          "datasetVersion",
+          "sourceUrl",
+          "retrievedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "bounds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "datasetVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "retrievedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1085,6 +1246,29 @@
             "items": {
               "$ref": "#/components/schemas/SubsourceResult"
             }
+          },
+          "diagnosticCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceAttemptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "dataFreshness": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DataFreshness"
+              }
+            ]
           }
         }
       },
@@ -1307,6 +1491,45 @@
           }
         }
       },
+      "ProviderReadinessInfo": {
+        "required": [
+          "module",
+          "title",
+          "state",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProviderReadinessState"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "action": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProviderReadinessState": {
+        "enum": [
+          "ready",
+          "plan_required",
+          "configuration_required",
+          "dataset_required",
+          "approval_required",
+          "network_degraded"
+        ]
+      },
       "ReportDocument": {
         "required": [
           "id",
@@ -1526,6 +1749,19 @@
           },
           "periodEnd": {
             "type": "string",
+            "format": "date-time"
+          },
+          "billingStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "graceEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }

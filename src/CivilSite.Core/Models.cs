@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace CivilSite.Core;
 
@@ -41,6 +42,24 @@ public enum PlanLevel
     Pro
 }
 
+public enum DataFreshness
+{
+    Live,
+    FreshCache,
+    StaleCache,
+    Imported
+}
+
+public enum ProviderReadinessState
+{
+    Ready,
+    PlanRequired,
+    ConfigurationRequired,
+    DatasetRequired,
+    ApprovalRequired,
+    NetworkDegraded
+}
+
 public sealed record SiteSnapshot(
     double Latitude,
     double Longitude,
@@ -73,7 +92,31 @@ public sealed record Evidence(
     string ResponseSha256,
     string? EffectiveDate,
     string CoverageNote,
-    string Disclaimer);
+    string Disclaimer,
+    string? DatasetVersion = null,
+    string? SchemaChecksum = null,
+    IReadOnlyList<EvidenceArtifactReference>? Artifacts = null);
+
+public sealed record EvidenceArtifactReference(
+    string Id,
+    string Kind,
+    string ContentType,
+    string Sha256,
+    IReadOnlyList<double>? Bounds,
+    string? DatasetVersion,
+    string SourceUrl,
+    DateTimeOffset RetrievedAt);
+
+public sealed record PendingEvidenceArtifact(
+    string Id,
+    string ProviderId,
+    string Kind,
+    string ContentType,
+    byte[] Content,
+    IReadOnlyList<double>? Bounds,
+    string? DatasetVersion,
+    string SourceUrl,
+    DateTimeOffset RetrievedAt);
 
 public sealed record AttentionFlag(
     string Code,
@@ -100,8 +143,14 @@ public sealed record ModuleResult(
     bool Retryable,
     long UpstreamLatencyMs,
     double? ContextRadiusMiles = null,
-    IReadOnlyList<SubsourceResult>? Subsources = null)
+    IReadOnlyList<SubsourceResult>? Subsources = null,
+    string? DiagnosticCode = null,
+    DateTimeOffset? SourceAttemptedAt = null,
+    DataFreshness? DataFreshness = null)
 {
+    [JsonIgnore]
+    public IReadOnlyList<PendingEvidenceArtifact> PendingArtifacts { get; init; } = [];
+
     public static ModuleResult Unavailable(
         string moduleKey,
         ModuleStatus status,
@@ -143,11 +192,39 @@ public sealed class EntitlementDocument
     public DateTimeOffset? CurrentPeriodStart { get; set; }
     public DateTimeOffset? CurrentPeriodEnd { get; set; }
     public bool CancelAtPeriodEnd { get; set; }
+    public string? StripeStatus { get; set; }
+    public DateTimeOffset? LastStripeEventCreatedAt { get; set; }
+    public DateTimeOffset? GraceEndsAt { get; set; }
 
-    public int ReportLimit => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase) ? 25 : 2;
-    public int ProjectLimit => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase) ? 100 : 5;
-    public bool IsPro => string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase);
+    public bool HasProAccess(DateTimeOffset now)
+    {
+        if (!string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(StripeStatus)) return true;
+        if (StripeStatus is "active" or "trialing" or "development") return true;
+        return string.Equals(StripeStatus, "past_due", StringComparison.OrdinalIgnoreCase)
+            && GraceEndsAt > now;
+    }
+
+    public int ReportLimitAt(DateTimeOffset now) => HasProAccess(now) ? 25 : 2;
+    public int ProjectLimitAt(DateTimeOffset now) => HasProAccess(now) ? 100 : 5;
 }
+
+public sealed record BillingEventUpdate(
+    string EventId,
+    string EventType,
+    DateTimeOffset EventCreatedAt,
+    string? UserId,
+    string? CustomerId,
+    string? SubscriptionId,
+    string Plan,
+    string StripeStatus,
+    DateTimeOffset? CurrentPeriodStart,
+    DateTimeOffset? CurrentPeriodEnd,
+    bool CancelAtPeriodEnd,
+    DateTimeOffset? GraceEndsAt,
+    string Outcome);
+
+public sealed record BillingEventApplyResult(bool Applied, bool Duplicate, bool OutOfOrder);
 
 public sealed record CreateReportRequest(
     string? ProjectId,
@@ -168,7 +245,9 @@ public sealed record UsageSummary(
     int ProjectsUsed,
     int ProjectLimit,
     DateTimeOffset PeriodStart,
-    DateTimeOffset PeriodEnd);
+    DateTimeOffset PeriodEnd,
+    string? BillingStatus = null,
+    DateTimeOffset? GraceEndsAt = null);
 
 public sealed record ProviderInfo(
     string Module,
@@ -183,6 +262,12 @@ public sealed record ProviderInfo(
     double? ContextRadiusMiles,
     string Description,
     string Disclaimer);
+public sealed record ProviderReadinessInfo(
+    string Module,
+    string Title,
+    ProviderReadinessState State,
+    string Summary,
+    string? Action = null);
 public sealed record BillingLink(string Url);
 public sealed record BrandingStatus(bool HasLogo);
 public sealed record LocationSearchResult(string Label, double Latitude, double Longitude, string? Confidence);

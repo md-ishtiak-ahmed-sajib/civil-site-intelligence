@@ -6,8 +6,9 @@ using System.Text.Json;
 
 namespace CivilSite.Core;
 
-public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions options) : ISiteDataProvider
+public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions options, IRawProviderCache? rawCache = null) : ISiteDataProvider
 {
+    private sealed record NwsResponse(string Content, long ElapsedMs, DateTimeOffset RetrievedAt, string ResponseSha256);
     public string ModuleKey => "conditions";
 
     public async Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken)
@@ -22,7 +23,7 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
         }
 
         var pointUrl = $"{options.NwsApiUrl.TrimEnd('/')}/points/{site.Latitude.ToString("F4", CultureInfo.InvariantCulture)},{site.Longitude.ToString("F4", CultureInfo.InvariantCulture)}";
-        var point = await GetAsync(pointUrl, cancellationToken);
+        var point = await GetCachedAsync(pointUrl, TimeSpan.FromHours(24), cancellationToken);
         using var pointDocument = JsonDocument.Parse(point.Content);
         if (!pointDocument.RootElement.TryGetProperty("properties", out var pointProperties))
         {
@@ -34,9 +35,9 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
         var alertUrl = $"{options.NwsApiUrl.TrimEnd('/')}/alerts/active?point={site.Latitude.ToString("F4", CultureInfo.InvariantCulture)},{site.Longitude.ToString("F4", CultureInfo.InvariantCulture)}";
         var forecastUrl = ProviderSupport.String(pointProperties, "forecastHourly");
         var stationsUrl = ProviderSupport.String(pointProperties, "observationStations");
-        var alertsTask = GetAsync(alertUrl, cancellationToken);
-        var forecastTask = string.IsNullOrWhiteSpace(forecastUrl) ? null : GetAsync(forecastUrl, cancellationToken);
-        var stationsTask = string.IsNullOrWhiteSpace(stationsUrl) ? null : GetAsync(stationsUrl, cancellationToken);
+        var alertsTask = GetCachedAsync(alertUrl, TimeSpan.FromMinutes(2), cancellationToken);
+        var forecastTask = string.IsNullOrWhiteSpace(forecastUrl) ? null : GetCachedAsync(forecastUrl, TimeSpan.FromMinutes(10), cancellationToken);
+        var stationsTask = string.IsNullOrWhiteSpace(stationsUrl) ? null : GetCachedAsync(stationsUrl, TimeSpan.FromMinutes(10), cancellationToken);
 
         var observations = new List<Observation>();
         var flags = new List<AttentionFlag>();
@@ -45,6 +46,7 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
             "Weather observations and forecasts are time-sensitive snapshots, not an emergency notification service."
         };
         var raw = new StringBuilder(point.Content);
+        var evidence = new List<Evidence> { EvidenceFor("NWS point metadata", pointUrl, point, "Official NWS point and zone metadata") };
         long latency = point.ElapsedMs;
 
         AddZone("forecast_zone", "Forecast zone", ProviderSupport.String(pointProperties, "forecastZone"));
@@ -54,6 +56,7 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
         var alerts = await alertsTask;
         latency += alerts.ElapsedMs;
         raw.AppendLine().Append(alerts.Content);
+        evidence.Add(EvidenceFor("NWS active alerts", alertUrl, alerts, "Official active alerts for the selected point"));
         using (var alertDocument = JsonDocument.Parse(alerts.Content))
         {
             var features = alertDocument.RootElement.TryGetProperty("features", out var alertFeatures)
@@ -90,6 +93,7 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
                 var forecast = await forecastTask;
                 latency += forecast.ElapsedMs;
                 raw.AppendLine().Append(forecast.Content);
+                evidence.Add(EvidenceFor("NWS hourly forecast", forecastUrl!, forecast, "Official hourly forecast for the selected point"));
                 using var document = JsonDocument.Parse(forecast.Content);
                 if (document.RootElement.TryGetProperty("properties", out var properties)
                     && properties.TryGetProperty("periods", out var periods))
@@ -129,6 +133,7 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
                 var stations = await stationsTask;
                 latency += stations.ElapsedMs;
                 raw.AppendLine().Append(stations.Content);
+                evidence.Add(EvidenceFor("NWS observation stations", stationsUrl!, stations, "Official observation-station lookup for the selected point"));
                 using var stationDocument = JsonDocument.Parse(stations.Content);
                 var station = stationDocument.RootElement.TryGetProperty("features", out var stationFeatures)
                     ? stationFeatures.EnumerateArray().FirstOrDefault()
@@ -136,9 +141,11 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
                 var stationIdUrl = station.ValueKind == JsonValueKind.Object ? ProviderSupport.String(station, "id") : null;
                 if (!string.IsNullOrWhiteSpace(stationIdUrl))
                 {
-                    var latest = await GetAsync($"{stationIdUrl.TrimEnd('/')}/observations/latest", cancellationToken);
+                    var latestUrl = $"{stationIdUrl.TrimEnd('/')}/observations/latest";
+                    var latest = await GetCachedAsync(latestUrl, TimeSpan.FromMinutes(10), cancellationToken);
                     latency += latest.ElapsedMs;
                     raw.AppendLine().Append(latest.Content);
+                    evidence.Add(EvidenceFor("NWS latest observation", latestUrl, latest, "Latest official observation reported by the selected station"));
                     using var latestDocument = JsonDocument.Parse(latest.Content);
                     if (latestDocument.RootElement.TryGetProperty("properties", out var latestProperties))
                     {
@@ -167,9 +174,7 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
             ModuleStatus.Available,
             flags.Count > 0 ? $"NWS reports {flags.Count} active alert{(flags.Count == 1 ? string.Empty : "s")} for the site point." : "NWS returned current point conditions with no active alert in this snapshot.",
             observations,
-            [ProviderSupport.EvidenceFor("nws-api", "NOAA National Weather Service API", pointUrl, raw.ToString(),
-                "Official NWS point, zone, alert, forecast, and observation services where available",
-                disclaimer: ModuleCatalog.Get(ModuleKey).Disclaimer)],
+            evidence,
             flags,
             warnings,
             true,
@@ -190,7 +195,27 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
         }
     }
 
-    private async Task<(string Content, long ElapsedMs)> GetAsync(string url, CancellationToken cancellationToken)
+    private async Task<NwsResponse> GetCachedAsync(string url, TimeSpan duration, CancellationToken cancellationToken)
+    {
+        if (rawCache is not null)
+        {
+            var cached = await rawCache.GetAsync("nws", url, cancellationToken);
+            if (cached is not null)
+                return new NwsResponse(cached.Content, 0, cached.RetrievedAt, cached.ResponseSha256);
+        }
+
+        var response = await GetAsync(url, cancellationToken);
+        if (rawCache is not null)
+        {
+            await rawCache.SetAsync("nws", url, response.Content, "application/geo+json", duration, cancellationToken);
+            var stored = await rawCache.GetAsync("nws", url, cancellationToken);
+            if (stored is not null)
+                return new NwsResponse(stored.Content, response.ElapsedMs, stored.RetrievedAt, stored.ResponseSha256);
+        }
+        return response;
+    }
+
+    private async Task<NwsResponse> GetAsync(string url, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -199,8 +224,15 @@ public sealed class NwsConditionsProvider(HttpClient client, ProviderOptions opt
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (content, stopwatch.ElapsedMilliseconds);
+        var retrievedAt = DateTimeOffset.UtcNow;
+        var checksum = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(content))).ToLowerInvariant();
+        return new NwsResponse(content, stopwatch.ElapsedMilliseconds, retrievedAt, checksum);
     }
+
+    private static Evidence EvidenceFor(string label, string url, NwsResponse response, string coverage) => new(
+        "nws-api", $"NOAA National Weather Service API · {label}", url, response.RetrievedAt,
+        response.ResponseSha256, null, coverage, ModuleCatalog.Get("conditions").Disclaimer,
+        DatasetVersion: "api.weather.gov-v1");
 
     private static DateTimeOffset? ParseDate(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value)

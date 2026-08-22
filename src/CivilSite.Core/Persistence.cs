@@ -15,6 +15,8 @@ public sealed class CivilSiteDbContext(DbContextOptions<CivilSiteDbContext> opti
     public DbSet<OfflineCopyEntity> OfflineCopies => Set<OfflineCopyEntity>();
     public DbSet<ProviderCacheEntryEntity> ProviderCacheEntries => Set<ProviderCacheEntryEntity>();
     public DbSet<SourceDatasetVersionEntity> SourceDatasetVersions => Set<SourceDatasetVersionEntity>();
+    public DbSet<ImportedSpatialFeatureEntity> ImportedSpatialFeatures => Set<ImportedSpatialFeatureEntity>();
+    public DbSet<SourceContractCheckEntity> SourceContractChecks => Set<SourceContractCheckEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,8 +34,17 @@ public sealed class CivilSiteDbContext(DbContextOptions<CivilSiteDbContext> opti
             entity.HasIndex(item => new { item.UserId, item.UpdatedAt });
             entity.Property(item => item.Name).HasMaxLength(80);
         });
-        modelBuilder.Entity<EntitlementEntity>().HasKey(item => item.UserId);
-        modelBuilder.Entity<WebhookEventEntity>().HasKey(item => item.Id);
+        modelBuilder.Entity<EntitlementEntity>(entity =>
+        {
+            entity.HasKey(item => item.UserId);
+            entity.Property(item => item.StripeStatus).HasMaxLength(40);
+        });
+        modelBuilder.Entity<WebhookEventEntity>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Type).HasMaxLength(120);
+            entity.Property(item => item.Outcome).HasMaxLength(80);
+        });
         modelBuilder.Entity<NbiBridgeEntity>(entity =>
         {
             entity.HasKey(item => item.Id);
@@ -69,6 +80,30 @@ public sealed class CivilSiteDbContext(DbContextOptions<CivilSiteDbContext> opti
             entity.Property(item => item.Version).HasMaxLength(80);
             entity.Property(item => item.ResponseSha256).HasMaxLength(64);
             entity.Property(item => item.BlobUri).HasMaxLength(1000);
+        });
+        modelBuilder.Entity<ImportedSpatialFeatureEntity>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.HasIndex(item => new { item.SourceKey, item.IsActive, item.DatasetVersion });
+            entity.HasIndex(item => new { item.Latitude, item.Longitude });
+            entity.Property(item => item.SourceKey).HasMaxLength(80);
+            entity.Property(item => item.DatasetVersion).HasMaxLength(80);
+            entity.Property(item => item.SourceRecordId).HasMaxLength(160);
+            entity.Property(item => item.GeometryJson).HasColumnType(Database.IsNpgsql() ? "jsonb" : "TEXT");
+            entity.Property(item => item.ApprovedFieldsJson).HasColumnType(Database.IsNpgsql() ? "jsonb" : "TEXT");
+            entity.Property(item => item.SchemaChecksum).HasMaxLength(64);
+            if (Database.IsNpgsql()) entity.Property(item => item.SpatialGeometry).HasColumnType("geography(Geometry,4326)");
+            else entity.Ignore(item => item.SpatialGeometry);
+        });
+        modelBuilder.Entity<SourceContractCheckEntity>(entity =>
+        {
+            entity.HasKey(item => item.SourceKey);
+            entity.Property(item => item.SourceKey).HasMaxLength(80);
+            entity.Property(item => item.Endpoint).HasMaxLength(1000);
+            entity.Property(item => item.DatasetVersion).HasMaxLength(80);
+            entity.Property(item => item.SchemaChecksum).HasMaxLength(64);
+            entity.Property(item => item.Status).HasMaxLength(40);
+            entity.Property(item => item.Message).HasMaxLength(1000);
         });
     }
 }
@@ -128,7 +163,8 @@ public static class DatabaseBootstrapper
                 "Content" TEXT NOT NULL,
                 "ResponseSha256" TEXT NOT NULL,
                 "RetrievedAt" TEXT NOT NULL,
-                "ExpiresAt" TEXT NOT NULL
+                "ExpiresAt" TEXT NOT NULL,
+                "StaleUntil" TEXT NULL
               );
               CREATE INDEX IF NOT EXISTS "IX_ProviderCacheEntries_ExpiresAt" ON "ProviderCacheEntries" ("ExpiresAt");
               CREATE TABLE IF NOT EXISTS "SourceDatasetVersions" (
@@ -141,8 +177,79 @@ public static class DatabaseBootstrapper
                 "ImportedAt" TEXT NOT NULL,
                 CONSTRAINT "PK_SourceDatasetVersions" PRIMARY KEY ("Provider", "Dataset")
               );
+              CREATE TABLE IF NOT EXISTS "ImportedSpatialFeatures" (
+                "Id" TEXT NOT NULL PRIMARY KEY,
+                "SourceKey" TEXT NOT NULL,
+                "DatasetVersion" TEXT NOT NULL,
+                "SourceRecordId" TEXT NOT NULL,
+                "GeometryJson" TEXT NOT NULL,
+                "Latitude" REAL NULL,
+                "Longitude" REAL NULL,
+                "ApprovedFieldsJson" TEXT NOT NULL,
+                "SchemaChecksum" TEXT NOT NULL,
+                "ImportedAt" TEXT NOT NULL,
+                "IsActive" INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE INDEX IF NOT EXISTS "IX_ImportedSpatialFeatures_SourceKey_IsActive_DatasetVersion" ON "ImportedSpatialFeatures" ("SourceKey", "IsActive", "DatasetVersion");
+              CREATE INDEX IF NOT EXISTS "IX_ImportedSpatialFeatures_Latitude_Longitude" ON "ImportedSpatialFeatures" ("Latitude", "Longitude");
+              CREATE TABLE IF NOT EXISTS "SourceContractChecks" (
+                "SourceKey" TEXT NOT NULL PRIMARY KEY,
+                "Endpoint" TEXT NOT NULL,
+                "DatasetVersion" TEXT NULL,
+                "SchemaChecksum" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "Message" TEXT NOT NULL,
+                "CheckedAt" TEXT NOT NULL
+              );
               """;
         await database.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+        if (database.Database.IsSqlite())
+        {
+            await EnsureSqliteColumnAsync(database, "Entitlements", "StripeStatus", "TEXT NULL", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "Entitlements", "LastStripeEventCreatedAt", "TEXT NULL", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "Entitlements", "GraceEndsAt", "TEXT NULL", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "ProviderCacheEntries", "StaleUntil", "TEXT NULL", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "WebhookEvents", "Type", "TEXT NOT NULL DEFAULT 'legacy'", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "WebhookEvents", "EventCreatedAt", "TEXT NOT NULL DEFAULT '0001-01-01T00:00:00+00:00'", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "WebhookEvents", "Outcome", "TEXT NOT NULL DEFAULT 'processed'", cancellationToken);
+        }
+    }
+
+    private static async Task EnsureSqliteColumnAsync(
+        CivilSiteDbContext database,
+        string table,
+        string column,
+        string definition,
+        CancellationToken cancellationToken)
+    {
+        var connection = database.Database.GetDbConnection();
+        var openedHere = connection.State != System.Data.ConnectionState.Open;
+        if (openedHere) await connection.OpenAsync(cancellationToken);
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"PRAGMA table_info(\"{table}\")";
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var exists = false;
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                {
+                    exists = true;
+                    break;
+                }
+            }
+            await reader.DisposeAsync();
+            if (exists) return;
+
+            await using var alter = connection.CreateCommand();
+            alter.CommandText = $"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {definition}";
+            await alter.ExecuteNonQueryAsync(cancellationToken);
+        }
+        finally
+        {
+            if (openedHere) await connection.CloseAsync();
+        }
     }
 }
 
@@ -176,12 +283,18 @@ public sealed class EntitlementEntity
     public DateTimeOffset? CurrentPeriodStart { get; set; }
     public DateTimeOffset? CurrentPeriodEnd { get; set; }
     public bool CancelAtPeriodEnd { get; set; }
+    public string? StripeStatus { get; set; }
+    public DateTimeOffset? LastStripeEventCreatedAt { get; set; }
+    public DateTimeOffset? GraceEndsAt { get; set; }
 }
 
 public sealed class WebhookEventEntity
 {
     public required string Id { get; set; }
+    public string Type { get; set; } = "unknown";
+    public DateTimeOffset EventCreatedAt { get; set; }
     public DateTimeOffset ProcessedAt { get; set; }
+    public string Outcome { get; set; } = "processed";
 }
 
 public sealed class NbiBridgeEntity
@@ -226,6 +339,7 @@ public sealed class ProviderCacheEntryEntity
     public required string ResponseSha256 { get; set; }
     public DateTimeOffset RetrievedAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? StaleUntil { get; set; }
 }
 
 public sealed class SourceDatasetVersionEntity
@@ -237,6 +351,33 @@ public sealed class SourceDatasetVersionEntity
     public required string ResponseSha256 { get; set; }
     public string? BlobUri { get; set; }
     public DateTimeOffset ImportedAt { get; set; }
+}
+
+public sealed class ImportedSpatialFeatureEntity
+{
+    public required string Id { get; set; }
+    public required string SourceKey { get; set; }
+    public required string DatasetVersion { get; set; }
+    public required string SourceRecordId { get; set; }
+    public required string GeometryJson { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public NetTopologySuite.Geometries.Geometry? SpatialGeometry { get; set; }
+    public required string ApprovedFieldsJson { get; set; }
+    public required string SchemaChecksum { get; set; }
+    public DateTimeOffset ImportedAt { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public sealed class SourceContractCheckEntity
+{
+    public required string SourceKey { get; set; }
+    public required string Endpoint { get; set; }
+    public string? DatasetVersion { get; set; }
+    public required string SchemaChecksum { get; set; }
+    public required string Status { get; set; }
+    public required string Message { get; set; }
+    public DateTimeOffset CheckedAt { get; set; }
 }
 
 public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRepository
@@ -401,7 +542,7 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
             if (failed is not null)
             {
                 failed.AttemptCount++;
-                failed.LastError = exception.Message.Length <= 1000 ? exception.Message : exception.Message[..1000];
+                failed.LastError = $"Dispatch failed ({exception.GetType().Name}).";
                 await database.SaveChangesAsync(cancellationToken);
             }
             throw;
@@ -519,6 +660,9 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
         entity.CurrentPeriodStart = entitlement.CurrentPeriodStart;
         entity.CurrentPeriodEnd = entitlement.CurrentPeriodEnd;
         entity.CancelAtPeriodEnd = entitlement.CancelAtPeriodEnd;
+        entity.StripeStatus = entitlement.StripeStatus;
+        entity.LastStripeEventCreatedAt = entitlement.LastStripeEventCreatedAt;
+        entity.GraceEndsAt = entitlement.GraceEndsAt;
         await database.SaveChangesAsync(cancellationToken);
     }
 
@@ -536,6 +680,64 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
 
     public Task<bool> HasWebhookEventAsync(string eventId, CancellationToken cancellationToken) =>
         database.WebhookEvents.AsNoTracking().AnyAsync(item => item.Id == eventId, cancellationToken);
+
+    public async Task<BillingEventApplyResult> ApplyBillingEventAsync(
+        BillingEventUpdate update,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        if (await database.WebhookEvents.AnyAsync(item => item.Id == update.EventId, cancellationToken))
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return new BillingEventApplyResult(false, true, false);
+        }
+
+        EntitlementEntity? entitlement = null;
+        if (!string.IsNullOrWhiteSpace(update.UserId))
+            entitlement = await database.Entitlements.SingleOrDefaultAsync(item => item.UserId == update.UserId, cancellationToken);
+        if (entitlement is null && !string.IsNullOrWhiteSpace(update.CustomerId))
+            entitlement = await database.Entitlements.SingleOrDefaultAsync(item => item.StripeCustomerId == update.CustomerId, cancellationToken);
+        if (entitlement is null && !string.IsNullOrWhiteSpace(update.UserId))
+        {
+            entitlement = new EntitlementEntity { UserId = update.UserId };
+            database.Entitlements.Add(entitlement);
+        }
+
+        var outOfOrder = entitlement?.LastStripeEventCreatedAt > update.EventCreatedAt;
+        var outcome = update.Outcome;
+        if (entitlement is not null && !outOfOrder)
+        {
+            entitlement.Plan = update.Plan;
+            entitlement.StripeCustomerId = update.CustomerId ?? entitlement.StripeCustomerId;
+            entitlement.StripeSubscriptionId = update.SubscriptionId ?? entitlement.StripeSubscriptionId;
+            entitlement.CurrentPeriodStart = update.CurrentPeriodStart ?? entitlement.CurrentPeriodStart;
+            entitlement.CurrentPeriodEnd = update.CurrentPeriodEnd ?? entitlement.CurrentPeriodEnd;
+            entitlement.CancelAtPeriodEnd = update.CancelAtPeriodEnd;
+            entitlement.StripeStatus = update.StripeStatus;
+            entitlement.LastStripeEventCreatedAt = update.EventCreatedAt;
+            entitlement.GraceEndsAt = update.GraceEndsAt;
+        }
+        else if (outOfOrder)
+        {
+            outcome = "ignored_out_of_order";
+        }
+        else
+        {
+            outcome = "ignored_unmatched_customer";
+        }
+
+        database.WebhookEvents.Add(new WebhookEventEntity
+        {
+            Id = update.EventId,
+            Type = update.EventType,
+            EventCreatedAt = update.EventCreatedAt,
+            ProcessedAt = DateTimeOffset.UtcNow,
+            Outcome = outcome
+        });
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new BillingEventApplyResult(!outOfOrder && entitlement is not null, false, outOfOrder);
+    }
 
     public async Task DeleteAccountAsync(string userId, CancellationToken cancellationToken)
     {
@@ -581,7 +783,10 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
         StripeSubscriptionId = entity.StripeSubscriptionId,
         CurrentPeriodStart = entity.CurrentPeriodStart,
         CurrentPeriodEnd = entity.CurrentPeriodEnd,
-        CancelAtPeriodEnd = entity.CancelAtPeriodEnd
+        CancelAtPeriodEnd = entity.CancelAtPeriodEnd,
+        StripeStatus = entity.StripeStatus,
+        LastStripeEventCreatedAt = entity.LastStripeEventCreatedAt,
+        GraceEndsAt = entity.GraceEndsAt
     };
 
     private static JsonSerializerOptions CreateJsonOptions()

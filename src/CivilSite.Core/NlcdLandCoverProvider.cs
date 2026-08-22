@@ -6,6 +6,15 @@ namespace CivilSite.Core;
 
 public sealed class NlcdLandCoverProvider(HttpClient client, ProviderOptions options) : ISiteDataProvider
 {
+    private sealed record RasterSource(
+        string Url,
+        string Layer,
+        string? ImperviousUrl,
+        string? ImperviousLayer,
+        string? Time,
+        string Year,
+        string DatasetVersion,
+        string Region);
     private static readonly IReadOnlyDictionary<int, string> LandCoverClasses = new Dictionary<int, string>
     {
         [11] = "Open Water", [12] = "Perennial Ice/Snow", [21] = "Developed, Open Space",
@@ -38,7 +47,7 @@ public sealed class NlcdLandCoverProvider(HttpClient client, ProviderOptions opt
         var tasks = offsets.Select(async offset =>
         {
             var point = GeoMath.Offset(site.Latitude, site.Longitude, offset.East, offset.North);
-            var response = await QueryAsync(source.Value.Layer, point.Latitude, point.Longitude, cancellationToken);
+            var response = await QueryAsync(source.Layer, source.Url, source.Time, point.Latitude, point.Longitude, cancellationToken);
             return (point.Latitude, point.Longitude, response.Content, response.ElapsedMs, Value: PaletteValue(response.Content));
         }).ToArray();
         var samples = await Task.WhenAll(tasks);
@@ -55,22 +64,22 @@ public sealed class NlcdLandCoverProvider(HttpClient client, ProviderOptions opt
         if (center.HasValue)
         {
             observations.Add(new Observation("center_land_cover", "Center land-cover class", ClassName(center.Value),
-                SourceEffectiveDate: source.Value.Year, Latitude: site.Latitude, Longitude: site.Longitude,
+                SourceEffectiveDate: source.Year, Latitude: site.Latitude, Longitude: site.Longitude,
                 SourceRecordId: center.Value.ToString(CultureInfo.InvariantCulture)));
         }
         foreach (var group in valid.GroupBy(sample => sample.Value!.Value).OrderByDescending(group => group.Count()))
         {
             var percent = group.Count() / (double)valid.Length * 100;
             observations.Add(new Observation($"sample_share_{group.Key}", $"Approximate sampled share · {ClassName(group.Key)}",
-                percent.ToString("F0", CultureInfo.InvariantCulture), "%", "number", SourceEffectiveDate: source.Value.Year,
+                percent.ToString("F0", CultureInfo.InvariantCulture), "%", "number", SourceEffectiveDate: source.Year,
                 PrecisionNote: $"{group.Count()} of {valid.Length} evenly distributed screening samples; not a raster area calculation."));
         }
 
         string? imperviousRaw = null;
         long imperviousLatency = 0;
-        if (!string.IsNullOrWhiteSpace(source.Value.ImperviousLayer))
+        if (!string.IsNullOrWhiteSpace(source.ImperviousLayer) && !string.IsNullOrWhiteSpace(source.ImperviousUrl))
         {
-            var impervious = await QueryAsync(source.Value.ImperviousLayer, site.Latitude, site.Longitude, cancellationToken);
+            var impervious = await QueryAsync(source.ImperviousLayer, source.ImperviousUrl, source.Time, site.Latitude, site.Longitude, cancellationToken);
             imperviousRaw = impervious.Content;
             imperviousLatency = impervious.ElapsedMs;
             var value = PaletteValue(impervious.Content);
@@ -78,26 +87,41 @@ public sealed class NlcdLandCoverProvider(HttpClient client, ProviderOptions opt
             {
                 observations.Add(new Observation("center_impervious_surface", "Center modeled impervious surface",
                     value.Value.ToString(CultureInfo.InvariantCulture), "%", "number", site.Latitude, site.Longitude,
-                    source.Value.Year, "NLCD modeled fractional impervious surface at the center raster cell."));
+                    source.Year, "NLCD modeled fractional impervious surface at the center raster cell."));
             }
         }
 
         var raw = new StringBuilder(string.Join('\n', samples.Select(sample => sample.Content)));
         if (imperviousRaw is not null) raw.AppendLine().Append(imperviousRaw);
+        var warnings = new List<string> { "Sample percentages summarize nine cells and are not parcel-wide or survey-grade area calculations." };
+        var pendingArtifacts = new List<PendingEvidenceArtifact>();
+        try
+        {
+            var map = await GetMapAsync(source, site, cancellationToken);
+            pendingArtifacts.Add(new PendingEvidenceArtifact(
+                "nlcd-land-cover-map", "usgs-nlcd", "land-cover-map", "image/png", map.Content,
+                map.Bounds, source.DatasetVersion, map.SourceUrl, DateTimeOffset.UtcNow));
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
+        {
+            warnings.Add($"The clipped NLCD map image was unavailable ({exception.GetType().Name}); normalized land-cover observations remain valid.");
+        }
+
+        var evidence = ProviderSupport.EvidenceFor("usgs-nlcd", "USGS / MRLC Annual National Land Cover Database", source.Url,
+            raw.ToString(), $"{source.Region} raster samples within the selected screening radius", source.Year,
+            ModuleCatalog.Get(ModuleKey).Disclaimer) with { DatasetVersion = source.DatasetVersion };
         return new ModuleResult(ModuleKey, ModuleStatus.Available,
-            $"NLCD {source.Value.Year} classifies the center as {ClassName(center ?? valid[0].Value!.Value)}; nine-point screening samples were summarized.",
+            $"NLCD {source.Year} classifies the center as {ClassName(center ?? valid[0].Value!.Value)}; nine-point screening samples were summarized.",
             observations,
-            [ProviderSupport.EvidenceFor("usgs-nlcd", "USGS / MRLC National Land Cover Database", options.MrlcWmsUrl,
-                raw.ToString(), $"{source.Value.Region} raster samples within the selected screening radius", source.Value.Year,
-                ModuleCatalog.Get(ModuleKey).Disclaimer)],
+            [evidence],
             [],
-            ["Sample percentages summarize nine cells and are not parcel-wide or survey-grade area calculations."],
+            warnings,
             true,
             samples.Sum(sample => sample.ElapsedMs) + imperviousLatency,
-            site.RadiusMiles);
+            site.RadiusMiles) { PendingArtifacts = pendingArtifacts };
     }
 
-    private async Task<(string Content, long ElapsedMs)> QueryAsync(string layer, double latitude, double longitude, CancellationToken cancellationToken)
+    private async Task<(string Content, long ElapsedMs)> QueryAsync(string layer, string serviceUrl, string? time, double latitude, double longitude, CancellationToken cancellationToken)
     {
         const double delta = 0.001;
         var parameters = new Dictionary<string, string>
@@ -108,7 +132,34 @@ public sealed class NlcdLandCoverProvider(HttpClient client, ProviderOptions opt
             ["width"] = "101", ["height"] = "101", ["i"] = "50", ["j"] = "50",
             ["info_format"] = "application/json", ["feature_count"] = "1"
         };
-        return await ProviderSupport.GetAsync(client, $"{options.MrlcWmsUrl}?{ProviderSupport.Query(parameters)}", cancellationToken);
+        if (!string.IsNullOrWhiteSpace(time)) parameters["time"] = time;
+        return await ProviderSupport.GetAsync(client, $"{serviceUrl}?{ProviderSupport.Query(parameters)}", cancellationToken);
+    }
+
+    private async Task<(byte[] Content, IReadOnlyList<double> Bounds, string SourceUrl)> GetMapAsync(
+        RasterSource source,
+        SiteSnapshot site,
+        CancellationToken cancellationToken)
+    {
+        var latitudeDelta = site.RadiusMiles / 69.0;
+        var longitudeDelta = site.RadiusMiles / Math.Max(1, 69.172 * Math.Cos(site.Latitude * Math.PI / 180));
+        IReadOnlyList<double> bounds =
+        [site.Longitude - longitudeDelta, site.Latitude - latitudeDelta, site.Longitude + longitudeDelta, site.Latitude + latitudeDelta];
+        var parameters = new Dictionary<string, string>
+        {
+            ["service"] = "WMS", ["version"] = "1.3.0", ["request"] = "GetMap",
+            ["layers"] = source.Layer, ["styles"] = string.Empty, ["crs"] = "CRS:84",
+            ["bbox"] = string.Join(',', bounds.Select(value => value.ToString("F7", CultureInfo.InvariantCulture))),
+            ["width"] = "1024", ["height"] = "1024", ["format"] = "image/png", ["transparent"] = "true"
+        };
+        if (!string.IsNullOrWhiteSpace(source.Time)) parameters["time"] = source.Time;
+        var url = $"{source.Url}?{ProviderSupport.Query(parameters)}";
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        if (content.Length < 8 || !content.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+            throw new InvalidDataException("The NLCD map service did not return a PNG image.");
+        return (content, bounds, url);
     }
 
     private static int? PaletteValue(string content)
@@ -124,16 +175,18 @@ public sealed class NlcdLandCoverProvider(HttpClient client, ProviderOptions opt
 
     private static string ClassName(int value) => LandCoverClasses.TryGetValue(value, out var name) ? $"{name} ({value})" : $"Class {value}";
 
-    private static (string Layer, string? ImperviousLayer, string Year, string Region)? SourceFor(SiteSnapshot site)
+    private RasterSource? SourceFor(SiteSnapshot site)
     {
         if (site.Latitude is >= 24 and <= 50 && site.Longitude is >= -125 and <= -66)
-            return ("NLCD_2021_Land_Cover_L48", "NLCD_2021_Impervious_L48", "2021", "conterminous United States");
+            return new RasterSource(options.AnnualNlcdLandCoverWmsUrl, "Land-Cover-Native_conus_year_data",
+                options.AnnualNlcdImperviousWmsUrl, "Fractional-Impervious-Surface-Native_conus_year_data",
+                "2025-01-01T00:00:00.000Z", "2025", "Annual NLCD CU C1.2", "conterminous United States");
         if (site.Latitude is >= 51 and <= 72 && site.Longitude is >= -180 and <= -129)
-            return ("NLCD_2016_Land_Cover_AK", null, "2016", "Alaska");
+            return new RasterSource(options.MrlcWmsUrl, "NLCD_2016_Land_Cover_AK", null, null, null, "2016", "Legacy NLCD 2016 Alaska", "Alaska");
         if (site.Latitude is >= 18 and <= 23 && site.Longitude is >= -161 and <= -154)
-            return ("NLCD_2001_Land_Cover_HI", null, "2001", "Hawaii");
+            return new RasterSource(options.MrlcWmsUrl, "NLCD_2001_Land_Cover_HI", null, null, null, "2001", "Legacy NLCD 2001 Hawaii", "Hawaii");
         if (site.Latitude is >= 17 and <= 19 && site.Longitude is >= -68 and <= -65)
-            return ("NLCD_2001_Land_Cover_PR", null, "2001", "Puerto Rico");
+            return new RasterSource(options.MrlcWmsUrl, "NLCD_2001_Land_Cover_PR", null, null, null, "2001", "Legacy NLCD 2001 Puerto Rico", "Puerto Rico");
         return null;
     }
 }

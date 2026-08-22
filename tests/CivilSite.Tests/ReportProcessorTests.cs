@@ -95,6 +95,69 @@ public sealed class ReportProcessorTests
         Assert.Equal(0, conditions.InvocationCount);
         Assert.Equal("Cached official conditions", saved?.Modules["conditions"].Summary);
         Assert.True(saved?.QuotaCredited);
+        Assert.Equal(DataFreshness.FreshCache, saved?.Modules["conditions"].DataFreshness);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_UsesStaleEvidenceOnlyWhenLiveSourceIsTemporarilyUnavailable()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+        var live = new StubProvider("terrain", ModuleResult.Unavailable("terrain", ModuleStatus.TemporarilyUnavailable,
+            "Timed out", "temporary timeout", true));
+        var evidence = new Evidence("usgs-epqs", "USGS EPQS", "https://epqs.nationalmap.gov/v1/json",
+            DateTimeOffset.UtcNow.AddDays(-2), new string('a', 64), null, "United States", "Screening only");
+        var stale = new ModuleResult("terrain", ModuleStatus.Available, "Earlier terrain", [new("center", "Center", "10", "m")], [evidence], [], [], true, 1);
+
+        await new ReportProcessor(repository, [live], new SystemClock(), new StubCache(null, stale)).ProcessAsync(report.Id, default);
+
+        var result = (await repository.GetReportForProcessingAsync(report.Id, default))!.Modules["terrain"];
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, result.Status);
+        Assert.Equal(DataFreshness.StaleCache, result.DataFreshness);
+        Assert.NotEmpty(result.Observations);
+        Assert.Contains(result.Warnings, warning => warning.Contains("historical evidence", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ProcessAsync_ClassifiesTimeoutExceptionAsRetryableSourceOutage()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+
+        await new ReportProcessor(repository, [new ThrowingProvider("terrain", new TimeoutException("test timeout"))], new SystemClock())
+            .ProcessAsync(report.Id, default);
+
+        var result = (await repository.GetReportForProcessingAsync(report.Id, default))!.Modules["terrain"];
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, result.Status);
+        Assert.Equal("provider_timeout", result.DiagnosticCode);
+        Assert.True(result.Retryable);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_PersistsProviderEvidenceArtifactAndReference()
+    {
+        var repository = new MemoryRepository();
+        var report = CreateReport();
+        await repository.CreateReportAsync(report, default);
+        var bytes = new byte[] { 1, 2, 3, 4 };
+        var evidence = new Evidence("test", "Test", "https://example.test", DateTimeOffset.UnixEpoch,
+            new string('a', 64), null, "Test coverage", "Test disclaimer", DatasetVersion: "v1");
+        var result = new ModuleResult("terrain", ModuleStatus.Available, "Artifact available", [], [evidence], [], [], false, 1)
+        {
+            PendingArtifacts = [new PendingEvidenceArtifact("map", "test", "map", "image/png", bytes, [-1, -1, 1, 1], "v1", "https://example.test/map", DateTimeOffset.UnixEpoch)]
+        };
+        var artifacts = new MemoryArtifactStore();
+
+        await new ReportProcessor(repository, [new StubProvider("terrain", result)], new SystemClock(), null, artifacts)
+            .ProcessAsync(report.Id, default);
+
+        var saved = await repository.GetReportForProcessingAsync(report.Id, default);
+        var reference = Assert.Single(Assert.Single(saved!.Modules["terrain"].Evidence).Artifacts!);
+        Assert.Equal("terrain-map", reference.Id);
+        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant(), reference.Sha256);
+        Assert.Equal(bytes, (await artifacts.GetAsync("user", ArtifactKeys.Evidence(report.Id, "terrain-map"), default))?.Content);
     }
 
     private static ReportDocument CreateReport() => new()
@@ -121,10 +184,17 @@ public sealed class ReportProcessorTests
         }
     }
 
-    private sealed class StubCache(ModuleResult? result) : IProviderResultCache
+    private sealed class StubCache(ModuleResult? result, ModuleResult? stale = null) : IProviderResultCache
     {
         public Task<ModuleResult?> GetAsync(string moduleKey, SiteSnapshot site, CancellationToken cancellationToken) => Task.FromResult(result);
+        public Task<ModuleResult?> GetStaleAsync(string moduleKey, SiteSnapshot site, CancellationToken cancellationToken) => Task.FromResult(stale);
         public Task SetAsync(ModuleResult moduleResult, SiteSnapshot site, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class ThrowingProvider(string moduleKey, Exception exception) : ISiteDataProvider
+    {
+        public string ModuleKey => moduleKey;
+        public Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken) => Task.FromException<ModuleResult>(exception);
     }
 
     private sealed class MemoryRepository : IReportRepository
@@ -151,6 +221,18 @@ public sealed class ReportProcessorTests
         public Task SaveEntitlementAsync(EntitlementDocument entitlement, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> HasWebhookEventAsync(string eventId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<bool> RecordWebhookEventAsync(string eventId, CancellationToken cancellationToken) => Task.FromResult(true);
+        public Task<BillingEventApplyResult> ApplyBillingEventAsync(BillingEventUpdate update, CancellationToken cancellationToken) =>
+            Task.FromResult(new BillingEventApplyResult(true, false, false));
         public Task DeleteAccountAsync(string userId, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class MemoryArtifactStore : IArtifactStore
+    {
+        private readonly Dictionary<string, StoredArtifact> _items = [];
+        public Task SaveAsync(string userId, string key, byte[] content, string contentType, CancellationToken cancellationToken) { _items[$"{userId}:{key}"] = new StoredArtifact(content, contentType); return Task.CompletedTask; }
+        public Task<StoredArtifact?> GetAsync(string userId, string key, CancellationToken cancellationToken) => Task.FromResult(_items.GetValueOrDefault($"{userId}:{key}"));
+        public Task DeleteAsync(string userId, string key, CancellationToken cancellationToken) { _items.Remove($"{userId}:{key}"); return Task.CompletedTask; }
+        public Task DeleteReportAsync(string userId, string reportId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task DeleteUserAsync(string userId, CancellationToken cancellationToken) { foreach (var key in _items.Keys.Where(key => key.StartsWith(userId + ":", StringComparison.Ordinal)).ToArray()) _items.Remove(key); return Task.CompletedTask; }
     }
 }

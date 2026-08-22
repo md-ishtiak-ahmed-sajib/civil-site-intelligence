@@ -1,0 +1,32 @@
+name: Production deployment preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  validate:
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Validate infrastructure templates
+        run: |
+          az bicep build --file infra/bootstrap.bicep --stdout >/dev/null
+          az bicep build --file infra/main.bicep --stdout >/dev/null
+          az bicep build --file infra/budget.bicep --stdout >/dev/null
+      - name: Confirm protected release inputs
+        shell: pwsh
+        run: |
+          if (-not '${{ vars.PRODUCTION_RESOURCE_GROUP }}' -or -not '${{ vars.PRODUCTION_ACR }}') {
+            throw 'Protected production resource-group and registry variables are required.'
+          }
+          Write-Host "Preflight passed for commit $env:GITHUB_SHA. Deployment remains a publisher-approved manual gate."

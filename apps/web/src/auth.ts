@@ -4,6 +4,7 @@ const clientId = import.meta.env.VITE_ENTRA_CLIENT_ID as string | undefined
 const authority = import.meta.env.VITE_ENTRA_AUTHORITY as string | undefined
 const apiScope = import.meta.env.VITE_ENTRA_API_SCOPE as string | undefined
 export const isAuthenticationConfigured = Boolean(clientId && authority && apiScope)
+export const isDemoAuthenticationEnabled = import.meta.env.MODE === 'development' || import.meta.env.VITE_ENABLE_DEMO_AUTH === 'true'
 
 const client = isAuthenticationConfigured ? new PublicClientApplication({
   auth: {
@@ -62,5 +63,7 @@ export function getCurrentAccount(): AccountInfo | undefined {
 
 export async function getApiHeaders(): Promise<Record<string, string>> {
   const token = await getAccessToken()
-  return token ? { Authorization: `Bearer ${token}` } : { 'X-User-Id': 'demo-user' }
+  if (token) return { Authorization: `Bearer ${token}` }
+  if (isDemoAuthenticationEnabled) return { 'X-User-Id': 'demo-user' }
+  throw new Error('Secure sign-in is not configured for this build.')
 }

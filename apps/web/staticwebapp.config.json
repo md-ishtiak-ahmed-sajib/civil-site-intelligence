@@ -4,10 +4,10 @@
     "exclude": ["/api/*", "/*.{css,scss,js,png,gif,ico,jpg,svg,webp,woff,woff2}"]
   },
   "globalHeaders": {
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://*.atlas.microsoft.com; style-src 'self' 'unsafe-inline' https://atlas.microsoft.com; script-src 'self'; connect-src 'self' https://*.atlas.microsoft.com https://*.azure.com https://*.azurecontainerapps.io https://*.ciamlogin.com https://login.microsoftonline.com; frame-src https://*.ciamlogin.com https://login.microsoftonline.com; worker-src 'self' blob:; frame-ancestors 'none'",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://*.atlas.microsoft.com; style-src 'self' 'unsafe-inline' https://atlas.microsoft.com; script-src 'self'; connect-src 'self' https://*.atlas.microsoft.com https://login.microsoftonline.com; frame-src https://login.microsoftonline.com; worker-src 'self' blob:; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    "Permissions-Policy": "geolocation=(self)"
+    "Permissions-Policy": "geolocation=()"
   },
   "mimeTypes": {
     ".webmanifest": "application/manifest+json",

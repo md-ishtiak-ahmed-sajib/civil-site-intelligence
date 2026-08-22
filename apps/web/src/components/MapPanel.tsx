@@ -10,11 +10,13 @@ interface MapPanelProps {
   interactive?: boolean
   onLocationChange?: (latitude: number, longitude: number) => void
   modules?: Record<string, ModuleResult>
+  staticMapUrl?: string
+  historicalSnapshot?: boolean
 }
 
 const moduleColors: Record<string, string> = { flood: '#2878b5', terrain: '#795548', soils: '#a66f26', water: '#1485a8', environment: '#7c4d9b', transportation: '#d06b32', jurisdiction: '#496d85', conditions: '#c05d2d', climate: '#9a6b29', seismicity: '#a24040', air_quality: '#7358a7', solar_resource: '#d49a16', wetlands: '#357d8b', land_cover: '#4d7d3d', local_context: '#2f6e58' }
 
-export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLocationChange, modules }: MapPanelProps) {
+export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLocationChange, modules, staticMapUrl, historicalSnapshot }: MapPanelProps) {
   const mapHost = useRef<HTMLDivElement>(null)
   const mapRef = useRef<import('azure-maps-control').Map | null>(null)
   const markerRef = useRef<{ setOptions: (options: { position: [number, number] }) => void } | null>(null)
@@ -37,14 +39,14 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
   currentValuesRef.current = { latitude, longitude, radiusMiles, radiusOpacity }
 
   useEffect(() => {
-    if (!clientId || !mapHost.current || mapRef.current) return
+    if (historicalSnapshot || !clientId || !mapHost.current || mapRef.current) return
     let disposed = false
     let createdMap: import('azure-maps-control').Map | null = null
     const moduleSources = moduleSourcesRef.current
     const modulePointLayers = modulePointLayersRef.current
     const moduleLineLayers = moduleLineLayersRef.current
     const modulePolygonLayers = modulePolygonLayersRef.current
-    void import('azure-maps-control').then(atlas => {
+    void Promise.all([import('azure-maps-control'), import('azure-maps-control/dist/atlas.min.css')]).then(([atlas]) => {
       if (disposed || !mapHost.current) return
       const initial = currentValuesRef.current
       const map = new atlas.Map(mapHost.current, {
@@ -79,7 +81,7 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
       mapRef.current = map
     })
     return () => { disposed = true; createdMap?.dispose(); mapRef.current = null; radiusSourceRef.current = null; radiusLayerRef.current = null; moduleSources.clear(); modulePointLayers.clear(); moduleLineLayers.clear(); modulePolygonLayers.clear() }
-  }, [clientId, interactive])
+  }, [clientId, historicalSnapshot, interactive])
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return
@@ -165,10 +167,13 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
   }, [moduleOpacity, moduleVisibility])
 
   return <div className="map-panel">
-    {clientId ? <div ref={mapHost} className="azure-map" aria-label="Site map" /> : <FallbackMap latitude={latitude} longitude={longitude} />}
-    <div className="map-tools"><button type="button" aria-expanded={layersOpen} onClick={() => setLayersOpen(value => !value)}><Layer24Regular /> Layers</button><span>{radiusMiles} mi radius</span></div>
-    {layersOpen && <div className="layer-panel"><label><input type="checkbox" checked={radiusVisible} onChange={event => setRadiusVisible(event.target.checked)}/> Screening radius</label>{modules && Object.entries(modules).map(([key, module]) => { const count = module.observations.filter(item => item.geometry || item.latitude != null && item.longitude != null).length; return count > 0 && <label key={key}><input type="checkbox" checked={moduleVisibility[key] !== false} onChange={event => setModuleVisibility(value => ({ ...value, [key]: event.target.checked }))}/><i className="layer-swatch" style={{ background: moduleColors[key] ?? '#3b7562' }}/>{key.replaceAll('_', ' ')} ({count})</label> })}<label><span>Radius opacity</span><input aria-label="Screening radius opacity" type="range" min="0.05" max="0.7" step="0.05" value={radiusOpacity} onChange={event => setRadiusOpacity(Number(event.target.value))}/></label>{modules && <label><span>Observation opacity</span><input aria-label="Observation layer opacity" type="range" min="0.2" max="1" step="0.1" value={moduleOpacity} onChange={event => setModuleOpacity(Number(event.target.value))}/></label>}</div>}
-    {!clientId && <div className="map-config-note"><Warning20Regular /> Add Azure Maps configuration for live basemap</div>}
+    {historicalSnapshot && staticMapUrl
+      ? <img className="static-report-map" src={staticMapUrl} alt={`Historical site map centered at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`} />
+      : clientId ? <div ref={mapHost} className="azure-map" aria-label="Site map" /> : <FallbackMap latitude={latitude} longitude={longitude} />}
+    <div className="map-tools">{!historicalSnapshot && <button type="button" aria-expanded={layersOpen} onClick={() => setLayersOpen(value => !value)}><Layer24Regular /> Layers</button>}<span>{radiusMiles} mi radius</span></div>
+    {!historicalSnapshot && layersOpen && <div className="layer-panel"><label><input type="checkbox" checked={radiusVisible} onChange={event => setRadiusVisible(event.target.checked)}/> Screening radius</label>{modules && Object.entries(modules).map(([key, module]) => { const count = module.observations.filter(item => item.geometry || item.latitude != null && item.longitude != null).length; return count > 0 && <label key={key}><input type="checkbox" checked={moduleVisibility[key] !== false} onChange={event => setModuleVisibility(value => ({ ...value, [key]: event.target.checked }))}/><i className="layer-swatch" style={{ background: moduleColors[key] ?? '#3b7562' }}/>{key.replaceAll('_', ' ')} ({count})</label> })}<label><span>Radius opacity</span><input aria-label="Screening radius opacity" type="range" min="0.05" max="0.7" step="0.05" value={radiusOpacity} onChange={event => setRadiusOpacity(Number(event.target.value))}/></label>{modules && <label><span>Observation opacity</span><input aria-label="Observation layer opacity" type="range" min="0.2" max="1" step="0.1" value={moduleOpacity} onChange={event => setModuleOpacity(Number(event.target.value))}/></label>}</div>}
+    {historicalSnapshot && <div className="map-config-note"><Warning20Regular /> Historical map saved with this report snapshot</div>}
+    {!historicalSnapshot && !clientId && <div className="map-config-note"><Warning20Regular /> Add Azure Maps configuration for live basemap</div>}
   </div>
 }
 

@@ -1,10 +1,47 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+function releaseConfiguration(mode: string, validateBuild: boolean): Plugin {
+  const env = loadEnv(mode, process.cwd(), '')
+  const demo = env.VITE_ENABLE_DEMO_AUTH === 'true'
+  const required = ['VITE_API_BASE_URL', 'VITE_AZURE_MAPS_CLIENT_ID', 'VITE_ENTRA_CLIENT_ID', 'VITE_ENTRA_AUTHORITY', 'VITE_ENTRA_API_SCOPE', 'VITE_PRIVACY_URL', 'VITE_TERMS_URL', 'VITE_SUPPORT_URL']
+  if (validateBuild && demo && mode === 'production') {
+    let localApi = false
+    try { localApi = ['localhost', '127.0.0.1'].includes(new URL(env.VITE_API_BASE_URL).hostname) } catch { /* invalid */ }
+    if (!localApi) throw new Error('Demo authentication is permitted only for a production preview that targets a local API.')
+  }
+  if (validateBuild && !demo && mode === 'production') {
+    const invalid = required.filter(name => {
+      const value = env[name]
+      if (!value) return true
+      if (name.endsWith('_URL') || name === 'VITE_API_BASE_URL' || name === 'VITE_ENTRA_AUTHORITY') {
+        try { return new URL(value).protocol !== 'https:' } catch { return true }
+      }
+      return false
+    })
+    if (invalid.length) throw new Error(`Production PWA configuration is missing or not HTTPS: ${invalid.join(', ')}. Use VITE_ENABLE_DEMO_AUTH=true only for local preview builds.`)
+  }
+
+  const apiOrigin = env.VITE_API_BASE_URL ? new URL(env.VITE_API_BASE_URL).origin : 'http://localhost:5187'
+  const authorityOrigin = env.VITE_ENTRA_AUTHORITY ? new URL(env.VITE_ENTRA_AUTHORITY).origin : 'https://login.microsoftonline.com'
+  const staticWebAppConfig = {
+    navigationFallback: { rewrite: '/index.html', exclude: ['/api/*', '/*.{css,scss,js,png,gif,ico,jpg,svg,webp,woff,woff2}'] },
+    globalHeaders: {
+      'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob: https://*.atlas.microsoft.com; style-src 'self' 'unsafe-inline' https://atlas.microsoft.com; script-src 'self'; connect-src 'self' ${apiOrigin} ${authorityOrigin} https://*.atlas.microsoft.com https://login.microsoftonline.com; frame-src ${authorityOrigin} https://login.microsoftonline.com; worker-src 'self' blob:; frame-ancestors 'none'`,
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'Permissions-Policy': 'geolocation=()',
+    },
+    mimeTypes: { '.webmanifest': 'application/manifest+json', '.geojson': 'application/geo+json' },
+  }
+  return { name: 'civil-site-release-configuration', generateBundle() { this.emitFile({ type: 'asset', fileName: 'staticwebapp.config.json', source: JSON.stringify(staticWebAppConfig, null, 2) }) } }
+}
+
+export default defineConfig(({ command, mode }) => ({
   plugins: [
+    releaseConfiguration(mode, command === 'build'),
     react(),
     VitePWA({
       registerType: 'prompt',
@@ -32,6 +69,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        globIgnores: ['**/atlas-*.js', '**/atlas-*.css'],
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           { urlPattern: ({ url }) => url.pathname.startsWith('/api/'), handler: 'NetworkOnly' },
@@ -45,4 +83,4 @@ export default defineConfig({
       '/api': { target: 'http://localhost:5187', changeOrigin: true },
     },
   },
-})
+}))

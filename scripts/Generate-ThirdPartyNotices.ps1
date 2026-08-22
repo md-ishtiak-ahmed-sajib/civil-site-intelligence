@@ -249,7 +249,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
     $runtimeProjects = @(
         "apps/api/CivilSite.Api.csproj",
-        "apps/worker/CivilSite.Worker.csproj"
+        "apps/worker/CivilSite.Worker.csproj",
+        "tools/CivilSite.FdotIngest/CivilSite.FdotIngest.csproj",
+        "tools/CivilSite.NbiIngest/CivilSite.NbiIngest.csproj",
+        "tools/CivilSite.DbMigrate/CivilSite.DbMigrate.csproj"
     )
     $dotnetPackagesByKey = @{}
 
@@ -309,6 +312,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 $authorsNode = $metadata.SelectSingleNode("*[local-name()='authors']")
                 if ($licenseNode) {
                     $license = [string]$licenseNode.InnerText
+                    if ([string]$licenseNode.GetAttribute("type") -eq "file") {
+                        $declaredLicensePath = Join-Path $packagePath $license
+                        if (Test-Path -LiteralPath $declaredLicensePath -PathType Leaf) {
+                            $declaredLicenseText = Get-Content -LiteralPath $declaredLicensePath -Raw -Encoding UTF8
+                            if ($declaredLicenseText -match 'Apache License\s+Version 2\.0') {
+                                $license = "Apache-2.0"
+                            }
+                            elseif ($declaredLicenseText -match 'Permission is hereby granted, free of charge') {
+                                $license = "MIT"
+                            }
+                            else {
+                                $license = "Package license file: $license"
+                            }
+                        }
+                    }
                 } elseif ($licenseUrlNode) {
                     $license = [string]$licenseUrlNode.InnerText
                 }
@@ -341,7 +359,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     # Supply the corresponding text for runtime packages that do not include a
     # license file in the nupkg. A newly encountered expression intentionally
     # fails generation so it receives explicit review.
-    $apacheArtifactHash = @($noticeArtifacts.Keys | Where-Object {
+    $apacheArtifactHash = @($noticeArtifacts.Keys | Sort-Object | Where-Object {
         $noticeArtifacts[$_].Content -match 'Apache License\s+Version 2\.0, January 2004'
     } | Select-Object -First 1)
     $bsdThreeClauseText = @'
@@ -420,12 +438,29 @@ OR MODIFICATIONS.
         }
     }
 
+    $pdfDockerfilePath = Join-Path $repositoryRoot "apps/pdf-renderer/Dockerfile"
+    $pdfDockerfile = Get-Content -LiteralPath $pdfDockerfilePath -Raw -Encoding UTF8
+    $chromeVersionMatch = [regex]::Match($pdfDockerfile, '(?m)^ARG CHROME_VERSION=([^\r\n]+)$')
+    $chromeChecksumMatch = [regex]::Match($pdfDockerfile, '(?m)^ARG CHROME_HEADLESS_SHELL_SHA256=([0-9a-fA-F]{64})$')
+    if (-not $chromeVersionMatch.Success -or -not $chromeChecksumMatch.Success) {
+        throw "The PDF renderer must pin the Chrome Headless Shell version and SHA-256 checksum."
+    }
+
+    $chromeRuntimeArtifact = [pscustomobject]@{
+        Name = "Chrome Headless Shell"
+        Version = $chromeVersionMatch.Groups[1].Value.Trim()
+        License = "Multiple; bundled LICENSE.headless_shell retained in the container"
+        ProjectUrl = "https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing"
+        Checksum = $chromeChecksumMatch.Groups[1].Value.ToLowerInvariant()
+    }
+    Add-NoticeContent -Component "$($chromeRuntimeArtifact.Name)@$($chromeRuntimeArtifact.Version)" -Content "The Chromium Project`n`nCopyright 2015 The Chromium Authors`n`n$bsdThreeClauseText"
+
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# Third-Party Notices")
     $lines.Add("")
-    $lines.Add("Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from ``pnpm-lock.yaml`` and runtime/native NuGet assets used by the API and worker. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.")
+    $lines.Add("Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from ``pnpm-lock.yaml`` and runtime/native NuGet assets used by the API, worker, migration, and import containers. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.")
     $lines.Add("")
-    $lines.Add("Generated: 2026-08-15")
+    $lines.Add("Generated: $((Get-Date).ToString('yyyy-MM-dd'))")
     $lines.Add("")
     $lines.Add("Regenerate after dependency changes with:")
     $lines.Add("")
@@ -450,6 +485,14 @@ OR MODIFICATIONS.
     foreach ($package in $dotnetPackagesByKey.Values | Sort-Object Name, Version) {
         $lines.Add("| $(Escape-MarkdownCell $package.Name) | $(Escape-MarkdownCell $package.Version) | $(Escape-MarkdownCell $package.License) | $(Escape-MarkdownCell $package.ProjectUrl) | $(Escape-MarkdownCell $package.CopyrightOrAuthor) |")
     }
+    $lines.Add("")
+    $lines.Add("## Container runtime artifacts")
+    $lines.Add("")
+    $lines.Add("| Component | Version | License/notice location | Project URL | SHA-256 |")
+    $lines.Add("|---|---:|---|---|---|")
+    $lines.Add("| $(Escape-MarkdownCell $chromeRuntimeArtifact.Name) | $(Escape-MarkdownCell $chromeRuntimeArtifact.Version) | $(Escape-MarkdownCell $chromeRuntimeArtifact.License) | $(Escape-MarkdownCell $chromeRuntimeArtifact.ProjectUrl) | ``$($chromeRuntimeArtifact.Checksum)`` |")
+    $lines.Add("")
+    $lines.Add("The renderer accepts only trusted, application-generated report HTML and blocks page network requests. The complete upstream ``LICENSE.headless_shell`` remains beside the executable in the private renderer container and must be included in every redistributed renderer image.")
     $lines.Add("")
     $lines.Add("## Package-supplied license and notice texts")
     $lines.Add("")

@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button, Spinner } from '@fluentui/react-components'
 import { BuildingGovernment24Regular, ShieldKeyhole24Regular } from '@fluentui/react-icons'
-import { getCurrentAccount, initializeAuthentication, isAuthenticationConfigured, signIn } from '../auth'
+import { getCurrentAccount, initializeAuthentication, isAuthenticationConfigured, isDemoAuthenticationEnabled, signIn } from '../auth'
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<'loading' | 'signed-in' | 'signed-out' | 'failed'>(isAuthenticationConfigured ? 'loading' : 'signed-in')
+  const [state, setState] = useState<'loading' | 'signed-in' | 'signed-out' | 'failed'>(isAuthenticationConfigured ? 'loading' : isDemoAuthenticationEnabled ? 'signed-in' : 'failed')
   useEffect(() => {
     if (!isAuthenticationConfigured) return
     initializeAuthentication()

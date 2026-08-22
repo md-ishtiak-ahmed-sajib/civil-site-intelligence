@@ -1,0 +1,85 @@
+# Civil Site Intelligence implementation status
+
+Last repository audit: **August 22, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+
+## Implemented in the repository
+
+- React/Fluent PWA, ASP.NET Core API, separate worker, Playwright PDF renderer, SQLite development, PostgreSQL/PostGIS production persistence, Service Bus jobs, non-public owner-scoped artifacts, exports, offline reports, Bicep, and the versioned 15-module registry.
+- U.S.-eligibility resolution before queueing or quota use; Azure Maps U.S.-restricted search; six explicit module statuses; partial reports; immutable snapshots; Free/Pro quotas; and source-specific attention flags.
+- Core providers for FEMA, USDA NRCS, USGS terrain/water, EPA ECHO, and imported FHWA NBI/SNBI; national context providers for Census, NWS, NOAA climate, USGS seismicity, U.S.-filtered AirNow, NREL, NWI, and Annual NLCD.
+- Versioned local-source contracts for NYC, Chicago, pinned Washington, DC, Texas, California, and Florida. Safe-field allowlists, schema checksums, source-year checks, approval states, four-request concurrency, and 100-record truncation prevent silent source replacement.
+- Annual NLCD CONUS Collection 1.2/2025 observations and radius-bounded PNG evidence, with honest legacy/outside-coverage behavior elsewhere.
+- NWS cache separation: location metadata 24 hours, alerts 2 minutes, and forecast/station/observation requests 10 minutes while preserving the original upstream retrieval time.
+- Weekly FDOT RCI/AADT staging and atomic activation; containerized FHWA import from a non-public Blob object; both require deliberate first-schema approval and preserve source version/checksum/original fields.
+- Owner-scoped evidence and static-report-map downloads. When Azure Maps capture succeeds, the same checksum-verified 800×450 report basemap is reused by the production PDF and selected offline copy. It is not a reproduction of the interactive radius or source layers.
+- IndexedDB evidence storage and cleanup for offline-copy removal, logout, and successful account deletion. Offline reports are explicitly historical and do not load the interactive Azure Maps SDK.
+- Production fail-closed validation for authentication, PostgreSQL, Service Bus, Blob, Maps, renderer, telemetry, provider configuration, Stripe, HTTPS origin, and trusted proxy network. Production API/worker replicas do not migrate automatically.
+- Dedicated non-root migration, NBI, FDOT, API, worker, and PDF container images. EF migrations now record PostGIS and hardened billing fields; CI tests empty and prior-version PostGIS upgrades.
+- The private PDF renderer uses a digest-pinned Debian 13/Node base and a SHA-256-pinned current Chrome Headless Shell. Runtime npm/Corepack tooling is removed, the browser's complete bundled license remains in the image, and CI separately gates fixable High/Critical findings while retaining the full scan inventory.
+- Forwarded-header trust, HSTS/HTTPS redirection, exact-origin CORS/CSP, generic correlated production errors, telemetry redaction, HTTPS/allowlisted-host source-link validation, upload pixel limits, partitioned rate limits, and liveness/readiness checks.
+- Stripe SDK signature verification, exact Pro-price validation, transactional/idempotent webhook processing, out-of-order-event handling, seven-day `past_due` grace, recovery/cancellation behavior, and retry-safe subscription cancellation before account deletion.
+- Route-loaded Azure Maps. The roughly 1.69 MB SDK is excluded from the service-worker precache; non-map and offline report views do not request it.
+- Development-only `demo-user` Pro testing now invokes all Pro modules without weakening production Stripe enforcement. The authenticated source-readiness view distinguishes missing keys, imports, schema approvals, plan gates, and recent network degradation without exposing secrets.
+- Terrain preserves a valid center elevation when optional surrounding samples time out, limits perimeter sampling to three concurrent requests, and omits slope when sampling is insufficient. FEMA zone and panel calls degrade independently, Polly timeouts are retryable source outages, and official Flood/Terrain results support clearly labeled stale-cache fallback.
+- The local source-contract tool lists observed schemas and requires the operator to repeat the exact checksum before approval; approved contracts are never silently replaced.
+- The single [owner release checklist](owner-release-checklist.md) records every production input, deployed validation, human approval, and Store gate without placing secrets or private reviewer records in Git.
+- Bicep for private-network PostgreSQL and Blob Storage, dedicated Blob private endpoint/private DNS, disabled public Storage networking, managed identities, Key Vault references, Service Bus, probes, monitoring/alerts, recovery windows, custom domains, budget alerts, and separately run migration/import jobs.
+- Unauthenticated `/privacy`, `/terms`, `/support`, and `/account-data` routes compile directly from the canonical legal/support Markdown. Draft and placeholder text still blocks production publication until qualified review is complete.
+- CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, six non-root container builds, SBOMs, vulnerability scans, and provenance. Deployment images are represented by digest-pinned parameters.
+
+## Verified locally on August 22, 2026
+
+- Release .NET solution build: passed with no warnings or errors.
+- EF pending-model check: passed.
+- Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
+- Deterministic .NET tests: **45 passed**.
+- Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
+- Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
+- Local and fail-closed production PWA builds: passed.
+- The previous local desktop Lighthouse preflight recorded **100 performance, 100 accessibility, and 100 best practices**. The current release bundle and production HTTPS deployment must be measured again.
+- Playwright Chromium release tests: **4 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
+- OpenAPI JSON and TypeScript generation: deterministic and current.
+- JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
+- Azure CLI 2.89.1 and Bicep 0.46.1 are installed; all three Bicep templates compile locally without diagnostics. Azure sign-in and subscription deployment have not occurred.
+- All six production container images built locally and run as non-root users; temporary verification images were removed.
+- The hardened PDF image generated a valid Letter PDF as the non-root runtime user with browser network requests disabled.
+- Third-party notices were regenerated for shipped production projects and retain the Azure Maps license and bundled notices.
+- Local secret scan, ignored-catalog check, signing-file scan, and prohibited private Store-identifier scan passed.
+
+## Repository-controlled validation still required
+
+These items need a deployed release-candidate environment or human review and therefore cannot be truthfully marked complete by local automated tests:
+
+1. Run and retain the full 18-site golden matrix with production provider credentials and current FHWA/FDOT imports.
+2. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
+3. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
+4. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
+5. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
+
+## Repository release corrections
+
+The Projects hero now reports 15 modules, the browser favicon uses the product
+mark, both themes define all referenced CSS variables, the attention-rule label
+includes derived deterministic rules honestly, and Blob public networking is
+disabled behind a dedicated private endpoint. These changes still require the
+latest GitHub CI/security suite and a disposable Azure deployment before they
+are treated as release-validated.
+
+## Owner and external release blockers
+
+The [owner release checklist](owner-release-checklist.md) is the single
+authoritative handoff and evidence index. It covers:
+
+- production ownership and configuration: Azure, domain/DNS, Entra, Maps,
+  Stripe, provider credentials, monitoring, GitHub OIDC, and data imports;
+- source, [professional](../quality/professional-review.md), privacy, legal, and
+  hosted-page approvals; and
+- Partner Center verification, private certification identities, listing
+  assets, PWABuilder packaging, hidden release, and the seven-day soak.
+
+Use the [deployment runbook](../operations/deployment.md), [source-contract
+register](../operations/source-contracts.md), [privacy policy](../legal/privacy-policy.md),
+[terms draft](../legal/terms-of-use-draft.md), and [Store release guide](microsoft-store-release.md)
+for detailed procedures. Do not copy those checklists back into this status file.
+
+Public discoverability remains prohibited until every deployed, professional, legal, provider, security, billing, and Store gate is recorded as approved in the restricted release record.

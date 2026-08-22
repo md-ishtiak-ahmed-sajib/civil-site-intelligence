@@ -46,7 +46,7 @@ public sealed class ServiceBusReportWorker(
         catch (JsonException exception)
         {
             logger.LogWarning(exception, "Dead-lettering a malformed report job {MessageId}.", args.Message.MessageId);
-            await args.DeadLetterMessageAsync(args.Message, "invalid_json", exception.Message, args.CancellationToken);
+            await args.DeadLetterMessageAsync(args.Message, "invalid_json", "The report job payload was malformed.", args.CancellationToken);
         }
         catch (Exception exception)
         {

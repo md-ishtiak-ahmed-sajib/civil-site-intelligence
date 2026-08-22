@@ -21,7 +21,8 @@ The app starts an investigation; it does not finish one.
 
 ## How to create a report
 
-1. Sign in with email or a Microsoft identity.
+1. Sign in through the account methods configured in the production Microsoft
+   Entra tenant. Local Development uses a clearly labeled demo identity instead.
 2. Search for a U.S. address, enter WGS84 latitude/longitude, or select a map point. Non-U.S. sites are rejected before a report run is used.
 3. Choose a radius: **0.25, 0.5, 1, 2, or 5 miles**. The default is 1 mile.
 4. Generate the report. Each source runs independently, so one delayed source does not stop other sections from appearing.
@@ -32,7 +33,7 @@ A new report or refresh uses a run only after at least one entitled source retur
 
 ## What every report includes
 
-- An interactive map with site marker, radius, available source layers, legend, opacity controls, and source links.
+- An interactive map with site marker, radius, available source layers, legend, opacity controls, and source links when Azure Maps is configured; otherwise the app shows a coordinate-based fallback.
 - An immutable snapshot: it preserves what the source returned at the time of the report.
 - An evidence appendix with provider, source link, retrieval time, effective date when available, units, coverage note, checksum, and disclaimer.
 - Source-specific attention items that point to facts needing review. They are not a risk score or an engineering conclusion.
@@ -72,10 +73,10 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | --- | --- | --- | --- |
 | New York City | PLUTO, zoning, DOB permits and violations, traffic counts, street closures, capital projects, and catch basins | Useful urban development and drainage context | Pilot records are not a permit decision, ownership record, or surveyed boundary. |
 | Chicago | Zoning, building permits, building violations, average daily traffic, and roadway-construction moratoriums | Useful nearby development and roadway context | Coverage and fields depend on the live city datasets. |
-| Washington, DC | Zoning, building/occupancy permits, traffic volume, ProTrack projects, MS4 sewer sheds, and storm sewer layers | Brings several city infrastructure views together | Dataset IDs and fields need production pinning and monitoring. |
+| Washington, DC | Zoning, building/occupancy permits, traffic volume, ProTrack projects, MS4 sewer sheds, and storm sewer layers | Brings several city infrastructure views together | IDs/layers are pinned and schema-monitored, but every changed contract still requires manual approval. |
 | Texas | TxDOT roadway inventory and planned projects | Shows public roadway class, available AADT, lanes, surface, and nearby projects | Does not claim statewide zoning or permit coverage. |
 | California | Statewide north/south zoning, General Plan Land Use, and Caltrans AADT | Adds planning and traffic context | Planning polygons are not surveyed site boundaries. |
-| Florida | FDOT AADT and active traffic-monitoring stations | Adds public traffic context | Scheduled roadway-characteristics import remains a release-quality improvement. |
+| Florida | Weekly imported FDOT roadway inventory/AADT plus active traffic-monitoring stations | Adds versioned public roadway and traffic context | Production remains unavailable until the first approved weekly snapshot is imported. It is not a capacity study. |
 | Other U.S. locations | Official Data.gov metadata links where available | Helps discover possible official local sources | Discovery links are not facts about the site and are not evidence. |
 
 ## Product options
@@ -85,20 +86,20 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | Address, coordinates, or map point | Selects the report location | Flexible for early studies and incomplete addresses | The user must choose and document a meaningful point. It is not a parcel boundary. |
 | Screening radius | Sets nearby search area from 0.25 to 5 miles | Focuses on the site or looks at wider surroundings | Large radii can return more records and make review harder. |
 | Interactive map and layers | Shows site marker and available source features | Makes spatial relationships easier to understand | Features are source context, not proof of boundary or jurisdiction. |
-| Attention items | Highlights limited source-native facts, such as FEMA mapping, active alerts, AQI category, or NWI intersection | Helps users notice facts needing review | Not a risk score or engineering conclusion. |
+| Attention items | Applies deterministic rules to FEMA SFHA, sampled terrain slope, NRCS hydric/group-D soils, ECHO formal actions, FHWA condition fields, NWS alerts, AirNow categories, and NWI intersection | Helps users notice facts needing review | Not a risk score or engineering conclusion. Terrain slope is derived from public elevation samples and requires professional review. |
 | Immutable snapshot | Preserves results as they were generated | Supports traceability and repeatable review | A snapshot becomes old; use Refresh when current information matters. |
 | Refresh | Creates a new source snapshot | Checks revised or live sources again | May use a run when usable data returns. It never overwrites the older snapshot. |
 | Evidence appendix | Shows provider, source link, dates, checksum, coverage, and disclaimer | Makes source checking straightforward | Still requires professional interpretation. |
-| PDF | Creates a printable U.S. Letter report | Easy to share and archive | Free PDFs are watermarked and every PDF is only as current as its snapshot. |
+| PDF | Creates a printable report | Easy to share and archive | The production Playwright renderer creates the styled U.S. Letter report; the supported local fallback is reduced and text-only. Free PDFs are watermarked. |
 | CSV and GeoJSON | Exports observations and available geometry | Useful for spreadsheets and GIS | Pro only. A point can be used when full source geometry is unavailable. |
-| Offline copies | Saves a completed user-selected report for reading later | Useful for travel and site visits | New scans and live refreshes are disabled offline; data are historical snapshots. |
+| Offline copies | Saves a completed user-selected report and its required evidence files for reading later | Useful for travel and site visits | New scans and live refreshes are disabled offline; data are historical snapshots. The static basemap is best-effort, so a coordinate fallback may appear. |
 | Light, dark, and high-contrast themes | Changes the display theme | Supports varied working conditions and accessibility preferences | Browser, device, and user settings still affect the final display. |
 | Keyboard support | Enables keyboard-only navigation with visible focus | Improves accessibility and speed | Manual WCAG testing remains a beta release task. |
-| Account export and deletion | Exports application data and removes application projects/reports | Gives users control over stored data | Stripe can retain billing records where legally required; offline copies clear only on devices where the user signs out or deletes the account. |
+| Account export and deletion | Exports application data or cancels Pro immediately and removes application projects/reports | Gives users control over stored data | Account deletion forfeits remaining paid access. Stripe can retain legally required billing records; offline copies clear only on devices where the user signs out or deletes the account. |
 
 ## Free and Pro plans
 
-| Item | Free | Pro — USD $19/month |
+| Item | Free | Pro — displayed product price: USD $19/month |
 | --- | --- | --- |
 | Report runs | 2 per calendar month | 25 per billing month |
 | Saved projects | 5 | 100 |
@@ -108,7 +109,11 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | Company logo on PDF | Not included | Included |
 | CSV and GeoJSON | Not included | Included |
 | Overages | No automatic extra charges | No automatic extra charges |
-| Cancellation | Not applicable | Access continues through the paid period; existing reports remain readable afterward |
+| Cancellation and failed payment | Not applicable | Normal cancellation keeps access through the paid period. A failed payment has a seven-day grace period; account deletion cancels immediately and forfeits the remaining period. Existing reports remain readable. |
+
+The interface currently displays USD $19/month. Before release, the publisher
+must confirm that the configured Stripe Pro Price ID has the intended amount,
+currency, and billing interval.
 
 ## What report statuses mean
 
@@ -121,7 +126,10 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | Not entitled | The feature requires Pro, so no provider call was made | Upgrade only when that context is useful to the project. |
 | Failed | The provider returned an unexpected error or response | Read the warning, retry if appropriate, and never assume the topic is clear. |
 
-An overall report can be **partial** and still be useful. It means at least one source returned evidence while another source was unavailable, outside coverage, or not entitled.
+An overall report can be **partial** and still be useful. In the current code,
+it means at least one module is available while another module is `failed` or
+`temporarily_unavailable`. `no_data`, `outside_coverage`, and `not_entitled`
+stay visible but do not by themselves make the overall report partial.
 
 ## How to get the best results
 
@@ -141,14 +149,16 @@ These are product recommendations, not committed features or dates. Every item n
 
 ### Now — release-quality improvements
 
+The engineering work for the first five items is implemented in the repository. Production validation, source approval, the full golden matrix, and professional review remain release gates; see [implementation status](../release/implementation-status.md).
+
 | Recommendation | Why it matters | Safe delivery condition |
 | --- | --- | --- |
-| Retain clipped NLCD map evidence | Lets offline reports show the land-cover map evidence used by the snapshot | Store a versioned private artifact and retain it with the selected offline copy. |
-| Split NWS caches by data type | Lets alerts refresh quickly while stable point metadata is reused longer | Test stale-data labels, provider outages, and each cache duration separately. |
-| Schedule Florida roadway imports | Makes Florida roadway context more dependable than live-only calls | Record source date/checksum and show dataset age clearly. |
-| Pin and monitor DC source contracts | Prevents renamed or changed layers from quietly changing results | Store approved IDs, URLs, years, and schema checksums; alert on change. |
-| Monitor all pilot schemas | Detects Socrata and ArcGIS changes early | Use versioned field maps, contract tests, and safe unavailable statuses. |
-| Complete quality review | Confirms the product works across real locations and user needs | Run golden-site, accessibility, PDF/map/offline, load, degradation, and interpretation reviews. |
+| Retain clipped NLCD map evidence | Lets offline reports show the land-cover map evidence used by the snapshot | Implemented; production artifact storage, PDF rendering, and offline delivery still require deployed validation. |
+| Split NWS caches by data type | Lets alerts refresh quickly while stable point metadata is reused longer | Implemented and covered by deterministic cache-duration tests. |
+| Schedule Florida roadway imports | Makes Florida roadway context more dependable than live-only calls | Importer and weekly Azure job are implemented; the first production import remains external. |
+| Pin and monitor DC source contracts | Prevents renamed or changed layers from quietly changing results | Pinned registry and schema-change isolation are implemented; source/legal approval remains external. |
+| Monitor all pilot schemas | Detects Socrata and ArcGIS changes early | Versioned registry, safe fields, persistent checks, and alerting are implemented. |
+| Complete quality review | Confirms the product works across real locations and user needs | Remaining: deployed 18-site, manual accessibility, load, security, and professional review. |
 
 ### Next — stronger user workflow
 
@@ -158,7 +168,7 @@ These are product recommendations, not committed features or dates. Every item n
 | Save map-layer presets | Quickly switches between drainage, environment, or local-review views | Keep every layer labeled with its source, date, and limitation. |
 | Add project notes and checklists | Records follow-up tasks and field questions | Keep user notes separate from source observations and evidence. |
 | Source-change notifications | Warns when a source version or local layer changes | Notify about a source change, not an inferred site risk. |
-| Configurable PDF cover pages | Improves client-ready presentation | Preserve the identical snapshot, evidence, and disclaimers in every format. |
+| Configurable PDF cover pages | Improves client-ready presentation | Preserve the same immutable observations, evidence metadata, and disclaimers in every format. |
 | Guided “what to verify next” checklist | Helps new users take practical next steps | Use fixed, source-specific prompts; do not write engineering conclusions. |
 
 ### Later — carefully governed expansion
@@ -186,7 +196,11 @@ These limits make the product more trustworthy: users can see what the data says
 
 ## Related documents
 
-- [README](README.md) — technical overview and local development.
-- [Implementation status](docs/IMPLEMENTATION_STATUS.md) — verified beta work and remaining release gates.
-- [Privacy policy](Privacy.md) — review-ready data-handling policy.
-- [Terms draft](docs/TERMS_DRAFT.md) — commercial terms and product boundary.
+- [Documentation index](../README.md) — map of authoritative project documents.
+- [Repository README](../../README.md) — technical overview and quick start.
+- [Product requirements](requirements.md) — implemented requirements and user flows.
+- [Implementation status](../release/implementation-status.md) — verified beta work and remaining release gates.
+- [Privacy policy](../legal/privacy-policy.md) — review-ready data-handling policy.
+- [Terms draft](../legal/terms-of-use-draft.md) — commercial terms and product boundary.
+- [Support page](../legal/support.md) — account, billing, report, and source-help procedures.
+- [Account data controls](../legal/account-data.md) — export, offline cleanup, and deletion guidance.

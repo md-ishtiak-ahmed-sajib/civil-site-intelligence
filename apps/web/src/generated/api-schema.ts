@@ -264,6 +264,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/{reportId}/artifacts/{artifactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reportId: string;
+                    artifactId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{reportId}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/{reportId}/refresh": {
         parameters: {
             query?: never;
@@ -880,6 +958,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderReadinessInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maps/token": {
         parameters: {
             query?: never;
@@ -1048,6 +1161,8 @@ export interface components {
             radiusMiles: number | string;
             normalizedAddress?: null | string;
         };
+        /** @enum {unknown} */
+        DataFreshness: "live" | "fresh_cache" | "stale_cache" | "imported" | null;
         Evidence: {
             providerId: string;
             providerName: string;
@@ -1058,6 +1173,20 @@ export interface components {
             effectiveDate: null | string;
             coverageNote: string;
             disclaimer: string;
+            datasetVersion?: null | string;
+            schemaChecksum?: null | string;
+            artifacts?: null | components["schemas"]["EvidenceArtifactReference"][];
+        };
+        EvidenceArtifactReference: {
+            id: string;
+            kind: string;
+            contentType: string;
+            sha256: string;
+            bounds: null | (number | string)[];
+            datasetVersion: null | string;
+            sourceUrl: string;
+            /** Format: date-time */
+            retrievedAt: string;
         };
         LocationSearchResult: {
             label: string;
@@ -1088,6 +1217,10 @@ export interface components {
             /** Format: double */
             contextRadiusMiles?: null | number | string;
             subsources?: null | components["schemas"]["SubsourceResult"][];
+            diagnosticCode?: null | string;
+            /** Format: date-time */
+            sourceAttemptedAt?: null | string;
+            dataFreshness?: null | components["schemas"]["DataFreshness"];
         };
         /** @enum {unknown} */
         ModuleStatus: "available" | "no_data" | "outside_coverage" | "temporarily_unavailable" | "not_entitled" | "failed";
@@ -1146,6 +1279,15 @@ export interface components {
             description: string;
             disclaimer: string;
         };
+        ProviderReadinessInfo: {
+            module: string;
+            title: string;
+            state: components["schemas"]["ProviderReadinessState"];
+            summary: string;
+            action?: null | string;
+        };
+        /** @enum {unknown} */
+        ProviderReadinessState: "ready" | "plan_required" | "configuration_required" | "dataset_required" | "approval_required" | "network_degraded";
         ReportDocument: {
             id: string;
             userId: string;
@@ -1203,6 +1345,9 @@ export interface components {
             periodStart: string;
             /** Format: date-time */
             periodEnd: string;
+            billingStatus?: null | string;
+            /** Format: date-time */
+            graceEndsAt?: null | string;
         };
     };
     responses: never;

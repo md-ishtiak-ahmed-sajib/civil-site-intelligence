@@ -1,35 +1,30 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace CivilSite.Core;
 
-public sealed class LocalContextProvider(HttpClient client, ProviderOptions options) : ISiteDataProvider
+public sealed class LocalContextProvider(
+    HttpClient client,
+    ProviderOptions options,
+    Microsoft.EntityFrameworkCore.IDbContextFactory<CivilSiteDbContext>? contextFactory = null) : ISiteDataProvider
 {
-    private sealed record LocalSource(string Key, string Name, string Kind, string Endpoint, string? DatasetId = null, bool PointOnly = false);
+    private sealed record LocalSource(
+        string Key,
+        string Name,
+        string Kind,
+        string Endpoint,
+        string? DatasetId = null,
+        bool PointOnly = false,
+        string? DatasetVersion = null,
+        string? SourceRecordId = null,
+        IReadOnlyList<string>? GeometryFields = null,
+        IReadOnlyList<string>? AllowedOutputFields = null,
+        string Attribution = "",
+        string? ApprovedSchemaChecksum = null);
     private sealed record LocalQueryResult(SubsourceResult Status, IReadOnlyList<Observation> Observations, Evidence? Evidence, IReadOnlyList<string> Warnings, long Latency);
-
-    private static readonly LocalSource[] NycSources =
-    [
-        new("nyc_pluto", "NYC PLUTO planning-lot context", "socrata", "https://data.cityofnewyork.us", "64uk-42ks", true),
-        new("nyc_zoning", "NYC Zoning Tax Lot", "socrata", "https://data.cityofnewyork.us", "fdkv-4t4z", true),
-        new("nyc_dob_permits", "NYC DOB Permit Issuance", "socrata", "https://data.cityofnewyork.us", "ipu4-2q9a"),
-        new("nyc_dob_now", "NYC DOB NOW approved permits", "socrata", "https://data.cityofnewyork.us", "rbx6-tga4"),
-        new("nyc_violations", "NYC DOB violations", "socrata", "https://data.cityofnewyork.us", "3h2n-5cm9"),
-        new("nyc_traffic", "NYC automated traffic counts", "socrata", "https://data.cityofnewyork.us", "7ym2-wayt"),
-        new("nyc_closures", "NYC construction street closures", "socrata", "https://data.cityofnewyork.us", "i6b5-j7bu"),
-        new("nyc_capital", "NYC capital projects", "socrata", "https://data.cityofnewyork.us", "n7gv-k5yt"),
-        new("nyc_catch_basins", "NYC DEP catch basins", "socrata", "https://data.cityofnewyork.us", "2w2g-fk3i")
-    ];
-
-    private static readonly LocalSource[] ChicagoSources =
-    [
-        new("chi_zoning", "Chicago zoning districts", "socrata", "https://data.cityofchicago.org", "dj47-wfun", true),
-        new("chi_permits", "Chicago building permits", "socrata", "https://data.cityofchicago.org", "ydr8-5enu"),
-        new("chi_violations", "Chicago building violations", "socrata", "https://data.cityofchicago.org", "22u3-xenr"),
-        new("chi_traffic", "Chicago average daily traffic", "socrata", "https://data.cityofchicago.org", "gc7y-n4xa"),
-        new("chi_moratorium", "Chicago roadway construction moratoriums", "socrata", "https://data.cityofchicago.org", "ndbz-vy4e")
-    ];
 
     public string ModuleKey => "local_context";
     public PlanLevel RequiredPlan => PlanLevel.Pro;
@@ -44,28 +39,10 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
                 "Retry after the U.S. jurisdiction lookup succeeds.", true);
         }
 
-        var sources = new List<LocalSource>();
-        var place = geography.PlaceName ?? string.Empty;
-        if (geography.StateFips == "36" && place.Contains("New York", StringComparison.OrdinalIgnoreCase)) sources.AddRange(NycSources);
-        if (geography.StateFips == "17" && place.Contains("Chicago", StringComparison.OrdinalIgnoreCase)) sources.AddRange(ChicagoSources);
-        if (geography.StateFips == "11") sources.AddRange(await ResolveDcSourcesAsync(site.CapturedAt.Year, cancellationToken));
-        if (geography.StateFips == "48")
-        {
-            sources.Add(new("txdot_roadway", "TxDOT roadway inventory", "arcgis", options.TxdotRoadwayUrl));
-            sources.Add(new("txdot_projects", "TxDOT planned projects", "arcgis", options.TxdotProjectsUrl));
-        }
-        if (geography.StateFips == "06")
-        {
-            sources.Add(new("california_zoning_north", "California statewide zoning · north", "arcgis", options.CaliforniaZoningNorthUrl, PointOnly: true));
-            sources.Add(new("california_zoning_south", "California statewide zoning · south", "arcgis", options.CaliforniaZoningSouthUrl, PointOnly: true));
-            sources.Add(new("california_general_plan", "California General Plan Land Use", "arcgis", options.CaliforniaGeneralPlanUrl, PointOnly: true));
-            sources.Add(new("caltrans_traffic", "Caltrans Traffic AADT", "arcgis", options.CaltransTrafficUrl));
-        }
-        if (geography.StateFips == "12")
-        {
-            sources.Add(new("fdot_aadt", "FDOT annual average daily traffic", "arcgis", options.FdotTrafficUrl));
-            sources.Add(new("fdot_realtime", "FDOT active traffic monitoring", "arcgis", options.FdotRealtimeTrafficUrl));
-        }
+        var sources = UsSourceContractCatalog.ForGeography(options, geography)
+            .Select(source => new LocalSource(source.Key, source.Name, source.Kind, source.Endpoint, source.DatasetId,
+                source.PointOnly, source.DatasetVersion, source.SourceRecordId, source.GeometryFields,
+                source.AllowedOutputFields, source.Attribution, source.ApprovedSchemaChecksum)).ToList();
 
         using var concurrency = new SemaphoreSlim(4, 4);
         var tasks = sources.Select(async source =>
@@ -73,9 +50,12 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
             await concurrency.WaitAsync(cancellationToken);
             try
             {
-                return source.Kind == "socrata"
-                    ? await QuerySocrataAsync(source, site, cancellationToken)
-                    : await QueryArcGisAsync(source, site, cancellationToken);
+                return source.Kind switch
+                {
+                    "socrata" => await QuerySocrataAsync(source, site, cancellationToken),
+                    "imported" => await QueryImportedAsync(source, site, cancellationToken),
+                    _ => await QueryArcGisAsync(source, site, cancellationToken)
+                };
             }
             finally
             {
@@ -93,8 +73,18 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
 
         if (available.Length == 0)
         {
-            return new ModuleResult(ModuleKey, ModuleStatus.OutsideCoverage,
-                "No configured official local source returned usable information.", observations, evidence, [], warnings, true,
+            var status = sources.Count == 0 ? ModuleStatus.OutsideCoverage
+                : results.Any(result => result.Status.Status is ModuleStatus.TemporarilyUnavailable or ModuleStatus.Failed)
+                    ? ModuleStatus.TemporarilyUnavailable
+                    : ModuleStatus.NoData;
+            var summary = status switch
+            {
+                ModuleStatus.OutsideCoverage => "No factual local pilot pack is configured for this jurisdiction.",
+                ModuleStatus.TemporarilyUnavailable => "Configured local sources require retry or source-contract review.",
+                _ => "Configured local sources responded but returned no matching records."
+            };
+            return new ModuleResult(ModuleKey, status,
+                summary, observations, evidence, [], warnings, true,
                 results.Sum(result => result.Latency), site.RadiusMiles, results.Select(result => result.Status).ToArray());
         }
 
@@ -117,52 +107,99 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
         }
     }
 
-    private async Task<IReadOnlyList<LocalSource>> ResolveDcSourcesAsync(int year, CancellationToken cancellationToken)
+    private async Task<LocalQueryResult> QueryImportedAsync(LocalSource source, SiteSnapshot site, CancellationToken cancellationToken)
     {
-        var queries = new[]
+        if (contextFactory is null)
+            return Failed(source, new InvalidOperationException("The imported-source database is unavailable."));
+        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var latitudeDelta = site.RadiusMiles / 69.0;
+        var longitudeDelta = site.RadiusMiles / Math.Max(1, 69.172 * Math.Cos(site.Latitude * Math.PI / 180));
+        List<ImportedSpatialFeatureEntity> candidates;
+        if (database.Database.IsNpgsql())
         {
-            ("dc_zoning", "DC zoning lookup", "Zoning Lookup Layer"),
-            ("dc_building_permits", $"DC building permits {year}", $"Building Permits in {year}"),
-            ("dc_occupancy_permits", $"DC occupancy permits {year}", $"Occupancy Permits in {year}"),
-            ("dc_traffic", "DC latest traffic volume", "Traffic Volume"),
-            ("dc_projects", "DC ProTrack projects", "ProTrack Project Line"),
-            ("dc_ms4", "DC MS4 sewer shed", "MS4 Sewer Shed"),
-            ("dc_storm_sewer", "DC storm sewer system", "Storm Sewer System")
-        };
-        var output = new List<LocalSource>();
-        foreach (var (key, name, query) in queries)
-        {
-            var url = $"{options.DcOpenDataSearchUrl}?q={Uri.EscapeDataString(query)}&limit=10";
-            var response = await ProviderSupport.GetAsync(client, url, cancellationToken);
-            using var document = JsonDocument.Parse(response.Content);
-            if (!document.RootElement.TryGetProperty("features", out var features)) continue;
-            var match = features.EnumerateArray()
-                .Where(feature => feature.TryGetProperty("properties", out _))
-                .OrderByDescending(feature => ParseYear(ProviderSupport.String(feature.GetProperty("properties"), "title")))
-                .FirstOrDefault(feature =>
-                {
-                    var properties = feature.GetProperty("properties");
-                    var title = ProviderSupport.String(properties, "title") ?? string.Empty;
-                    return title.Contains(query.Replace(year.ToString(CultureInfo.InvariantCulture), string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)
-                        || title.Equals(query, StringComparison.OrdinalIgnoreCase);
-                });
-            if (match.ValueKind != JsonValueKind.Object || !match.TryGetProperty("properties", out var matchProperties)) continue;
-            var endpoint = ProviderSupport.String(matchProperties, "url");
-            if (!string.IsNullOrWhiteSpace(endpoint)) output.Add(new LocalSource(key, name, "arcgis", endpoint.TrimEnd('/') + "/query", PointOnly: key == "dc_zoning"));
+            var center = new NetTopologySuite.Geometries.Point(site.Longitude, site.Latitude) { SRID = 4326 };
+            var radiusMeters = site.RadiusMiles * 1609.344;
+            candidates = await database.ImportedSpatialFeatures.AsNoTracking()
+                .Where(item => item.SourceKey == source.Key && item.IsActive && item.SpatialGeometry != null
+                    && item.SpatialGeometry.Distance(center) <= radiusMeters)
+                .Take(1000).ToListAsync(cancellationToken);
         }
-        return output;
+        else
+        {
+            candidates = await database.ImportedSpatialFeatures.AsNoTracking()
+                .Where(item => item.SourceKey == source.Key && item.IsActive
+                    && item.Latitude >= site.Latitude - latitudeDelta && item.Latitude <= site.Latitude + latitudeDelta
+                    && item.Longitude >= site.Longitude - longitudeDelta && item.Longitude <= site.Longitude + longitudeDelta)
+                .Take(1000).ToListAsync(cancellationToken);
+        }
+        var matches = candidates.Select(item => new
+            {
+                Item = item,
+                Distance = item.Latitude.HasValue && item.Longitude.HasValue
+                    ? GeoMath.DistanceMeters(site.Latitude, site.Longitude, item.Latitude.Value, item.Longitude.Value) / 1609.344
+                    : double.MaxValue
+            })
+            .Where(item => item.Distance <= site.RadiusMiles)
+            .OrderBy(item => item.Distance).ToArray();
+        var selected = matches.Take(100).ToArray();
+        var observations = selected.Select((match, index) =>
+        {
+            var attributes = JsonSerializer.Deserialize<JsonElement>(match.Item.ApprovedFieldsJson);
+            var geometry = JsonSerializer.Deserialize<JsonElement>(match.Item.GeometryJson);
+            return new Observation($"{source.Key}_{index + 1}", source.Name, DisplayValue(attributes), ValueType: "feature",
+                Latitude: match.Item.Latitude, Longitude: match.Item.Longitude, Geometry: geometry.ValueKind == JsonValueKind.Null ? null : geometry,
+                DistanceMiles: match.Distance, SourceEffectiveDate: match.Item.DatasetVersion, SourceRecordId: match.Item.SourceRecordId);
+        }).ToArray();
+        var version = selected.FirstOrDefault()?.Item.DatasetVersion
+            ?? await database.SourceDatasetVersions.Where(item => item.Provider == source.Key).Select(item => item.Version).FirstOrDefaultAsync(cancellationToken);
+        var checksum = selected.FirstOrDefault()?.Item.SchemaChecksum
+            ?? await database.SourceContractChecks.Where(item => item.SourceKey == source.Key).Select(item => item.SchemaChecksum).FirstOrDefaultAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(version))
+            return new LocalQueryResult(new SubsourceResult(source.Key, source.Name, ModuleStatus.TemporarilyUnavailable,
+                "The approved weekly FDOT snapshot has not been imported yet.", source.Endpoint), [], null,
+                ["Run the FDOT ingestion job before enabling the Florida production pack."], 0);
+        var status = selected.Length == 0 ? ModuleStatus.NoData : ModuleStatus.Available;
+        var summary = selected.Length == 0 ? "No imported FDOT roadway centerline was found in the selected radius."
+            : $"{selected.Length} of {matches.Length} nearby imported FDOT roadway record{(matches.Length == 1 ? string.Empty : "s")} returned.";
+        var evidenceMaterial = string.Join('|', selected.Select(item => item.Item.SourceRecordId));
+        var evidence = ProviderSupport.EvidenceFor(source.Key, source.Name, source.Endpoint, evidenceMaterial,
+            "Official weekly FDOT RCI snapshot queried from the application database", version, ModuleCatalog.Get(ModuleKey).Disclaimer) with
+        {
+            DatasetVersion = version,
+            SchemaChecksum = checksum
+        };
+        return new LocalQueryResult(new SubsourceResult(source.Key, source.Name, status, summary, source.Endpoint), observations,
+            evidence, matches.Length > selected.Length ? [$"Result truncated to {selected.Length} of {matches.Length} matching records."] : [], 0);
     }
 
     private async Task<LocalQueryResult> QueryArcGisAsync(LocalSource source, SiteSnapshot site, CancellationToken cancellationToken)
     {
         try
         {
+            var metadataUrl = source.Endpoint.EndsWith("/query", StringComparison.OrdinalIgnoreCase)
+                ? source.Endpoint[..^6] + "?f=json"
+                : source.Endpoint.TrimEnd('/') + "?f=json";
+            var metadata = await ProviderSupport.GetAsync(client, metadataUrl, cancellationToken);
+            using var metadataDocument = JsonDocument.Parse(metadata.Content);
+            var fields = metadataDocument.RootElement.TryGetProperty("fields", out var fieldCollection)
+                ? fieldCollection.EnumerateArray().ToArray()
+                : [];
+            var approvedFields = fields
+                .Select(field => ProviderSupport.String(field, "name"))
+                .Where(name => !string.IsNullOrWhiteSpace(name) && AllowedField(source, name!))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (approvedFields.Length == 0)
+                throw new JsonException("The ArcGIS schema contains no approved public fields from source-contract v1.");
+            var schemaFields = fields.Select(field => $"{ProviderSupport.String(field, "name")}:{ProviderSupport.String(field, "type")}").ToArray();
+            var schemaChecksum = SchemaChecksum(schemaFields);
+            if (await SchemaChangedAsync(source, schemaChecksum, schemaFields, cancellationToken)) return SchemaChanged(source, schemaChecksum);
             var parameters = new Dictionary<string, string>
             {
                 ["where"] = "1=1",
                 ["geometry"] = $"{site.Longitude.ToString("F7", CultureInfo.InvariantCulture)},{site.Latitude.ToString("F7", CultureInfo.InvariantCulture)}",
                 ["geometryType"] = "esriGeometryPoint", ["inSR"] = "4326",
-                ["spatialRel"] = "esriSpatialRelIntersects", ["outFields"] = "*",
+                ["spatialRel"] = "esriSpatialRelIntersects", ["outFields"] = string.Join(',', approvedFields),
                 ["returnGeometry"] = "true", ["outSR"] = "4326", ["resultRecordCount"] = "100", ["f"] = "json"
             };
             if (!source.PointOnly)
@@ -202,15 +239,21 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
             var summary = features.Length == 0
                 ? $"No matching feature {spatialScope}."
                 : $"{features.Length} of {returnedTotal} matching record{(returnedTotal == 1 ? string.Empty : "s")} returned {spatialScope}.";
-            var raw = new StringBuilder(response.Content).AppendLine().Append(countResponse.Content).ToString();
+            var raw = new StringBuilder(metadata.Content).AppendLine().Append(response.Content).AppendLine().Append(countResponse.Content).ToString();
+            var evidence = ProviderSupport.EvidenceFor(source.Key, source.Name, source.Endpoint, raw,
+                source.PointOnly ? "Official ArcGIS feature query at the selected point" : "Official ArcGIS feature query within the selected screening radius",
+                source.DatasetVersion, ModuleCatalog.Get(ModuleKey).Disclaimer) with
+            {
+                DatasetVersion = source.DatasetVersion ?? source.SourceRecordId ?? "source-contract-v1",
+                SchemaChecksum = schemaChecksum
+            };
             return new LocalQueryResult(new SubsourceResult(source.Key, source.Name, status, summary, source.Endpoint), observations,
-                ProviderSupport.EvidenceFor(source.Key, source.Name, source.Endpoint, raw,
-                    source.PointOnly ? "Official ArcGIS feature query at the selected point" : "Official ArcGIS feature query within the selected screening radius",
-                    disclaimer: ModuleCatalog.Get(ModuleKey).Disclaimer),
+                evidence,
                 total > features.Length ? [$"Result truncated to {features.Length} of {total} matching records."] : [],
-                response.ElapsedMs + countResponse.ElapsedMs);
+                metadata.ElapsedMs + response.ElapsedMs + countResponse.ElapsedMs);
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException
+            || exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             return Failed(source, exception);
         }
@@ -227,16 +270,24 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
             var spatial = columns.EnumerateArray().FirstOrDefault(column =>
             {
                 var type = ProviderSupport.String(column, "dataTypeName") ?? string.Empty;
-                return type is "point" or "multipolygon" or "polygon" or "line" or "multiline";
+                var name = ProviderSupport.String(column, "fieldName") ?? string.Empty;
+                return (type is "point" or "multipolygon" or "polygon" or "line" or "multiline")
+                    && (source.GeometryFields?.Contains(name, StringComparer.OrdinalIgnoreCase) ?? false);
             });
             if (spatial.ValueKind != JsonValueKind.Object)
             {
-                return new LocalQueryResult(new SubsourceResult(source.Key, source.Name, ModuleStatus.NoData,
-                    "The official dataset exposes no queryable public geometry.", metadataUrl), [],
-                    ProviderSupport.EvidenceFor(source.Key, source.Name, metadataUrl, metadata.Content,
-                        "Official Socrata dataset metadata", disclaimer: ModuleCatalog.Get(ModuleKey).Disclaimer), [], metadata.ElapsedMs);
+                throw new JsonException("The pinned Socrata geometry field is absent or changed.");
             }
             var field = ProviderSupport.String(spatial, "fieldName") ?? throw new JsonException("Spatial field has no field name.");
+            var approvedFields = columns.EnumerateArray()
+                .Select(column => ProviderSupport.String(column, "fieldName"))
+                .Where(name => !string.IsNullOrWhiteSpace(name) && (string.Equals(name, field, StringComparison.OrdinalIgnoreCase) || AllowedField(source, name!)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var schemaFields = columns.EnumerateArray().Select(column =>
+                $"{ProviderSupport.String(column, "fieldName")}:{ProviderSupport.String(column, "dataTypeName")}").ToArray();
+            var schemaChecksum = SchemaChecksum(schemaFields);
+            if (await SchemaChangedAsync(source, schemaChecksum, schemaFields, cancellationToken)) return SchemaChanged(source, schemaChecksum);
             var spatialType = ProviderSupport.String(spatial, "dataTypeName") ?? "point";
             string predicate;
             if (spatialType == "point")
@@ -251,7 +302,8 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
                     : CircleWkt(site, 36);
                 predicate = $"intersects({field}, '{spatialWkt}')";
             }
-            var dataUrl = $"{source.Endpoint}/resource/{source.DatasetId}.json?$limit=100&$where={Uri.EscapeDataString(predicate)}";
+            var select = Uri.EscapeDataString(string.Join(',', approvedFields));
+            var dataUrl = $"{source.Endpoint}/resource/{source.DatasetId}.json?$select={select}&$limit=100&$where={Uri.EscapeDataString(predicate)}";
             var countUrl = $"{source.Endpoint}/resource/{source.DatasetId}.json?$select=count(*)%20as%20total&$where={Uri.EscapeDataString(predicate)}";
             var responses = await Task.WhenAll(
                 ProviderSupport.GetAsync(client, dataUrl, cancellationToken),
@@ -272,16 +324,22 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
             var raw = new StringBuilder(metadata.Content).AppendLine().Append(data.Content).AppendLine().Append(countData.Content).ToString();
             var spatialScope = source.PointOnly ? "at the selected point" : "in the selected radius";
             var returnedTotal = Math.Max(total, records.Length);
+            var evidence = ProviderSupport.EvidenceFor(source.Key, source.Name, dataUrl, raw,
+                source.PointOnly ? "Official Socrata spatial query at the selected point" : "Official Socrata spatial query within the selected screening radius",
+                source.DatasetVersion, ModuleCatalog.Get(ModuleKey).Disclaimer) with
+            {
+                DatasetVersion = source.DatasetVersion ?? $"Socrata {source.DatasetId}",
+                SchemaChecksum = schemaChecksum
+            };
             return new LocalQueryResult(new SubsourceResult(source.Key, source.Name, status,
                 records.Length == 0 ? $"No matching record {spatialScope}." : $"{records.Length} of {returnedTotal} matching record{(returnedTotal == 1 ? string.Empty : "s")} returned {spatialScope}.", dataUrl),
                 observations,
-                ProviderSupport.EvidenceFor(source.Key, source.Name, dataUrl, raw,
-                    source.PointOnly ? "Official Socrata spatial query at the selected point" : "Official Socrata spatial query within the selected screening radius",
-                    disclaimer: ModuleCatalog.Get(ModuleKey).Disclaimer),
+                evidence,
                 total > records.Length ? [$"Result truncated to {records.Length} of {total} matching records."] : [],
                 metadata.ElapsedMs + data.ElapsedMs + countData.ElapsedMs);
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException
+            || exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             return Failed(source, exception);
         }
@@ -312,7 +370,8 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
                     "Metadata discovery scoped to the resolved U.S. jurisdiction", disclaimer: "Catalog metadata and links are discovery only and are not observations about the site."),
                 ["Data.gov catalog matches are links only and do not affect attention flags or factual site conclusions."], response.ElapsedMs);
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException
+            || exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             return Failed(new LocalSource("data_gov_discovery", "Data.gov official dataset discovery", "catalog", url), exception);
         }
@@ -403,13 +462,66 @@ public sealed class LocalContextProvider(HttpClient client, ProviderOptions opti
     private static double? Number(JsonElement element, string property) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.TryGetDouble(out var parsed) ? parsed : null;
 
-    private static int ParseYear(string? value)
+    private static bool AllowedField(LocalSource source, string name) =>
+        !Sensitive(name) && (source.AllowedOutputFields?.Contains(name, StringComparer.OrdinalIgnoreCase) ?? false);
+
+    private static string SchemaChecksum(IEnumerable<string> fields)
     {
-        if (value is null) return 0;
-        for (var year = DateTime.UtcNow.Year + 1; year >= 2000; year--)
-            if (value.Contains(year.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)) return year;
-        return 0;
+        var contract = string.Join('|', fields.Order(StringComparer.OrdinalIgnoreCase));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(contract))).ToLowerInvariant();
     }
+
+    private async Task<bool> SchemaChangedAsync(LocalSource source, string observedChecksum, IReadOnlyList<string> observedFields, CancellationToken cancellationToken)
+    {
+        var pinnedMismatch = !string.IsNullOrWhiteSpace(source.ApprovedSchemaChecksum)
+            && !string.Equals(source.ApprovedSchemaChecksum, observedChecksum, StringComparison.Ordinal);
+        if (contextFactory is null) return pinnedMismatch;
+        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var contract = await database.SourceContractChecks.SingleOrDefaultAsync(item => item.SourceKey == source.Key, cancellationToken);
+        var approved = contract is not null
+            && string.Equals(contract.SchemaChecksum, observedChecksum, StringComparison.Ordinal)
+            && string.Equals(contract.Status, "approved", StringComparison.OrdinalIgnoreCase)
+            && !pinnedMismatch;
+        if (approved) return false;
+
+        if (contract is null)
+        {
+            contract = new SourceContractCheckEntity
+            {
+                SourceKey = source.Key,
+                Endpoint = source.Endpoint,
+                DatasetVersion = source.DatasetVersion,
+                SchemaChecksum = observedChecksum,
+                Status = "pending",
+                Message = DescribeSchema(observedFields),
+                CheckedAt = DateTimeOffset.UtcNow
+            };
+            database.SourceContractChecks.Add(contract);
+        }
+        else if (!string.Equals(contract.Status, "approved", StringComparison.OrdinalIgnoreCase)
+            && (!string.Equals(contract.SchemaChecksum, observedChecksum, StringComparison.Ordinal) || pinnedMismatch))
+        {
+            contract.Endpoint = source.Endpoint;
+            contract.DatasetVersion = source.DatasetVersion;
+            contract.SchemaChecksum = observedChecksum;
+            contract.Status = "pending";
+            contract.Message = DescribeSchema(observedFields);
+            contract.CheckedAt = DateTimeOffset.UtcNow;
+        }
+        await database.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private static string DescribeSchema(IReadOnlyList<string> fields)
+    {
+        var description = $"Observed fields: {string.Join(", ", fields.Order(StringComparer.OrdinalIgnoreCase))}";
+        return description.Length <= 1000 ? description : $"{description[..970]}… (field list truncated; checksum covers the complete schema)";
+    }
+
+    private static LocalQueryResult SchemaChanged(LocalSource source, string observedChecksum) => new(
+        new SubsourceResult(source.Key, source.Name, ModuleStatus.TemporarilyUnavailable,
+            "The source schema changed and requires manual approval before records can be shown.", source.Endpoint), [], null,
+        [$"Observed schema checksum {observedChecksum}; the pinned source contract was not changed automatically."], 0);
 
     private static string CircleWkt(SiteSnapshot site, int vertices)
     {

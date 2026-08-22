@@ -18,7 +18,10 @@ public sealed class NrelSolarResourceProvider(HttpClient client, ProviderOptions
         {
             return ModuleResult.Unavailable(ModuleKey, ModuleStatus.TemporarilyUnavailable,
                 "NREL solar resource is not configured.",
-                "A production NREL API key must be stored server-side before this module can run.", true);
+                "A production NREL API key must be stored server-side before this module can run.", true) with
+            {
+                DiagnosticCode = "configuration_required"
+            };
         }
 
         var tilt = Math.Clamp(Math.Abs(site.Latitude), 0, 90);

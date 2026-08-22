@@ -1,8 +1,8 @@
 # Third-Party Notices
 
-Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from `pnpm-lock.yaml` and runtime/native NuGet assets used by the API and worker. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.
+Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from `pnpm-lock.yaml` and runtime/native NuGet assets used by the API, worker, migration, and import containers. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.
 
-Generated: 2026-08-15
+Generated: 2026-08-21
 
 Regenerate after dependency changes with:
 
@@ -129,10 +129,10 @@ This file is informational and does not replace the license text included with a
 | embla-carousel-autoplay | 8.6.0 | MIT | https://www.embla-carousel.com | David Jerleke |
 | embla-carousel-fade | 8.6.0 | MIT | https://www.embla-carousel.com | David Jerleke |
 | encodeurl | 2.0.0 | MIT | https://github.com/pillarjs/encodeurl#readme | N/A |
-| escape-html | 1.0.3 | MIT | https://github.com/component/escape-html#readme | N/A |
 | es-define-property | 1.0.1 | MIT | https://github.com/ljharb/es-define-property#readme | Jordan Harband |
 | es-errors | 1.3.0 | MIT | https://github.com/ljharb/es-errors#readme | Jordan Harband |
 | es-object-atoms | 1.1.2 | MIT | https://github.com/ljharb/es-object-atoms#readme | Jordan Harband |
+| escape-html | 1.0.3 | MIT | https://github.com/component/escape-html#readme | N/A |
 | etag | 1.8.1 | MIT | https://github.com/jshttp/etag#readme | N/A |
 | express | 5.2.1 | MIT | https://expressjs.com/ | TJ Holowaychuk |
 | finalhandler | 2.1.1 | MIT | https://github.com/pillarjs/finalhandler#readme | Douglas Christopher Wilson |
@@ -142,8 +142,8 @@ This file is informational and does not replace the license text included with a
 | get-intrinsic | 1.3.0 | MIT | https://github.com/ljharb/get-intrinsic#readme | Jordan Harband |
 | get-proto | 1.0.1 | MIT | https://github.com/ljharb/get-proto#readme | Jordan Harband |
 | gopd | 1.2.0 | MIT | https://github.com/ljharb/gopd#readme | Jordan Harband |
-| hasown | 2.0.4 | MIT | https://github.com/inspect-js/hasOwn#readme | Jordan Harband |
 | has-symbols | 1.1.0 | MIT | https://github.com/ljharb/has-symbols#readme | Jordan Harband |
+| hasown | 2.0.4 | MIT | https://github.com/inspect-js/hasOwn#readme | Jordan Harband |
 | http-errors | 2.0.1 | MIT | https://github.com/jshttp/http-errors#readme | Jonathan Ong |
 | iconv-lite | 0.7.3 | MIT | https://github.com/pillarjs/iconv-lite | Alexander Shtuchkin |
 | inherits | 2.0.4 | ISC | https://github.com/isaacs/inherits#readme | N/A |
@@ -160,8 +160,8 @@ This file is informational and does not replace the license text included with a
 | ms | 2.1.3 | MIT | https://github.com/vercel/ms#readme | N/A |
 | negotiator | 1.0.0 | MIT | https://github.com/jshttp/negotiator#readme | N/A |
 | object-inspect | 1.13.4 | MIT | https://github.com/inspect-js/object-inspect | James Halliday |
-| once | 1.4.0 | ISC | https://github.com/isaacs/once#readme | Isaac Z. Schlueter |
 | on-finished | 2.4.1 | MIT | https://github.com/jshttp/on-finished#readme | N/A |
+| once | 1.4.0 | ISC | https://github.com/isaacs/once#readme | Isaac Z. Schlueter |
 | openapi-fetch | 0.17.0 | MIT | https://openapi-ts.dev | Drew Powers |
 | openapi-typescript-helpers | 0.1.0 | MIT | https://openapi-ts.dev | Drew Powers |
 | parseurl | 1.3.3 | MIT | https://github.com/pillarjs/parseurl#readme | N/A |
@@ -206,6 +206,7 @@ This file is informational and does not replace the license text included with a
 
 | Package | Version | License | Project URL | Copyright/author metadata |
 |---|---:|---|---|---|
+| Azure.Core | 1.55.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.55.0/sdk/core/Azure.Core/README.md | © Microsoft Corporation. All rights reserved. |
 | Azure.Core | 1.60.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.60.0/sdk/core/Azure.Core/README.md | © Microsoft Corporation. All rights reserved. |
 | Azure.Core.Amqp | 1.3.1 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core.Amqp_1.3.1/sdk/core/Azure.Core.Amqp/README.md | © Microsoft Corporation. All rights reserved. |
 | Azure.Identity | 1.21.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Identity_1.21.0/sdk/identity/Azure.Identity/README.md | © Microsoft Corporation. All rights reserved. |
@@ -218,6 +219,7 @@ This file is informational and does not replace the license text included with a
 | Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.11 | MIT | https://asp.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.AspNetCore.OpenApi | 10.0.11 | MIT | https://asp.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Azure.Amqp | 2.7.0 | MIT | https://github.com/Azure/azure-amqp | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.9 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Bcl.Cryptography | 10.0.2 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Build.Framework | 18.0.2 | MIT | http://go.microsoft.com/fwlink/?LinkId=624683 | © Microsoft Corporation. All rights reserved. |
@@ -251,12 +253,15 @@ This file is informational and does not replace the license text included with a
 | Microsoft.Extensions.DependencyModel | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Diagnostics | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Diagnostics.Abstractions | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Extensions.Diagnostics.Abstractions | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Diagnostics.ExceptionSummarization | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.FileProviders.Abstractions | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Extensions.FileProviders.Abstractions | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.FileProviders.Physical | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.FileSystemGlobbing | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Hosting | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Hosting.Abstractions | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Extensions.Hosting.Abstractions | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Http | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Http.Diagnostics | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Http.Resilience | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
@@ -274,7 +279,9 @@ This file is informational and does not replace the license text included with a
 | Microsoft.Extensions.Resilience | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Telemetry | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Telemetry.Abstractions | 10.1.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Identity.Client | 4.83.1 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Identity.Client | 4.84.2 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Identity.Client.Extensions.Msal | 4.83.1 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Identity.Client.Extensions.Msal | 4.84.2 | MIT | https://go.microsoft.com/fwlink/?linkid=844761 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.IdentityModel.Abstractions | 8.14.0 | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | © Microsoft Corporation. All rights reserved. |
 | Microsoft.IdentityModel.Abstractions | 8.19.2 | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | © Microsoft Corporation. All rights reserved. |
@@ -286,9 +293,13 @@ This file is informational and does not replace the license text included with a
 | Microsoft.OpenApi | 2.7.5 | MIT | https://github.com/Microsoft/OpenAPI.NET | © Microsoft Corporation. All rights reserved. |
 | Microsoft.VisualStudio.SolutionPersistence | 1.0.52 | MIT | https://github.com/microsoft/vs-solutionpersistence | © Microsoft Corporation. All rights reserved. |
 | Mono.TextTemplating | 3.0.0 | MIT | https://github.com/mono/t4 | Mikayla Hutchinson |
+| NetTopologySuite | 2.6.0 | BSD-3-Clause | https://www.nuget.org/packages/NetTopologySuite/2.6.0 | Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta |
+| NetTopologySuite.IO.PostGis | 2.1.0 | BSD-3-Clause | https://www.nuget.org/packages/NetTopologySuite.IO.PostGis/2.1.0 | Copyright © 2021 NetTopologySuite - Team |
 | Newtonsoft.Json | 13.0.4 | MIT | https://www.newtonsoft.com/json | Copyright © James Newton-King 2008 |
 | Npgsql | 10.0.0 | PostgreSQL | https://github.com/npgsql/npgsql | Copyright 2025 © The Npgsql Development Team |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.0 | PostgreSQL | https://github.com/npgsql/efcore.pg | Copyright 2025 © The Npgsql Development Team |
+| Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite | 10.0.0 | PostgreSQL | https://github.com/npgsql/efcore.pg | Copyright 2025 © The Npgsql Development Team |
+| Npgsql.NetTopologySuite | 10.0.0 | PostgreSQL | https://github.com/npgsql/npgsql | Copyright 2025 © The Npgsql Development Team |
 | OpenTelemetry | 1.15.3 | Apache-2.0 | https://opentelemetry.io/ | Copyright The OpenTelemetry Authors |
 | OpenTelemetry.Api | 1.15.3 | Apache-2.0 | https://opentelemetry.io/ | Copyright The OpenTelemetry Authors |
 | OpenTelemetry.Api.ProviderBuilderExtensions | 1.15.3 | Apache-2.0 | https://opentelemetry.io/ | Copyright The OpenTelemetry Authors |
@@ -304,6 +315,8 @@ This file is informational and does not replace the license text included with a
 | SQLitePCLRaw.core | 2.1.12 | Apache-2.0 | https://www.nuget.org/packages/SQLitePCLRaw.core/2.1.12 | Copyright 2014-2024 SourceGear, LLC |
 | SQLitePCLRaw.lib.e_sqlite3 | 2.1.12 | Apache-2.0 | https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/2.1.12 | Copyright 2014-2024 SourceGear, LLC |
 | SQLitePCLRaw.provider.e_sqlite3 | 2.1.12 | Apache-2.0 | https://www.nuget.org/packages/SQLitePCLRaw.provider.e_sqlite3/2.1.12 | Copyright 2014-2024 SourceGear, LLC |
+| Stripe.net | 52.3.0 | Apache-2.0 | https://github.com/stripe/stripe-dotnet | Stripe, Jayme Davis |
+| System.ClientModel | 1.11.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.11.0/sdk/core/System.ClientModel/README.md | © Microsoft Corporation. All rights reserved. |
 | System.ClientModel | 1.14.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.14.0/sdk/core/System.ClientModel/README.md | © Microsoft Corporation. All rights reserved. |
 | System.CodeDom | 6.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Composition | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
@@ -312,12 +325,23 @@ This file is informational and does not replace the license text included with a
 | System.Composition.Hosting | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Composition.Runtime | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Composition.TypedParts | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| System.Configuration.ConfigurationManager | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Diagnostics.EventLog | 10.0.11 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.IdentityModel.Tokens.Jwt | 8.19.2 | MIT | https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet | © Microsoft Corporation. All rights reserved. |
 | System.IO.Hashing | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+| System.Memory.Data | 10.0.3 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Memory.Data | 10.0.9 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Security.Cryptography.ProtectedData | 4.5.0 | https://github.com/dotnet/corefx/blob/master/LICENSE.TXT | https://dot.net/ | © Microsoft Corporation.  All rights reserved. |
+| System.Security.Cryptography.ProtectedData | 9.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
 | System.Threading.RateLimiting | 8.0.0 | MIT | https://dot.net/ | © Microsoft Corporation. All rights reserved. |
+
+## Container runtime artifacts
+
+| Component | Version | License/notice location | Project URL | SHA-256 |
+|---|---:|---|---|---|
+| Chrome Headless Shell | 152.0.7977.42 | Multiple; bundled LICENSE.headless_shell retained in the container | https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing | `129686a270d84ac4637c614802c554634aa827aa13214216f81e0a0b9410f8cf` |
+
+The renderer accepts only trusted, application-generated report HTML and blocks page network requests. The complete upstream `LICENSE.headless_shell` remains beside the executable in the private renderer container and must be included in every redistributed renderer image.
 
 ## Package-supplied license and notice texts
 
@@ -564,6 +588,41 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Note: Usage of the fonts and icons referenced in Fluent UI React is subject to the terms listed at https://aka.ms/fluentui-assets-license
+~~~~
+
+### Notice 10c3fa763020
+
+Components: Chrome Headless Shell@152.0.7977.42
+
+SHA-256: `10c3fa763020df3ce657897c29253f341838bb3040171fde79a6a5c157e718e9`
+
+~~~~text
+The Chromium Project
+
+Copyright 2015 The Chromium Authors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 ### Notice 1325cb60c071
@@ -896,7 +955,7 @@ SOFTWARE.
 
 ### Notice 283ea6cc2997
 
-Components: OpenTelemetry.Api.ProviderBuilderExtensions@1.15.3, OpenTelemetry.Api@1.15.3, OpenTelemetry.Extensions.Hosting@1.15.3, OpenTelemetry.Instrumentation.AspNetCore@1.15.2, OpenTelemetry.Instrumentation.Http@1.15.1, OpenTelemetry.PersistentStorage.Abstractions@1.0.3, OpenTelemetry.PersistentStorage.FileSystem@1.0.3, OpenTelemetry@1.15.3
+Components: OpenTelemetry.Api.ProviderBuilderExtensions@1.15.3, OpenTelemetry.Api@1.15.3, OpenTelemetry.Extensions.Hosting@1.15.3, OpenTelemetry.Instrumentation.AspNetCore@1.15.2, OpenTelemetry.Instrumentation.Http@1.15.1, OpenTelemetry.PersistentStorage.Abstractions@1.0.3, OpenTelemetry.PersistentStorage.FileSystem@1.0.3, OpenTelemetry@1.15.3, SQLitePCLRaw.bundle_e_sqlite3@2.1.12, SQLitePCLRaw.core@2.1.12, SQLitePCLRaw.lib.e_sqlite3@2.1.12, SQLitePCLRaw.provider.e_sqlite3@2.1.12
 
 SHA-256: `283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b`
 
@@ -2921,6 +2980,41 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
+### Notice 41f034aafc6c
+
+Components: NetTopologySuite.IO.PostGis@2.1.0
+
+SHA-256: `41f034aafc6c0be6c3aa487cc9556e6eaff28d26499c7ffa1b4f1d2e7e8ba1c9`
+
+~~~~text
+BSD 3-Clause License
+
+Copyright © 2021 NetTopologySuite - Team
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+~~~~
+
 ### Notice 42292ba5eef7
 
 Components: @fluentui/keyboard-keys@9.0.9
@@ -3025,6 +3119,216 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Note: Usage of the fonts and icons referenced in Fluent UI React is subject to the terms listed at https://aka.ms/fluentui-assets-license
+~~~~
+
+### Notice 4718afa39e85
+
+Components: Stripe.net@52.3.0
+
+SHA-256: `4718afa39e85c6ce167aa899f61587422e20816b38757d2678ac2e3df671e252`
+
+~~~~text
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2011 Jayme Davis
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
 ~~~~
 
 ### Notice 48186f5950f2
@@ -4276,7 +4580,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### Notice 6dc0e068dcf3
 
-Components: dexie@4.4.4, SQLitePCLRaw.bundle_e_sqlite3@2.1.12, SQLitePCLRaw.core@2.1.12, SQLitePCLRaw.lib.e_sqlite3@2.1.12, SQLitePCLRaw.provider.e_sqlite3@2.1.12
+Components: dexie@4.4.4
 
 SHA-256: `6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a`
 
@@ -4995,7 +5299,7 @@ Note: Usage of the fonts and icons referenced in Fluent UI React is subject to t
 
 ### Notice 83bf3713044a
 
-Components: Azure.Core.Amqp@1.3.1, Azure.Core@1.60.0, Azure.Identity@1.21.0, Azure.Messaging.ServiceBus@7.20.2, Azure.Monitor.OpenTelemetry.AspNetCore@1.6.0, Azure.Monitor.OpenTelemetry.Exporter@1.8.3, Azure.Storage.Blobs@12.29.1, Azure.Storage.Common@12.28.0, Microsoft.AspNetCore.Authentication.JwtBearer@10.0.11, Microsoft.AspNetCore.OpenApi@10.0.11, Microsoft.Azure.Amqp@2.7.0, Microsoft.Bcl.AsyncInterfaces@10.0.9, Microsoft.Bcl.Cryptography@10.0.2, Microsoft.Data.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Abstractions@10.0.11, Microsoft.EntityFrameworkCore.Design@10.0.11, Microsoft.EntityFrameworkCore.Relational@10.0.11, Microsoft.EntityFrameworkCore.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Sqlite@10.0.11, Microsoft.EntityFrameworkCore@10.0.11, Microsoft.Extensions.AmbientMetadata.Application@10.1.0, Microsoft.Extensions.Caching.Abstractions@10.0.11, Microsoft.Extensions.Caching.Memory@10.0.11, Microsoft.Extensions.Compliance.Abstractions@10.1.0, Microsoft.Extensions.Configuration.Abstractions@10.0.11, Microsoft.Extensions.Configuration.Binder@10.0.11, Microsoft.Extensions.Configuration.CommandLine@10.0.11, Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.11, Microsoft.Extensions.Configuration.FileExtensions@10.0.11, Microsoft.Extensions.Configuration.Json@10.0.11, Microsoft.Extensions.Configuration.UserSecrets@10.0.11, Microsoft.Extensions.Configuration@10.0.11, Microsoft.Extensions.DependencyInjection.Abstractions@10.0.11, Microsoft.Extensions.DependencyInjection.AutoActivation@10.1.0, Microsoft.Extensions.DependencyInjection@10.0.11, Microsoft.Extensions.DependencyModel@10.0.11, Microsoft.Extensions.Diagnostics.Abstractions@10.0.11, Microsoft.Extensions.Diagnostics.ExceptionSummarization@10.1.0, Microsoft.Extensions.Diagnostics@10.0.11, Microsoft.Extensions.FileProviders.Abstractions@10.0.11, Microsoft.Extensions.FileProviders.Physical@10.0.11, Microsoft.Extensions.FileSystemGlobbing@10.0.11, Microsoft.Extensions.Hosting.Abstractions@10.0.11, Microsoft.Extensions.Hosting@10.0.11, Microsoft.Extensions.Http.Diagnostics@10.1.0, Microsoft.Extensions.Http.Resilience@10.1.0, Microsoft.Extensions.Http@10.0.11, Microsoft.Extensions.Logging.Abstractions@10.0.11, Microsoft.Extensions.Logging.Configuration@10.0.11, Microsoft.Extensions.Logging.Console@10.0.11, Microsoft.Extensions.Logging.Debug@10.0.11, Microsoft.Extensions.Logging.EventLog@10.0.11, Microsoft.Extensions.Logging.EventSource@10.0.11, Microsoft.Extensions.Logging@10.0.11, Microsoft.Extensions.ObjectPool@10.0.1, Microsoft.Extensions.Options.ConfigurationExtensions@10.0.11, Microsoft.Extensions.Options@10.0.11, Microsoft.Extensions.Primitives@10.0.11, Microsoft.Extensions.Resilience@10.1.0, Microsoft.Extensions.Telemetry.Abstractions@10.1.0, Microsoft.Extensions.Telemetry@10.1.0, Microsoft.Identity.Client.Extensions.Msal@4.84.2, Microsoft.Identity.Client@4.84.2, Microsoft.IdentityModel.Abstractions@8.14.0, Microsoft.IdentityModel.Abstractions@8.19.2, Microsoft.IdentityModel.JsonWebTokens@8.19.2, Microsoft.IdentityModel.Logging@8.19.2, Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2, Microsoft.IdentityModel.Protocols@8.19.2, Microsoft.IdentityModel.Tokens@8.19.2, Microsoft.OpenApi@2.7.5, System.ClientModel@1.14.0, System.Diagnostics.EventLog@10.0.11, System.IdentityModel.Tokens.Jwt@8.19.2, System.IO.Hashing@10.0.3, System.Memory.Data@10.0.9
+Components: Azure.Core.Amqp@1.3.1, Azure.Core@1.55.0, Azure.Core@1.60.0, Azure.Identity@1.21.0, Azure.Messaging.ServiceBus@7.20.2, Azure.Monitor.OpenTelemetry.AspNetCore@1.6.0, Azure.Monitor.OpenTelemetry.Exporter@1.8.3, Azure.Storage.Blobs@12.29.1, Azure.Storage.Common@12.28.0, Microsoft.AspNetCore.Authentication.JwtBearer@10.0.11, Microsoft.AspNetCore.OpenApi@10.0.11, Microsoft.Azure.Amqp@2.7.0, Microsoft.Bcl.AsyncInterfaces@10.0.3, Microsoft.Bcl.AsyncInterfaces@10.0.9, Microsoft.Bcl.Cryptography@10.0.2, Microsoft.Data.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Abstractions@10.0.11, Microsoft.EntityFrameworkCore.Design@10.0.11, Microsoft.EntityFrameworkCore.Relational@10.0.11, Microsoft.EntityFrameworkCore.Sqlite.Core@10.0.11, Microsoft.EntityFrameworkCore.Sqlite@10.0.11, Microsoft.EntityFrameworkCore@10.0.11, Microsoft.Extensions.AmbientMetadata.Application@10.1.0, Microsoft.Extensions.Caching.Abstractions@10.0.11, Microsoft.Extensions.Caching.Memory@10.0.11, Microsoft.Extensions.Compliance.Abstractions@10.1.0, Microsoft.Extensions.Configuration.Abstractions@10.0.11, Microsoft.Extensions.Configuration.Binder@10.0.11, Microsoft.Extensions.Configuration.CommandLine@10.0.11, Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.11, Microsoft.Extensions.Configuration.FileExtensions@10.0.11, Microsoft.Extensions.Configuration.Json@10.0.11, Microsoft.Extensions.Configuration.UserSecrets@10.0.11, Microsoft.Extensions.Configuration@10.0.11, Microsoft.Extensions.DependencyInjection.Abstractions@10.0.11, Microsoft.Extensions.DependencyInjection.AutoActivation@10.1.0, Microsoft.Extensions.DependencyInjection@10.0.11, Microsoft.Extensions.DependencyModel@10.0.11, Microsoft.Extensions.Diagnostics.Abstractions@10.0.11, Microsoft.Extensions.Diagnostics.Abstractions@10.0.3, Microsoft.Extensions.Diagnostics.ExceptionSummarization@10.1.0, Microsoft.Extensions.Diagnostics@10.0.11, Microsoft.Extensions.FileProviders.Abstractions@10.0.11, Microsoft.Extensions.FileProviders.Abstractions@10.0.3, Microsoft.Extensions.FileProviders.Physical@10.0.11, Microsoft.Extensions.FileSystemGlobbing@10.0.11, Microsoft.Extensions.Hosting.Abstractions@10.0.11, Microsoft.Extensions.Hosting.Abstractions@10.0.3, Microsoft.Extensions.Hosting@10.0.11, Microsoft.Extensions.Http.Diagnostics@10.1.0, Microsoft.Extensions.Http.Resilience@10.1.0, Microsoft.Extensions.Http@10.0.11, Microsoft.Extensions.Logging.Abstractions@10.0.11, Microsoft.Extensions.Logging.Configuration@10.0.11, Microsoft.Extensions.Logging.Console@10.0.11, Microsoft.Extensions.Logging.Debug@10.0.11, Microsoft.Extensions.Logging.EventLog@10.0.11, Microsoft.Extensions.Logging.EventSource@10.0.11, Microsoft.Extensions.Logging@10.0.11, Microsoft.Extensions.ObjectPool@10.0.1, Microsoft.Extensions.Options.ConfigurationExtensions@10.0.11, Microsoft.Extensions.Options@10.0.11, Microsoft.Extensions.Primitives@10.0.11, Microsoft.Extensions.Resilience@10.1.0, Microsoft.Extensions.Telemetry.Abstractions@10.1.0, Microsoft.Extensions.Telemetry@10.1.0, Microsoft.Identity.Client.Extensions.Msal@4.83.1, Microsoft.Identity.Client.Extensions.Msal@4.84.2, Microsoft.Identity.Client@4.83.1, Microsoft.Identity.Client@4.84.2, Microsoft.IdentityModel.Abstractions@8.14.0, Microsoft.IdentityModel.Abstractions@8.19.2, Microsoft.IdentityModel.JsonWebTokens@8.19.2, Microsoft.IdentityModel.Logging@8.19.2, Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2, Microsoft.IdentityModel.Protocols@8.19.2, Microsoft.IdentityModel.Tokens@8.19.2, Microsoft.OpenApi@2.7.5, System.ClientModel@1.11.0, System.ClientModel@1.14.0, System.Diagnostics.EventLog@10.0.11, System.IdentityModel.Tokens.Jwt@8.19.2, System.IO.Hashing@10.0.3, System.Memory.Data@10.0.3, System.Memory.Data@10.0.9
 
 SHA-256: `83bf3713044a601f31734882af77df8b8b206c7026e64a4e4fbe7378c8ff7c12`
 
@@ -5496,6 +5800,41 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+### Notice 99e3ff060f32
+
+Components: NetTopologySuite@2.6.0
+
+SHA-256: `99e3ff060f32ab76852e2a3b30d90f92426bd5e363e8b818033f55d9314a8dd9`
+
+~~~~text
+BSD 3-Clause License
+
+Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 ### Notice 9ae69cf142f3
@@ -6643,7 +6982,7 @@ THE SOFTWARE.
 
 ### Notice ae48df11a335
 
-Components: System.CodeDom@6.0.0, System.Composition.AttributedModel@9.0.0, System.Composition.Convention@9.0.0, System.Composition.Hosting@9.0.0, System.Composition.Runtime@9.0.0, System.Composition.TypedParts@9.0.0, System.Composition@9.0.0, System.Security.Cryptography.ProtectedData@4.5.0, System.Threading.RateLimiting@8.0.0
+Components: System.CodeDom@6.0.0, System.Composition.AttributedModel@9.0.0, System.Composition.Convention@9.0.0, System.Composition.Hosting@9.0.0, System.Composition.Runtime@9.0.0, System.Composition.TypedParts@9.0.0, System.Composition@9.0.0, System.Configuration.ConfigurationManager@9.0.0, System.Security.Cryptography.ProtectedData@4.5.0, System.Security.Cryptography.ProtectedData@9.0.0, System.Threading.RateLimiting@8.0.0
 
 SHA-256: `ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b`
 
@@ -7610,7 +7949,7 @@ Note: Usage of the fonts and icons referenced in Fluent UI React is subject to t
 
 ### Notice e12c3f94a456
 
-Components: Npgsql.EntityFrameworkCore.PostgreSQL@10.0.0, Npgsql@10.0.0
+Components: Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite@10.0.0, Npgsql.EntityFrameworkCore.PostgreSQL@10.0.0, Npgsql.NetTopologySuite@10.0.0, Npgsql@10.0.0
 
 SHA-256: `e12c3f94a45688dc1932907d856c6f1eaaf614557ed4c3307a8b37b73148e52c`
 

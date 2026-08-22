@@ -6,10 +6,16 @@
   "scripts": {
     "dev": "pnpm --filter @civil-site/web dev",
     "build": "pnpm -r --if-present build",
+    "build:production": "pnpm --filter @civil-site/pdf-renderer build && pnpm --filter @civil-site/web build:production",
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
+    "test:e2e": "playwright test",
     "icons": "pnpm --filter @civil-site/web icons",
     "contracts:export": "dotnet run --project tools/CivilSite.ContractExporter -- apps/web/openapi.json",
     "contracts:generate": "pnpm contracts:export && pnpm --filter @civil-site/web contracts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.62.1"
   }
 }
