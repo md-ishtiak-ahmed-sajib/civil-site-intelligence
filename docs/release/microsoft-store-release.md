@@ -7,8 +7,10 @@ and approval in the [owner release checklist](owner-release-checklist.md).
 
 ## 1. Prepare the production application
 
-Deploy the complete application to a stable HTTPS domain controlled by the
-publisher. Before packaging, production must have:
+Deploy the complete application to a stable HTTPS origin controlled by the
+publisher. The generated Azure Static Web Apps `*.azurestaticapps.net` hostname
+is the approved no-domain-cost option; a purchased custom domain is optional.
+Before packaging, production must have:
 
 - Microsoft Entra tenant authentication and a tested account lifecycle.
 - Azure Maps search, browser maps, tokens, and static report maps.

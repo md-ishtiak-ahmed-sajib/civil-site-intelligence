@@ -10,8 +10,8 @@ param pdfRendererImage string
 param fdotIngestImage string
 param migrationImage string
 param nbiIngestImage string
-@description('Stable HTTPS origin for the PWA, without a trailing slash.')
-param publicWebOrigin string
+@description('Optional stable HTTPS origin for the PWA, without a trailing slash. Leave empty to use the Azure Static Web Apps generated HTTPS hostname.')
+param publicWebOrigin string = ''
 param postgresAdminLogin string
 @secure()
 param postgresAdminPassword string
@@ -392,7 +392,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
           { name: 'Authentication__Authority', value: entraAuthority }
           { name: 'Authentication__Audience', value: entraAudience }
-          { name: 'App__PublicUrl', value: publicWebOrigin }
+          { name: 'App__PublicUrl', value: effectivePublicWebOrigin }
           { name: 'AzureMaps__ClientId', value: azureMapsClientId }
           { name: 'Storage__ServiceUri', value: storage.properties.primaryEndpoints.blob }
           { name: 'Storage__Container', value: 'reports' }
@@ -513,6 +513,8 @@ resource web 'Microsoft.Web/staticSites@2023-12-01' = {
   sku: { name: 'Standard', tier: 'Standard' }
   properties: { allowConfigFileUpdates: true, enterpriseGradeCdnStatus: 'Disabled', stagingEnvironmentPolicy: 'Enabled' }
 }
+
+var effectivePublicWebOrigin = empty(publicWebOrigin) ? 'https://${web.properties.defaultHostname}' : publicWebOrigin
 
 resource webCustomDomain 'Microsoft.Web/staticSites/customDomains@2023-12-01' = if (!empty(customWebDomain)) {
   parent: web
