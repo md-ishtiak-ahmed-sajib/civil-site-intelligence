@@ -9,9 +9,10 @@ Use this runbook with the [local development guide](../engineering/local-develop
 Use separate `beta` and `production` resource groups. Local Development does
 not require Azure. Use East US 2 unless a required service is unavailable.
 The current trial subscription exposes no PostgreSQL Flexible Server versions
-in East US 2, so the beta application stack uses Central US. The existing
-Azure Maps account remains in East US and the Static Web App remains in East
-US 2; both are referenced as existing resources.
+in East US 2. Beta shared resources remain in East US 2, while the VNet,
+PostgreSQL, Container Apps, and Container Apps jobs use Central US. The
+existing Azure Maps account remains in East US and is referenced as an
+existing resource.
 Create the default monthly budget, bootstrap a Basic Azure Container Registry,
 build and push immutable image digests, and then deploy the application
 template. The publisher can deliberately override `monthlyBudgetUsd` before
@@ -43,7 +44,7 @@ tags.
 az deployment group create `
   --resource-group <resource-group> `
   --template-file infra/main.bicep `
-  --parameters location=centralus environmentName=beta billingMode=beta_grants staticWebAppSku=Free apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> migrationImage=<registry/db-migrate@sha256:...> fdotIngestImage=<registry/fdot-ingest@sha256:...> nbiIngestImage=<registry/nbi-ingest@sha256:...> releaseOpsImage=<registry/release-ops@sha256:...> nbiImportBlobUri=<private-https-blob-url> nbiDatasetYear=<YYYY> containerRegistryName=<acr-name> azureMapsAccountName=<existing-maps-account> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraApiAuthority=<api-authority> entraAudience=<audience> airNowApiKey=<secret> nrelApiKey=<secret> alertEmail=<monitored-email> nwsUserAgent="CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
+  --parameters location=eastus2 workloadLocation=centralus environmentName=beta billingMode=beta_grants staticWebAppSku=Free apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> migrationImage=<registry/db-migrate@sha256:...> fdotIngestImage=<registry/fdot-ingest@sha256:...> nbiIngestImage=<registry/nbi-ingest@sha256:...> releaseOpsImage=<registry/release-ops@sha256:...> nbiImportBlobUri=<private-https-blob-url> nbiDatasetYear=<YYYY> containerRegistryName=<acr-name> azureMapsAccountName=<existing-maps-account> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraApiAuthority=<api-authority> entraAudience=<audience> airNowApiKey=<secret> nrelApiKey=<secret> alertEmail=<monitored-email> nwsUserAgent="CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
 ```
 
 The protected [Azure release workflow](../../.github/workflows/azure-release.yml)
@@ -93,7 +94,7 @@ Report creation writes the immutable snapshot and dispatch record atomically. Th
 
 | Setting | Component | Purpose |
 | --- | --- | --- |
-| `AZURE_LOCATION` | protected release workflow | Azure region for the application stack; beta currently uses `centralus` because the trial exposes PostgreSQL there |
+| `AZURE_SHARED_LOCATION` / `AZURE_WORKLOAD_LOCATION` | protected release workflow | Shared-resource region and VNet/PostgreSQL/Container Apps region; beta uses `eastus2` and `centralus` respectively |
 | `App__ReleaseChannel` | API, worker, release operations | `beta` or `production`; prevents beta grants in production |
 | `Billing__Mode` / `VITE_BILLING_MODE` | API, worker, PWA | `beta_grants` for private beta, `disabled` for first Store release, or separately approved `stripe` |
 | `ConnectionStrings__Postgres` | API, worker | TLS PostgreSQL connection |

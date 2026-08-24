@@ -56,7 +56,8 @@ jobs:
         shell: pwsh
         env:
           RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-          LOCATION: ${{ vars.AZURE_LOCATION }}
+          SHARED_LOCATION: ${{ vars.AZURE_SHARED_LOCATION }}
+          WORKLOAD_LOCATION: ${{ vars.AZURE_WORKLOAD_LOCATION }}
           ACR_NAME: ${{ vars.AZURE_ACR }}
           MAPS_ACCOUNT: ${{ vars.AZURE_MAPS_ACCOUNT }}
           POSTGRES_LOGIN: ${{ vars.POSTGRES_ADMIN_LOGIN }}
@@ -79,7 +80,7 @@ jobs:
           STRIPE_PRICE: ${{ vars.STRIPE_PRO_PRICE_ID }}
         run: |
           if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Azure releases must run from main.' }
-          $required = 'RESOURCE_GROUP','LOCATION','ACR_NAME','MAPS_ACCOUNT','POSTGRES_LOGIN','ALERT_EMAIL','NWS_USER_AGENT','ENTRA_API_AUTHORITY','ENTRA_AUDIENCE','API_IMAGE','WORKER_IMAGE','PDF_IMAGE','MIGRATION_IMAGE','FDOT_IMAGE','NBI_IMAGE','POSTGRES_PASSWORD'
+          $required = 'RESOURCE_GROUP','SHARED_LOCATION','WORKLOAD_LOCATION','ACR_NAME','MAPS_ACCOUNT','POSTGRES_LOGIN','ALERT_EMAIL','NWS_USER_AGENT','ENTRA_API_AUTHORITY','ENTRA_AUDIENCE','API_IMAGE','WORKER_IMAGE','PDF_IMAGE','MIGRATION_IMAGE','FDOT_IMAGE','NBI_IMAGE','POSTGRES_PASSWORD'
           $missing = $required | Where-Object { -not (Get-Item "env:$_").Value }
           if ($missing) { throw "Protected Azure inputs are missing: $($missing -join ', ')." }
           if ('${{ inputs.billing_mode }}' -eq 'beta_grants') {
@@ -105,7 +106,8 @@ jobs:
           STRIPE_WEBHOOK: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         run: |
           $values = @{
-            location = '${{ vars.AZURE_LOCATION }}'
+            location = '${{ vars.AZURE_SHARED_LOCATION }}'
+            workloadLocation = '${{ vars.AZURE_WORKLOAD_LOCATION }}'
             environmentName = '${{ inputs.environment }}'
             billingMode = '${{ inputs.billing_mode }}'
             staticWebAppSku = '${{ inputs.static_web_app_sku }}'
