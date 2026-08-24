@@ -167,7 +167,13 @@ else
 {
     throw new InvalidOperationException("Development authentication is allowed only in the Development environment.");
 }
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context => context.User.HasScope(UserContext.AccessAsUserScope))
+        .Build();
+});
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(builder.Configuration["App:PublicUrl"] ?? "http://localhost:5173").AllowAnyHeader().AllowAnyMethod()));
 

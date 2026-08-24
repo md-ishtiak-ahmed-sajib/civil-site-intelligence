@@ -61,7 +61,7 @@ jobs:
           POSTGRES_LOGIN: ${{ vars.POSTGRES_ADMIN_LOGIN }}
           ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
           NWS_USER_AGENT: ${{ vars.NWS_USER_AGENT }}
-          ENTRA_AUTHORITY: ${{ vars.ENTRA_AUTHORITY }}
+          ENTRA_API_AUTHORITY: ${{ vars.ENTRA_API_AUTHORITY }}
           ENTRA_AUDIENCE: ${{ vars.ENTRA_AUDIENCE }}
           API_IMAGE: ${{ vars.API_IMAGE }}
           WORKER_IMAGE: ${{ vars.WORKER_IMAGE }}
@@ -78,7 +78,7 @@ jobs:
           STRIPE_PRICE: ${{ vars.STRIPE_PRO_PRICE_ID }}
         run: |
           if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Azure releases must run from main.' }
-          $required = 'RESOURCE_GROUP','ACR_NAME','MAPS_ACCOUNT','POSTGRES_LOGIN','ALERT_EMAIL','NWS_USER_AGENT','ENTRA_AUTHORITY','ENTRA_AUDIENCE','API_IMAGE','WORKER_IMAGE','PDF_IMAGE','MIGRATION_IMAGE','FDOT_IMAGE','NBI_IMAGE','POSTGRES_PASSWORD'
+          $required = 'RESOURCE_GROUP','ACR_NAME','MAPS_ACCOUNT','POSTGRES_LOGIN','ALERT_EMAIL','NWS_USER_AGENT','ENTRA_API_AUTHORITY','ENTRA_AUDIENCE','API_IMAGE','WORKER_IMAGE','PDF_IMAGE','MIGRATION_IMAGE','FDOT_IMAGE','NBI_IMAGE','POSTGRES_PASSWORD'
           $missing = $required | Where-Object { -not (Get-Item "env:$_").Value }
           if ($missing) { throw "Protected Azure inputs are missing: $($missing -join ', ')." }
           if ('${{ inputs.billing_mode }}' -eq 'beta_grants') {
@@ -111,7 +111,7 @@ jobs:
             azureMapsAccountName = '${{ vars.AZURE_MAPS_ACCOUNT }}'
             postgresAdminLogin = '${{ vars.POSTGRES_ADMIN_LOGIN }}'
             postgresAdminPassword = $env:POSTGRES_PASSWORD
-            entraAuthority = '${{ vars.ENTRA_AUTHORITY }}'
+            entraApiAuthority = '${{ vars.ENTRA_API_AUTHORITY }}'
             entraAudience = '${{ vars.ENTRA_AUDIENCE }}'
             alertEmail = '${{ vars.ALERT_EMAIL }}'
             nwsUserAgent = '${{ vars.NWS_USER_AGENT }}'
@@ -177,7 +177,8 @@ jobs:
           VITE_API_BASE_URL: ${{ needs.infrastructure.outputs.api_url }}
           VITE_AZURE_MAPS_CLIENT_ID: ${{ vars.AZURE_MAPS_CLIENT_ID }}
           VITE_ENTRA_CLIENT_ID: ${{ vars.ENTRA_SPA_CLIENT_ID }}
-          VITE_ENTRA_AUTHORITY: ${{ vars.ENTRA_AUTHORITY }}
+          VITE_ENTRA_AUTHORITY: ${{ vars.ENTRA_SPA_AUTHORITY }}
+          VITE_ENTRA_ISSUER_HOST: ${{ vars.ENTRA_ISSUER_HOST }}
           VITE_ENTRA_API_SCOPE: ${{ vars.ENTRA_API_SCOPE }}
           VITE_BILLING_MODE: ${{ inputs.billing_mode }}
           VITE_ENABLE_DEMO_AUTH: "false"

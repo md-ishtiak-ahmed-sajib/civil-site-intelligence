@@ -40,10 +40,12 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **48 passed**.
+- Deterministic .NET tests: **49 passed**.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
 - Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
 - Local and fail-closed production PWA builds: passed.
+- The External ID production build used the beta SPA authority, GUID issuer
+  host, exact redirect URI, delegated scope, and demo authentication disabled.
 - The previous local desktop Lighthouse preflight recorded **100 performance, 100 accessibility, and 100 best practices**. The current release bundle and production HTTPS deployment must be measured again.
 - Playwright Chromium release tests: **4 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
 - OpenAPI JSON and TypeScript generation: deterministic and current.
@@ -60,6 +62,24 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
 - Third-party notices were regenerated for shipped production projects,
   including release operations, and retain the Azure Maps license and bundled notices.
 - Local secret scan, ignored-catalog check, signing-file scan, and prohibited private Store-identifier scan passed.
+- A United States External ID beta tenant now exists. Separate single-tenant
+  API and SPA registrations were created without credentials. The API exposes
+  only delegated `access_as_user`; the SPA has the exact beta redirect URI,
+  pre-authorization, and tenant-wide consent.
+- `CSI_Beta_SignUpSignIn` exists for the SPA only and uses email/password while
+  collecting email and display name. Email OTP is enabled for all users. The
+  required app-scoped MFA policy is blocked because tenant Security Defaults
+  must be disabled first; that tenant-wide security replacement awaits explicit
+  publisher approval. The first interactive password/MFA test is not complete.
+- Protected GitHub `beta` and `production` environments exist and accept only
+  `main`. The beta environment has passwordless Azure OIDC access restricted to
+  `rg-csi-beta-eus2` plus the non-secret External ID configuration; the
+  production environment intentionally has no Azure credential or variables.
+- Partner Center contains an incomplete private, U.S.-only, Free-only draft for
+  the owner's Microsoft account. Pricing, audience, category, English listing
+  copy, generated IARC ratings, Free-only certification instructions, and the
+  manual publishing hold are saved. No package, screenshots, certification
+  credential, certification submission, or publication action exists.
 
 ## Repository-controlled validation still required
 

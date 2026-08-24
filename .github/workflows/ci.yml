@@ -40,6 +40,7 @@ jobs:
           $env:VITE_AZURE_MAPS_CLIENT_ID = "maps-client"
           $env:VITE_ENTRA_CLIENT_ID = "entra-client"
           $env:VITE_ENTRA_AUTHORITY = "https://login.example.test/tenant"
+          $env:VITE_ENTRA_ISSUER_HOST = "issuer.example.test"
           $env:VITE_ENTRA_API_SCOPE = "api://civil-site/access"
           $env:VITE_PRIVACY_URL = "https://app.example.test/privacy"
           $env:VITE_TERMS_URL = "https://app.example.test/terms"

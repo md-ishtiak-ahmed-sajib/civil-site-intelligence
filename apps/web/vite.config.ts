@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 function releaseConfiguration(mode: string, validateBuild: boolean): Plugin {
   const env = loadEnv(mode, process.cwd(), '')
   const demo = env.VITE_ENABLE_DEMO_AUTH === 'true'
-  const required = ['VITE_API_BASE_URL', 'VITE_AZURE_MAPS_CLIENT_ID', 'VITE_ENTRA_CLIENT_ID', 'VITE_ENTRA_AUTHORITY', 'VITE_ENTRA_API_SCOPE', 'VITE_PRIVACY_URL', 'VITE_TERMS_URL', 'VITE_SUPPORT_URL', 'VITE_BILLING_MODE']
+  const required = ['VITE_API_BASE_URL', 'VITE_AZURE_MAPS_CLIENT_ID', 'VITE_ENTRA_CLIENT_ID', 'VITE_ENTRA_AUTHORITY', 'VITE_ENTRA_ISSUER_HOST', 'VITE_ENTRA_API_SCOPE', 'VITE_PRIVACY_URL', 'VITE_TERMS_URL', 'VITE_SUPPORT_URL', 'VITE_BILLING_MODE']
   const billingMode = env.VITE_BILLING_MODE || (mode === 'production' ? '' : 'beta_grants')
   if (validateBuild && !['disabled', 'beta_grants', 'stripe'].includes(billingMode)) {
     throw new Error('VITE_BILLING_MODE must be disabled, beta_grants, or stripe.')
@@ -22,6 +22,9 @@ function releaseConfiguration(mode: string, validateBuild: boolean): Plugin {
       if (!value) return true
       if (name.endsWith('_URL') || name === 'VITE_API_BASE_URL' || name === 'VITE_ENTRA_AUTHORITY') {
         try { return new URL(value).protocol !== 'https:' } catch { return true }
+      }
+      if (name === 'VITE_ENTRA_ISSUER_HOST') {
+        try { return new URL(`https://${value}`).hostname !== value } catch { return true }
       }
       return false
     })

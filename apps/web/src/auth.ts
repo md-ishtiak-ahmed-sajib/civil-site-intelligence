@@ -2,9 +2,14 @@ import { InteractionRequiredAuthError, PublicClientApplication, type AccountInfo
 
 const clientId = import.meta.env.VITE_ENTRA_CLIENT_ID as string | undefined
 const authority = import.meta.env.VITE_ENTRA_AUTHORITY as string | undefined
+const issuerHost = import.meta.env.VITE_ENTRA_ISSUER_HOST as string | undefined
 const apiScope = import.meta.env.VITE_ENTRA_API_SCOPE as string | undefined
-export const isAuthenticationConfigured = Boolean(clientId && authority && apiScope)
+export const isAuthenticationConfigured = Boolean(clientId && authority && issuerHost && apiScope)
 export const isDemoAuthenticationEnabled = import.meta.env.MODE === 'development' || import.meta.env.VITE_ENABLE_DEMO_AUTH === 'true'
+
+const knownAuthorities = authority && issuerHost
+  ? [...new Set([new URL(authority).hostname, issuerHost])]
+  : []
 
 const client = isAuthenticationConfigured ? new PublicClientApplication({
   auth: {
@@ -12,7 +17,7 @@ const client = isAuthenticationConfigured ? new PublicClientApplication({
     authority: authority!,
     redirectUri: (import.meta.env.VITE_ENTRA_REDIRECT_URI as string | undefined) ?? `${window.location.origin}/app`,
     postLogoutRedirectUri: `${window.location.origin}/app`,
-    knownAuthorities: [new URL(authority!).hostname],
+    knownAuthorities,
   },
   cache: { cacheLocation: 'sessionStorage' },
 }) : undefined

@@ -2,6 +2,21 @@
 
 > Owner review required. Replace every remaining bracketed value, obtain legal approval, and validate current Partner Center fields and Store policies before submission.
 
+## Partner Center draft state (verified August 24, 2026)
+
+- A submission draft exists; it has not been submitted for certification or
+  published.
+- Saved controls: Free, United States only, private owner audience, not
+  discoverable, direct-link access, and manual publishing hold.
+- English (United States) listing copy, the feature bullets below, publisher
+  attribution, generated IARC ratings, and Free-only certification instructions
+  are saved.
+- Intentionally incomplete: hosted privacy/terms/support/account-data URLs,
+  package, screenshots, final Store artwork, and protected certification
+  credentials.
+- Partner Center reports the age-rating step complete with ESRB Everyone and
+  Microsoft/IARC 3+ ratings.
+
 ## Product identity
 
 - Store name: **Civil Site Intelligence**
@@ -81,4 +96,5 @@ Do not place test credentials in this file. Supply them only through Partner Cen
 - Public telephone: `+8801783889301`
 - Production Azure HTTPS origin and hosted privacy/terms/support/account-data URLs: `[CONFIGURE BEFORE SUBMISSION]`
 - Legal/privacy approval: `[REQUIRED BEFORE SUBMISSION]`
-- Partner Center account-type review for the `Sajib-Civil-Engineer-BD` publisher name: `[VERIFY COMPANY-ACCOUNT REQUIREMENT BEFORE SUBMISSION]`
+- Partner Center Company account for the `Sajib-Civil-Engineer-BD` publisher:
+  `VERIFIED`

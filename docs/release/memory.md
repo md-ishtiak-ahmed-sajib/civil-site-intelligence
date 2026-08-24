@@ -20,15 +20,34 @@ statement here becomes stale.
   deployment, and short-lived Static Web Apps deployment-token retrieval.
 - Verified the updated frontend, .NET, browser, OpenAPI, EF, PostGIS, Bicep,
   dependency, secret, and live-provider checks locally on 2026-08-24.
+- Created the United States beta External ID tenant, protected GitHub `beta`
+  and `production` environments, and a passwordless beta OIDC trust restricted
+  to `main` and `rg-csi-beta-eus2`. The production environment has no Azure
+  credential.
+- Registered separate single-tenant API and SPA applications without secrets,
+  exposed and consented only `access_as_user`, created the SPA-only
+  `CSI_Beta_SignUpSignIn` email/password flow, and recorded the non-secret
+  authority, audience, scope, client, and issuer values in GitHub `beta`.
+- Split API and SPA deployment authorities, added CIAM issuer-host allowlisting,
+  made the issuer host mandatory for production PWA builds, and required the
+  delegated API scope on authenticated API routes.
+- Created a private, United States-only Partner Center draft for the owner's
+  Microsoft account. Saved the Free price, Productivity/Business categories,
+  English (United States) listing copy, generated IARC ratings, Free-only test
+  instructions, and a manual publishing hold. No package, screenshots,
+  credentials, certification submission, or publication action was added.
 
 ## Current Status
 
-The beta-commerce and deployment change set is locally verified. The exact
-commit used for Azure must also be merged through a green reviewed pull
-request. Azure beta preflight resources exist, but the application stack is not
-deployed: the Static Web App still serves the Azure placeholder and no
+The beta-commerce foundation is merged. The current External ID configuration
+change is locally verified on `codex/entra-beta-auth` and still requires CI and
+review.
+Azure beta preflight resources, the U.S. External ID tenant, API/SPA
+registrations, user flow, and beta GitHub OIDC trust exist, but the application
+stack is not deployed: the Static Web App still serves the Azure placeholder and no
 API, worker, database, queue, storage, renderer, migration, or release-operations
-job is running in Azure. Nothing has been submitted to the Microsoft Store.
+job is running in Azure. Partner Center contains an incomplete private draft;
+nothing has been submitted for certification or published.
 
 The Azure portal showed USD $199.78 trial credit remaining, expiring September
 21, 2026. Pay-as-you-go is not enabled and must not be enabled during beta
@@ -36,24 +55,27 @@ without explicit financial approval.
 
 ## Current Work
 
-- Configure beta Entra External ID, API scope/redirect URI, and GitHub OIDC
-  access after action-time owner confirmation.
+- Obtain explicit approval to replace tenant Security Defaults with the
+  app-scoped Conditional Access policy that requires email-code MFA. Then hand
+  the first sign-up/sign-in test to the owner for password and MFA entry.
+- Complete CI review of the External ID authority/scope changes and merge them
+  through a reviewed pull request; do not merge automatically.
 - Supply AirNow/NREL keys and approved FHWA/FDOT datasets without placing
   secrets in Git. The NWS contact is
   `CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)`.
 - Deploy the remaining Bicep application stack by immutable image digest, run
   migrations/imports, build the PWA with the generated Azure origins, and
   execute deployed validation.
-- Complete source, accessibility, civil/environmental, privacy/legal, commerce,
-  Partner Center, hidden-release, and seven-day-soak gates.
+- Complete the Partner Center draft after the deployed app exists: hosted legal
+  URLs, screenshots, package, protected certification credential, IARC legal
+  attestation, certification, private release, and seven-day soak remain open.
 
 ## Next Task
 
-After the exact release commit passes GitHub checks and is merged, obtain
-explicit action-time approval to create the beta Entra External ID
-registrations and GitHub OIDC trust. Configure the Static Web Apps beta origin
-as the SPA redirect URI and record only non-secret identifiers in the protected
-GitHub environment.
+Obtain explicit publisher approval to disable Security Defaults and replace it
+immediately with an enabled Conditional Access policy requiring MFA for all
+users of the beta Web application. Do not change the tenant-wide security mode
+without that approval.
 
 ## Important Changes
 
@@ -69,6 +91,16 @@ GitHub environment.
   in East US 2. All other created beta resources remain in East US 2.
 - Release images are tagged with the merged `main` commit and recorded by
   SHA-256 digest in the ignored restricted release record.
+- Deployment authentication decision: GitHub's `beta` environment uses a
+  federated Azure credential restricted to the environment and `main`, with
+  Azure access limited to the beta resource group. No client secret is used.
+- External ID decision: the API uses the versioned tenant authority and client-
+  ID audience; the SPA uses the friendly CIAM authority and allowlists the GUID
+  issuer host. API/SPA registrations have no credentials, and the API accepts
+  only tokens carrying delegated `access_as_user`.
+- Store-release control: the initial draft is private, U.S.-only, Free-only,
+  not discoverable, and held from publishing until the publisher selects
+  `Publish now` after certification.
 - The report API remains backward compatible. `UsageSummary` and entitlement
   persistence add nullable commerce/source/expiry fields; a fifth EF migration
   applies those columns.
@@ -79,9 +111,15 @@ GitHub environment.
   The verified fallback is local Docker build plus authenticated push to ACR.
 - The beta Static Web App is only a provisioned HTTPS shell; it does not contain
   the Civil Site Intelligence build yet.
-- The full production-style Azure deployment is blocked on Entra/OIDC creation,
-  provider credentials, refreshed image digests, approved import files, and
-  final configuration. Stripe is not a beta or first-Store-release blocker.
+- The full production-style Azure deployment is blocked on completing and
+  testing beta MFA, provider credentials, refreshed image digests, approved
+  import files, and final configuration. Stripe is not a beta or first-Store-
+  release blocker.
+- The Partner Center draft is intentionally incomplete. Hosted legal URLs,
+  real screenshots, a package, and a protected certification account require a
+  deployed release candidate. Security Defaults currently prevents creation of
+  the required app-scoped Conditional Access MFA policy. Partner Center already
+  reports the IARC rating step complete.
 - The trial credit expiry is a time limit. Do not upgrade billing without the
   publisher's explicit approval at that time.
 - Deployed 18-site, accessibility, load/security/failure, billing, deletion,

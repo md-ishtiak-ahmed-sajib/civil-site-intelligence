@@ -18,7 +18,8 @@ record.
   beta Static Web App are ready; the application stack remains blocked**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
 - Legal/privacy approval: **Blocked — qualified review not arranged**.
-- Store submission: **Blocked — production origin and approvals required**.
+- Store submission: **Draft prepared — certification remains blocked by the
+  deployed application, assets, legal approvals, and test account**.
 - Public discoverability: prohibited until every section below is approved.
 
 ## 1. Publisher and account ownership
@@ -62,8 +63,23 @@ identities or protected GitHub OIDC environments. Frontend `VITE_*` values are
 public build configuration and must never contain secrets.
 
 - [x] Azure subscription and required resource providers are available.
-- [ ] Protected GitHub `beta` and `production` environments use Azure OIDC.
-- [ ] Entra External ID email and Microsoft sign-in flows are configured.
+- [x] Protected GitHub `beta` and `production` environments exist and restrict
+  deployment to `main`; beta uses passwordless Azure OIDC scoped to the beta
+  resource group.
+- [ ] Configure production OIDC only after a separate production-deployment
+  approval.
+- [x] Create the United States Entra External ID beta tenant.
+- [x] Register single-tenant API and SPA applications without credentials;
+  expose, pre-authorize, and grant tenant-wide consent only to delegated
+  `access_as_user`.
+- [x] Configure the exact beta SPA redirect and the SPA-only
+  `CSI_Beta_SignUpSignIn` email/password flow with email and display name.
+- [x] Enable Email OTP for all users as the approved password-reset/MFA method.
+- [ ] After explicit approval, replace tenant Security Defaults with an
+  app-scoped Conditional Access policy that requires MFA for the beta Web app.
+- [ ] Complete the first owner-controlled password and email-code MFA test.
+- [ ] Personal Microsoft-account federation remains deferred and is not part of
+  beta authentication.
 - [x] Azure Maps beta account and public client ID are recorded with local/key
   authentication disabled.
 - [ ] Azure Maps API role assignment and browser configuration are configured.
@@ -104,16 +120,17 @@ The production PWA must be built with:
 - `VITE_API_BASE_URL`
 - `VITE_BILLING_MODE`
 - `VITE_AZURE_MAPS_CLIENT_ID`
-- `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_AUTHORITY`, and
-  `VITE_ENTRA_API_SCOPE`
+- `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_AUTHORITY`,
+  `VITE_ENTRA_ISSUER_HOST`, and `VITE_ENTRA_API_SCOPE`
 - `VITE_ENTRA_REDIRECT_URI`
 - `VITE_PRIVACY_URL`, `VITE_TERMS_URL`, and `VITE_SUPPORT_URL`
 - `VITE_ENABLE_DEMO_AUTH=false`
 
-Evidence: `In progress — Azure sign-in, provider registrations, beta resource
-group, budget, ACR, Maps account, and Free-tier Static Web App verified;
-identity/OIDC, refreshed digest-pinned images, full application resources, and
-provider credentials remain required`
+Evidence: `In progress — Azure sign-in, beta resource group, budget, ACR, Maps,
+Free-tier Static Web App, External ID API/SPA/user flow, GitHub environments,
+beta OIDC, and non-secret authority configuration verified; app-scoped MFA,
+first interactive sign-in, refreshed digest-pinned images, full application
+resources, and provider credentials remain required`
 
 ## 4. Public-source credentials, imports, and approvals
 
@@ -185,9 +202,14 @@ Follow the [Microsoft Store release guide](microsoft-store-release.md) and
 - [ ] Run Lighthouse and PWABuilder against the production origin.
 - [ ] Generate the Windows Store package with the reserved Partner Center
   identity and verify its manifest.
-- [ ] Prepare final Store icons, description, feature list, Free-only commerce
-  disclosure, IARC answers, privacy/support information, and at least four
-  current screenshots.
+- [x] Create the private, U.S.-only, Free-only Partner Center draft for the
+  owner's Microsoft account and enable a manual publishing hold.
+- [x] Save the English (United States) description, feature list, publisher
+  attribution, and Free-only certification instructions.
+- [x] Complete the IARC questionnaire and retain the generated Everyone/3+
+  ratings shown by Partner Center.
+- [ ] Add final privacy/support URLs, Store icons, and at least four current
+  production screenshots.
 - [ ] Provide a working Free certification account privately in Partner Center.
 - [ ] Test clean install, launch, authentication, disabled billing, report generation,
   PDF/export, offline mode, update, protocol/shortcut launch, and uninstall.
