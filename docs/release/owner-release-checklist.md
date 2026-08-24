@@ -14,8 +14,8 @@ record.
 
 - Repository-controlled implementation: merged to `main` after pull-request and
   security verification.
-- Azure deployment: **In progress — trial subscription, resource providers,
-  beta resource group, and budget are ready; application inputs remain blocked**.
+- Azure deployment: **In progress — trial, budget, ACR/images, Maps, and the
+  beta Static Web App are ready; the application stack remains blocked**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
 - Legal/privacy approval: **Blocked — qualified review not arranged**.
 - Store submission: **Blocked — production origin and approvals required**.
@@ -43,6 +43,7 @@ remain in the restricted release record`
 - [x] Select the Azure-provided `*.azurestaticapps.net` hostname for the PWA and
   `*.azurecontainerapps.io` hostname for the API; no separate domain purchase is
   required.
+- [x] Record and HTTPS-check the generated beta PWA hostname.
 - [ ] Record the generated production PWA and API hostnames after deployment.
 - [ ] Configure and validate HTTPS for both origins.
 - [ ] Finalize and host the approved `/privacy`, `/terms`, `/support`, and
@@ -63,8 +64,9 @@ public build configuration and must never contain secrets.
 - [x] Azure subscription and required resource providers are available.
 - [ ] Protected GitHub `beta` and `production` environments use Azure OIDC.
 - [ ] Entra External ID email and Microsoft sign-in flows are configured.
-- [ ] Azure Maps account, client ID, role assignment, and browser configuration
-  are configured.
+- [x] Azure Maps beta account and public client ID are recorded with local/key
+  authentication disabled.
+- [ ] Azure Maps API role assignment and browser configuration are configured.
 - [ ] Stripe product, USD $19/month Pro price, Checkout, portal, and signed
   webhook are configured.
 - [ ] PostgreSQL/PostGIS, private Blob Storage, Service Bus, PDF renderer,
@@ -102,7 +104,8 @@ The production PWA must be built with:
 - `VITE_ENABLE_DEMO_AUTH=false`
 
 Evidence: `In progress — Azure sign-in, provider registrations, beta resource
-group, and budget verified 2026-08-22; identities, application resources, and
+group, budget, ACR with six digest-recorded images, Maps account, and Free-tier
+Static Web App verified 2026-08-22; identities, full application resources, and
 credentials remain required`
 
 ## 4. Public-source credentials, imports, and approvals

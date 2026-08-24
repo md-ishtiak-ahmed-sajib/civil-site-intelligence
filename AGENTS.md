@@ -54,6 +54,7 @@ Choose only the files relevant to the task:
 
 | Question | Authoritative file |
 | --- | --- |
+| What changed most recently and what is next? | [`docs/release/memory.md`](docs/release/memory.md) |
 | What is implemented and what remains? | [`docs/release/implementation-status.md`](docs/release/implementation-status.md) |
 | What should the product do? | [`docs/product/features.md`](docs/product/features.md) |
 | Which modules, plans, and disclaimers exist? | [`src/CivilSite.Core/ModuleCatalog.cs`](src/CivilSite.Core/ModuleCatalog.cs) |
@@ -74,8 +75,8 @@ The [documentation index](docs/README.md) maps each subject to one canonical
 file. Before a significant change, read the relevant [product requirements](docs/product/requirements.md),
 [architecture](docs/engineering/architecture.md), [development rules](docs/engineering/development-rules.md),
 [development phases](docs/product/development-phases.md), and [design system](docs/engineering/design-system.md).
-Use the implementation status—not a duplicate memory file—for the current
-release state.
+Use the concise [release memory](docs/release/memory.md) for session handoff and
+the implementation status for the authoritative release state.
 
 ## Instruction and source safety
 

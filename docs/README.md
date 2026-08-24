@@ -21,6 +21,7 @@ implementation-status record explains what has and has not been verified.
 | Representative-site release validation | [Golden-site matrix](quality/golden-site-matrix.md) |
 | Civil and environmental interpretation approval | [Professional review](quality/professional-review.md) |
 | Current implementation and release blockers | [Implementation status](release/implementation-status.md) |
+| Concise latest-session handoff and next task | [Release memory](release/memory.md) |
 | Inputs and approvals the publisher must provide | [Owner release checklist](release/owner-release-checklist.md) |
 | PWABuilder and Partner Center procedure | [Microsoft Store release](release/microsoft-store-release.md) |
 | Draft Store listing content | [Store submission draft](release/store-submission-draft.md) |

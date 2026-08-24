@@ -27,7 +27,7 @@ Last repository audit: **August 22, 2026**. The application remains a U.S.-only 
 - Unauthenticated `/privacy`, `/terms`, `/support`, and `/account-data` routes compile directly from the canonical legal/support Markdown. Draft and placeholder text still blocks production publication until qualified review is complete.
 - CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, six non-root container builds, SBOMs, vulnerability scans, and provenance. Deployment images are represented by digest-pinned parameters.
 
-## Verified locally on August 22, 2026
+## Verified locally and in Azure preflight on August 22, 2026
 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
@@ -40,7 +40,11 @@ Last repository audit: **August 22, 2026**. The application remains a U.S.-only 
 - Playwright Chromium release tests: **4 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
 - OpenAPI JSON and TypeScript generation: deterministic and current.
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
-- Azure CLI 2.89.1 and Bicep 0.46.1 are installed; all three Bicep templates compile locally without diagnostics. The Azure trial subscription is signed in and active, the required resource providers are registered, `rg-csi-beta-eus2` exists, and the USD $100 beta budget with 50%, 80%, and 100% alerts is deployed. No billable application resource has been deployed yet.
+- Azure CLI 2.89.1 and Bicep 0.46.1 are installed; all three Bicep templates compile locally without diagnostics. The Azure trial subscription is signed in and active, required resource providers are registered, `rg-csi-beta-eus2` exists, and the USD $100 beta budget with 50%, 80%, and 100% alerts is deployed.
+- Pull request #2 passed all 13 CI/security checks and was merged to `main`. Its infrastructure change makes `publicWebOrigin` optional and derives exact-origin CORS from the generated Static Web Apps hostname when omitted.
+- A Basic beta ACR exists with admin login disabled. All six images were built from the merged `main` commit, pushed with that commit tag, and recorded by SHA-256 digest in the ignored restricted release record.
+- A Gen2/G2 beta Azure Maps account exists in East US, the closest approved region after Azure rejected East US 2 for `Microsoft.Maps/accounts`. Local/shared-key authentication is disabled. Its API managed-identity role assignment remains pending until the application identities are deployed.
+- The Free-tier beta Static Web App is available at `https://happy-field-07fb5640f.7.azurestaticapps.net` and returns HTTPS 200. It still serves the Azure placeholder; no production PWA build has been deployed.
 - All six production container images built locally and run as non-root users; temporary verification images were removed.
 - The hardened PDF image generated a valid Letter PDF as the non-root runtime user with browser network requests disabled.
 - Third-party notices were regenerated for shipped production projects and retain the Azure Maps license and bundled notices.
@@ -55,6 +59,13 @@ These items need a deployed release-candidate environment or human review and th
 3. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
 4. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
 5. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
+
+## Confirmed Azure preflight limitation
+
+The Azure trial rejects ACR Tasks with `TasksOperationsNotAllowed`. This did not
+block the beta registry: the exact merged commit was built with local Docker and
+pushed through authenticated ACR access. Continue using that fallback unless
+Azure enables Tasks; do not upgrade billing solely to obtain remote builds.
 
 ## Repository release corrections
 

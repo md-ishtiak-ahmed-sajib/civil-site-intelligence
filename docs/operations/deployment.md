@@ -22,6 +22,13 @@ az deployment group create `
   --parameters containerRegistryName=<globally-unique-acr-name> environmentName=beta
 ```
 
+Azure trials can reject ACR Tasks with `TasksOperationsNotAllowed`. When that
+occurs, do not upgrade billing solely for remote builds. Check out the exact
+reviewed `main` commit, use local Docker to build each declared Dockerfile, tag
+every image with that full commit, authenticate with `az acr login`, push the
+images, and record the resulting registry SHA-256 digests. Never deploy mutable
+tags.
+
 ```powershell
 az deployment group create `
   --resource-group <resource-group> `

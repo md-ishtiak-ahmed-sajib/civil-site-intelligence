@@ -199,8 +199,12 @@ the application architecture, package, or provider-licensing authority.
 
 ### Deployment
 
-- Azure Static Web Apps for the hosted PWA
-- Azure Container Apps for API, worker, PDF renderer, migration, and import jobs
+- Azure Static Web Apps for the hosted PWA. Its generated
+  `*.azurestaticapps.net` HTTPS hostname is the default production origin; a
+  purchased custom domain is optional.
+- Azure Container Apps for API, worker, PDF renderer, migration, and import jobs.
+  External API ingress uses the generated `*.azurecontainerapps.io` hostname
+  unless an optional custom domain is deliberately configured.
 - Azure Database for PostgreSQL/PostGIS, Service Bus, Blob Storage, Key Vault,
   Application Insights/OpenTelemetry, and Azure Container Registry
 - PWABuilder-generated MSIX for the Microsoft Store after production validation
@@ -220,6 +224,10 @@ ASP.NET Core uses normal hierarchical configuration, including
 `APPLICATIONINSIGHTS_CONNECTION_STRING`. Production startup validators require
 the applicable secure settings; provider and Stripe secret values belong in
 Key Vault-backed workload configuration.
+
+The Bicep `publicWebOrigin` parameter is optional. When omitted, the template
+sets `App__PublicUrl` from the Static Web Apps `defaultHostname`, which removes
+the need for a separately purchased domain while preserving exact-origin CORS.
 
 ## 7. Data Flow
 
@@ -354,6 +362,9 @@ their failures produce honest module status instead of taking down the API.
 - Large artifacts are stored privately and owner-scoped; client and server
   verify their checksums.
 - Production configuration, authentication, and secret handling fail closed.
+- Azure-generated HTTPS origins are the default deployment identity; custom
+  domains remain an optional presentation choice rather than a release
+  dependency.
 - Local source schemas are pinned and require deliberate approval when changed.
 
 ## Related Documentation
