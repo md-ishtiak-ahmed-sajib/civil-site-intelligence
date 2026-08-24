@@ -3,6 +3,8 @@ targetScope = 'resourceGroup'
 @description('Short globally unique product prefix.')
 param appName string = 'civilsiteintel'
 param location string = 'eastus2'
+@description('Region for the VNet, PostgreSQL, Container Apps, and Container Apps jobs. Defaults to the shared-resource region.')
+param workloadLocation string = location
 @allowed(['beta', 'production'])
 param environmentName string = 'beta'
 param apiImage string
@@ -173,7 +175,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2024-05-01' = {
   name: '${resourcePrefix}-vnet'
-  location: location
+  location: workloadLocation
   tags: tags
   properties: { addressSpace: { addressPrefixes: ['10.20.0.0/16'] } }
 }
@@ -233,7 +235,7 @@ resource storageBlobPrivateDnsLink 'Microsoft.Network/privateDnsZones/virtualNet
 
 resource storageBlobPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
   name: '${resourcePrefix}-blob-pe'
-  location: location
+  location: workloadLocation
   tags: tags
   properties: {
     subnet: { id: privateEndpointsSubnet.id }
@@ -286,7 +288,7 @@ resource nrelKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (bill
 
 resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   name: '${resourcePrefix}-pg'
-  location: location
+  location: workloadLocation
   tags: tags
   sku: { name: 'Standard_B1ms', tier: 'Burstable' }
   properties: {
@@ -327,7 +329,7 @@ resource pgExtensions 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@
 
 resource containerEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: '${resourcePrefix}-cae'
-  location: location
+  location: workloadLocation
   tags: tags
   properties: {
     vnetConfiguration: { infrastructureSubnetId: containerAppsSubnet.id, internal: false }
@@ -338,13 +340,13 @@ resource containerEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
 resource apiManagedCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' = if (!empty(customApiDomain)) {
   parent: containerEnvironment
   name: '${resourcePrefix}-api-certificate'
-  location: location
+  location: workloadLocation
   properties: { subjectName: customApiDomain, domainControlValidation: 'CNAME' }
 }
 
 resource pdfRenderer 'Microsoft.App/containerApps@2024-03-01' = {
   name: '${resourcePrefix}-pdf'
-  location: location
+  location: workloadLocation
   tags: tags
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${pdfIdentity.id}': {} } }
   properties: {
@@ -376,7 +378,7 @@ resource pdfRenderer 'Microsoft.App/containerApps@2024-03-01' = {
 
 resource api 'Microsoft.App/containerApps@2024-03-01' = {
   name: '${resourcePrefix}-api'
-  location: location
+  location: workloadLocation
   tags: tags
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${apiIdentity.id}': {} } }
   properties: {
@@ -451,7 +453,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
 
 resource worker 'Microsoft.App/containerApps@2024-03-01' = {
   name: '${resourcePrefix}-worker'
-  location: location
+  location: workloadLocation
   tags: tags
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
   properties: {
@@ -580,7 +582,7 @@ resource webCustomDomain 'Microsoft.Web/staticSites/customDomains@2023-12-01' = 
 
 resource fdotImport 'Microsoft.App/jobs@2024-03-01' = {
   name: '${resourcePrefix}-fdot-import'
-  location: location
+  location: workloadLocation
   tags: tags
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
   properties: {
@@ -607,7 +609,7 @@ resource fdotImport 'Microsoft.App/jobs@2024-03-01' = {
 
 resource migrationJob 'Microsoft.App/jobs@2024-03-01' = {
   name: '${resourcePrefix}-db-migrate'
-  location: location
+  location: workloadLocation
   tags: tags
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
   properties: {
@@ -634,7 +636,7 @@ resource migrationJob 'Microsoft.App/jobs@2024-03-01' = {
 
 resource releaseOps 'Microsoft.App/jobs@2024-03-01' = if (billingMode == 'beta_grants') {
   name: '${resourcePrefix}-release-ops'
-  location: location
+  location: workloadLocation
   tags: tags
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
   properties: {
@@ -665,7 +667,7 @@ resource releaseOps 'Microsoft.App/jobs@2024-03-01' = if (billingMode == 'beta_g
 
 resource nbiImport 'Microsoft.App/jobs@2024-03-01' = if (!empty(nbiImportBlobUri) && !empty(nbiDatasetYear)) {
   name: '${resourcePrefix}-nbi-import'
-  location: location
+  location: workloadLocation
   tags: tags
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
   properties: {
