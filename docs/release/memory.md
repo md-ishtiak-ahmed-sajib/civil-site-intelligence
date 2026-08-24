@@ -40,8 +40,9 @@ statement here becomes stale.
 ## Current Status
 
 The beta-commerce foundation is merged. The current External ID configuration
-change is locally verified on `codex/entra-beta-auth` and still requires CI and
-review.
+change is locally verified on `codex/entra-beta-auth`; pull request #4 is open,
+mergeable, and passed its CI/security checks. Human review and merge remain
+required, and the pull request must not be merged automatically.
 Azure beta preflight resources, the U.S. External ID tenant, API/SPA
 registrations, user flow, and beta GitHub OIDC trust exist, but the application
 stack is not deployed: the Static Web App still serves the Azure placeholder and no
@@ -58,8 +59,8 @@ without explicit financial approval.
 - Obtain explicit approval to replace tenant Security Defaults with the
   app-scoped Conditional Access policy that requires email-code MFA. Then hand
   the first sign-up/sign-in test to the owner for password and MFA entry.
-- Complete CI review of the External ID authority/scope changes and merge them
-  through a reviewed pull request; do not merge automatically.
+- Obtain human review of pull request #4 and merge the verified External ID
+  authority/scope changes only after approval; do not merge automatically.
 - Supply AirNow/NREL keys and approved FHWA/FDOT datasets without placing
   secrets in Git. The NWS contact is
   `CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)`.

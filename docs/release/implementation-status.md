@@ -80,6 +80,10 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
   copy, generated IARC ratings, Free-only certification instructions, and the
   manual publishing hold are saved. No package, screenshots, certification
   credential, certification submission, or publication action exists.
+- Pull request #4 contains the beta External ID authority, trusted-issuer, and
+  delegated-scope enforcement changes. Its application, migration, browser,
+  container, dependency, secret-scan, and CodeQL checks passed on August 24,
+  2026. The pull request remains open and unmerged pending human review.
 
 ## Repository-controlled validation still required
 

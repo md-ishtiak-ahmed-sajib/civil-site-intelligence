@@ -12,8 +12,10 @@ record.
 
 ## Current release state
 
-- Repository-controlled implementation: merged to `main` after pull-request and
-  security verification.
+- Repository-controlled beta-commerce foundation: merged to `main` after
+  pull-request and security verification. The beta External ID changes are in
+  open pull request #4 with green checks and still require human review and
+  merge.
 - Azure deployment: **In progress — trial, budget, ACR/images, Maps, and the
   beta Static Web App are ready; the application stack remains blocked**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
@@ -128,9 +130,10 @@ The production PWA must be built with:
 
 Evidence: `In progress — Azure sign-in, beta resource group, budget, ACR, Maps,
 Free-tier Static Web App, External ID API/SPA/user flow, GitHub environments,
-beta OIDC, and non-secret authority configuration verified; app-scoped MFA,
-first interactive sign-in, refreshed digest-pinned images, full application
-resources, and provider credentials remain required`
+beta OIDC, and non-secret authority configuration verified; pull request #4
+checks passed and human review/merge remain open; app-scoped MFA, first
+interactive sign-in, refreshed digest-pinned images, full application resources,
+and provider credentials remain required`
 
 ## 4. Public-source credentials, imports, and approvals
 
