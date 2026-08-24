@@ -715,6 +715,7 @@ resource applicationFailureAlert 'Microsoft.Insights/scheduledQueryRules@2023-12
     severity: 1
     evaluationFrequency: 'PT5M'
     windowSize: 'PT5M'
+    skipQueryValidation: true
     scopes: [insights.id]
     criteria: { allOf: [{ query: 'AppExceptions | where TimeGenerated > ago(5m)', timeAggregation: 'Count', operator: 'GreaterThan', threshold: 0, failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 } }] }
     actions: { actionGroups: [alertActionGroup.id] }
@@ -731,6 +732,7 @@ resource sourceSchemaAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' =
     severity: 2
     evaluationFrequency: 'PT15M'
     windowSize: 'PT15M'
+    skipQueryValidation: true
     scopes: [insights.id]
     criteria: { allOf: [{ query: 'AppTraces | where TimeGenerated > ago(15m) | where Message has_any ("schema changed", "contract check failed", "circuit", "rate limit")', timeAggregation: 'Count', operator: 'GreaterThan', threshold: 0, failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 } }] }
     actions: { actionGroups: [alertActionGroup.id] }
@@ -747,6 +749,7 @@ resource workflowAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
     severity: 1
     evaluationFrequency: 'PT5M'
     windowSize: 'PT15M'
+    skipQueryValidation: true
     scopes: [insights.id]
     criteria: { allOf: [{ query: 'AppTraces | where TimeGenerated > ago(15m) | where Message has_any ("webhook", "PDF", "report job", "authentication", "outside the United States") | where SeverityLevel >= 3', timeAggregation: 'Count', operator: 'GreaterThan', threshold: 0, failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 } }] }
     actions: { actionGroups: [alertActionGroup.id] }
