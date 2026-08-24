@@ -29,6 +29,11 @@ on:
         required: true
         default: false
         type: boolean
+      deploy_log_alerts:
+        description: Create log-query alerts after Application Insights tables exist
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -118,6 +123,7 @@ jobs:
             entraApiAuthority = '${{ vars.ENTRA_API_AUTHORITY }}'
             entraAudience = '${{ vars.ENTRA_AUDIENCE }}'
             alertEmail = '${{ vars.ALERT_EMAIL }}'
+            enableApplicationLogAlerts = [System.Convert]::ToBoolean('${{ inputs.deploy_log_alerts }}')
             nwsUserAgent = '${{ vars.NWS_USER_AGENT }}'
             apiImage = '${{ vars.API_IMAGE }}'
             workerImage = '${{ vars.WORKER_IMAGE }}'

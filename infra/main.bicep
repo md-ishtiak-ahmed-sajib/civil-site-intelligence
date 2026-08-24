@@ -45,6 +45,8 @@ param nwsUserAgent string
 param containerRegistryName string = ''
 @description('Email receiver for production alerts.')
 param alertEmail string = 'ishtiaksajib.duengg@bec.edu.bd'
+@description('Create log-query alerts only after Application Insights has ingested the tables referenced by their KQL queries.')
+param enableApplicationLogAlerts bool = false
 @description('Optional custom PWA hostname such as app.example.com. DNS validation is still required.')
 param customWebDomain string = ''
 @description('Optional custom API hostname such as api.example.com. Create the required DNS record before deployment.')
@@ -192,6 +194,7 @@ resource containerAppsSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-
 resource postgresSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
   parent: virtualNetwork
   name: 'postgres'
+  dependsOn: [containerAppsSubnet]
   properties: {
     addressPrefix: '10.20.2.0/28'
     delegations: [{ name: 'postgres-flexible-server', properties: { serviceName: 'Microsoft.DBforPostgreSQL/flexibleServers' } }]
@@ -201,6 +204,7 @@ resource postgresSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' =
 resource privateEndpointsSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
   parent: virtualNetwork
   name: 'private-endpoints'
+  dependsOn: [postgresSubnet]
   properties: {
     addressPrefix: '10.20.3.0/27'
     privateEndpointNetworkPolicies: 'Disabled'
@@ -707,7 +711,7 @@ resource alertActionGroup 'Microsoft.Insights/actionGroups@2023-01-01' = {
   }
 }
 
-resource applicationFailureAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+resource applicationFailureAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (enableApplicationLogAlerts) {
   name: '${resourcePrefix}-application-failures'
   location: location
   tags: tags
@@ -724,7 +728,7 @@ resource applicationFailureAlert 'Microsoft.Insights/scheduledQueryRules@2023-12
   }
 }
 
-resource sourceSchemaAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+resource sourceSchemaAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (enableApplicationLogAlerts) {
   name: '${resourcePrefix}-source-schema'
   location: location
   tags: tags
@@ -741,7 +745,7 @@ resource sourceSchemaAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' =
   }
 }
 
-resource workflowAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+resource workflowAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (enableApplicationLogAlerts) {
   name: '${resourcePrefix}-workflow-failures'
   location: location
   tags: tags
