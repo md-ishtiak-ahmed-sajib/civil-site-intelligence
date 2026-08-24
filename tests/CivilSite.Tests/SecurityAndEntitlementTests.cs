@@ -18,10 +18,13 @@ public sealed class SecurityAndEntitlementTests
     {
         var valid = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim("scp", "openid access_as_user profile")], "test"));
+        var mapped = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("http://schemas.microsoft.com/identity/claims/scope", "openid access_as_user profile")], "test"));
         var missing = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim("scp", "openid profile")], "test"));
 
         Assert.True(valid.HasScope(UserContext.AccessAsUserScope));
+        Assert.True(mapped.HasScope(UserContext.AccessAsUserScope));
         Assert.False(missing.HasScope(UserContext.AccessAsUserScope));
         Assert.False(new ClaimsPrincipal().HasScope(UserContext.AccessAsUserScope));
     }

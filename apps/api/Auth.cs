@@ -8,6 +8,7 @@ namespace CivilSite.Api;
 public static class UserContext
 {
     public const string AccessAsUserScope = "access_as_user";
+    private const string MappedScopeClaimType = "http://schemas.microsoft.com/identity/claims/scope";
 
     public static string GetUserId(this ClaimsPrincipal principal) =>
         principal.FindFirstValue("sub")
@@ -15,7 +16,8 @@ public static class UserContext
         ?? throw new UnauthorizedAccessException("The authenticated identity has no subject identifier.");
 
     public static bool HasScope(this ClaimsPrincipal principal, string requiredScope) =>
-        principal.FindAll("scp")
+        principal.Claims
+            .Where(claim => claim.Type is "scp" or MappedScopeClaimType)
             .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .Contains(requiredScope, StringComparer.Ordinal);
 }
