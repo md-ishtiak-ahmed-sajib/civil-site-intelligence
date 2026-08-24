@@ -14,6 +14,56 @@ namespace CivilSite.Tests;
 public sealed class ApiLifecycleTests
 {
     [Fact]
+    public async Task DisabledCommerce_ReturnsSafeBillingProblemAndAllowsDeletionWithoutStripe()
+    {
+        var databasePath = Path.Combine(Path.GetTempPath(), $"civil-site-free-release-{Guid.NewGuid():n}.db");
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:Path"] = databasePath,
+                ["Worker:RunInApi"] = "false",
+                ["Development:DemoPlan"] = "free",
+                ["Billing:Mode"] = "disabled"
+            }));
+        });
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-User-Id", "free-release-user");
+
+        var checkout = await client.PostAsync("/api/v1/billing/checkout", null);
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, checkout.StatusCode);
+        using var problem = JsonDocument.Parse(await checkout.Content.ReadAsStringAsync());
+        Assert.Equal("Service is not configured or unavailable", problem.RootElement.GetProperty("title").GetString());
+
+        var webhook = await client.PostAsync("/api/v1/webhooks/stripe", new StringContent("{}", Encoding.UTF8, "application/json"));
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, webhook.StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/account")).StatusCode);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IReportRepository>();
+            await repository.SaveEntitlementAsync(new EntitlementDocument
+            {
+                UserId = "linked-free-release-user",
+                Plan = "pro",
+                EntitlementSource = EntitlementSources.Stripe,
+                StripeSubscriptionId = "sub_must_not_be_orphaned",
+                StripeStatus = "active"
+            }, default);
+        }
+        client.DefaultRequestHeaders.Remove("X-User-Id");
+        client.DefaultRequestHeaders.Add("X-User-Id", "linked-free-release-user");
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, (await client.DeleteAsync("/api/v1/account")).StatusCode);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IReportRepository>();
+            Assert.Equal("sub_must_not_be_orphaned",
+                (await repository.GetEntitlementAsync("linked-free-release-user", default)).StripeSubscriptionId);
+        }
+    }
+
+    [Fact]
     public async Task AccountExportDeletionAndStripeReplay_AreIdempotent()
     {
         const string webhookSecret = "whsec_contract_test";
@@ -29,6 +79,7 @@ public sealed class ApiLifecycleTests
                 ["Database:Path"] = databasePath,
                 ["Storage:LocalPath"] = artifactPath,
                 ["Worker:RunInApi"] = "false",
+                ["Billing:Mode"] = "stripe",
                 ["Stripe:SecretKey"] = "sk_test_contract",
                 ["Stripe:WebhookSecret"] = webhookSecret,
                 ["Stripe:ProPriceId"] = proPrice

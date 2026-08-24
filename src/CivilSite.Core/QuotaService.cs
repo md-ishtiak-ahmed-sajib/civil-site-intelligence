@@ -1,12 +1,12 @@
 namespace CivilSite.Core;
 
-public sealed class QuotaService(IReportRepository repository, IClock clock)
+public sealed class QuotaService(IReportRepository repository, IClock clock, CommercePolicy commercePolicy)
 {
     public async Task<UsageSummary> GetUsageAsync(string userId, CancellationToken cancellationToken)
     {
         var entitlement = await repository.GetEntitlementAsync(userId, cancellationToken);
         var now = clock.UtcNow;
-        var isPro = entitlement.HasProAccess(now);
+        var isPro = commercePolicy.HasProAccess(entitlement, now);
         var periodStart = isPro && entitlement.CurrentPeriodStart.HasValue
             ? entitlement.CurrentPeriodStart.Value
             : new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
@@ -21,13 +21,18 @@ public sealed class QuotaService(IReportRepository repository, IClock clock)
         return new UsageSummary(
             isPro ? "pro" : "free",
             reportsUsed,
-            entitlement.ReportLimitAt(now),
+            entitlement.ReportLimit(isPro),
             projects.Count,
-            entitlement.ProjectLimitAt(now),
+            entitlement.ProjectLimit(isPro),
             periodStart,
             periodEnd,
             entitlement.StripeStatus,
-            entitlement.GraceEndsAt);
+            entitlement.GraceEndsAt,
+            commercePolicy.Mode,
+            entitlement.EntitlementSource,
+            entitlement.EntitlementSource == EntitlementSources.BetaGrant
+                ? entitlement.AccessEndsAt
+                : entitlement.GraceEndsAt ?? entitlement.CurrentPeriodEnd);
     }
 
     public async Task EnsureReportAllowanceAsync(string userId, CancellationToken cancellationToken)

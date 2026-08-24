@@ -13,10 +13,12 @@ product, PWA, API, worker,
 persistence, exports, offline records, billing foundation, infrastructure code,
 and release runbooks are substantially implemented.
 
-It is not recorded as deployed to a production Azure environment or published
-through the Microsoft Store. The active phase is production and release
-validation. See [implementation status](../release/implementation-status.md) for the
-current operational record.
+Azure beta preflight has started: the trial subscription, budget, registry,
+release images, Maps account, and Free-tier Static Web App are provisioned. The
+application stack itself is not deployed to beta or production, and nothing is
+published through the Microsoft Store. The active phase remains production and
+release validation. See [implementation status](../release/implementation-status.md)
+for the current operational record.
 
 ## Completed Phases
 
@@ -96,6 +98,10 @@ contain production URLs, retention, legal, source, or professional approvals.
   while retaining honest degraded statuses and provenance.
 - Added schema-approval and cache-provenance coverage across report, export,
   PDF, offline, OpenAPI, and TypeScript representations.
+- Added explicit commerce modes: payment-free expiring grants for the private
+  beta, a billing-disabled Free Store release, and isolated dormant Stripe
+  capability. A restricted beta job grants or revokes access without storing
+  user identifiers in its logs.
 
 ## Current Phase
 
@@ -103,15 +109,18 @@ contain production URLs, retention, legal, source, or professional approvals.
 
 **🚧 In progress / externally blocked**
 
-Repository-controlled implementation is substantially complete. The remaining
-work depends on a real Azure environment, owner accounts/configuration, current
+Repository-controlled implementation is substantially complete, and the first
+Azure beta resources now exist. The remaining work depends on identity,
+billing/provider configuration, the complete application deployment, current
 data imports, deployed evidence, and qualified reviewers.
 
 Confirmed current work:
 
-- Supply an Azure subscription, monitored budget contact, stable Azure-provided
-  HTTPS origins, production Entra/Maps/Stripe/provider configuration, and protected
-  GitHub deployment environment.
+- Continue from the verified Azure trial, budget, ACR, Maps account, and
+  generated Static Web Apps HTTPS origin. Configure Entra, provider
+  credentials, managed-identity role assignments, and protected GitHub
+  `beta`/`production` deployment environments. Do not require Stripe for the
+  private beta or first Free-only Store release.
 - Deploy a disposable East US 2 environment and validate subscription policy,
   RBAC, DNS/HTTPS, private PostgreSQL and Blob access,
   migrations, queues,
@@ -154,10 +163,12 @@ The source-level presentation and Blob-networking inconsistencies recorded by
 the August 22 audit have been corrected. The remaining deployed and external
 work is release-critical:
 
-- The budget and beta resource group are deployed, but the application stack
-  has not yet been validated in the Azure subscription.
-- Production origins, identities, secrets, billing, monitoring, and imports are
-  not recorded as configured.
+- The budget, beta resource group, ACR, commit-tagged images, Maps account, and
+  Free-tier Static Web App are deployed. The PWA/API/application stack has not
+  yet been deployed or validated; the generated PWA origin still serves the
+  Azure placeholder.
+- Production origins, identities, secrets, commerce mode, monitoring, and
+  imports are not recorded as configured.
 - The 18-site, manual accessibility, deployed load/security/failure, and restore
   records are incomplete.
 - Source contracts and civil/environmental interpretations are not signed off.

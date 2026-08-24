@@ -3,6 +3,7 @@ targetScope = 'resourceGroup'
 @description('Short globally unique product prefix.')
 param appName string = 'civilsiteintel'
 param location string = 'eastus2'
+@allowed(['beta', 'production'])
 param environmentName string = 'beta'
 param apiImage string
 param workerImage string
@@ -10,6 +11,13 @@ param pdfRendererImage string
 param fdotIngestImage string
 param migrationImage string
 param nbiIngestImage string
+@description('Restricted beta-entitlement administration image. Required only in beta_grants mode.')
+param releaseOpsImage string = ''
+@allowed(['disabled', 'beta_grants', 'stripe'])
+@description('Commerce behavior for this release. Production Store launch uses disabled; private beta uses beta_grants.')
+param billingMode string = 'disabled'
+@allowed(['Free', 'Standard'])
+param staticWebAppSku string = 'Free'
 @description('Optional stable HTTPS origin for the PWA, without a trailing slash. Leave empty to use the Azure Static Web Apps generated HTTPS hostname.')
 param publicWebOrigin string = ''
 param postgresAdminLogin string
@@ -17,16 +25,17 @@ param postgresAdminLogin string
 param postgresAdminPassword string
 param entraAuthority string = ''
 param entraAudience string = ''
-param azureMapsClientId string = ''
+@description('Existing Azure Maps account in this resource group.')
+param azureMapsAccountName string = '${appName}-${environmentName}-maps'
 @secure()
-param stripeSecretKey string
+param stripeSecretKey string = ''
 @secure()
-param stripeWebhookSecret string
-param stripeProPriceId string
+param stripeWebhookSecret string = ''
+param stripeProPriceId string = ''
 @secure()
-param airNowApiKey string
+param airNowApiKey string = ''
 @secure()
-param nrelApiKey string
+param nrelApiKey string = ''
 @description('NWS-compliant product/contact User-Agent, for example CivilSiteIntelligence/1.0 (+https://app.example/support).')
 param nwsUserAgent string
 @description('Optional Azure Container Registry name in this resource group. When supplied, managed identities receive AcrPull.')
@@ -68,6 +77,12 @@ resource pdfIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
 resource containerRegistry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = if (!empty(containerRegistryName)) {
   name: empty(containerRegistryName) ? 'notconfigured' : containerRegistryName
 }
+
+resource azureMaps 'Microsoft.Maps/accounts@2023-06-01' existing = {
+  name: azureMapsAccountName
+}
+
+var azureMapsClientId = azureMaps.properties.uniqueId
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: '${resourcePrefix}-logs'
@@ -244,25 +259,25 @@ resource storageBlobPrivateDnsZoneGroup 'Microsoft.Network/privateEndpoints/priv
   dependsOn: [storageBlobPrivateDnsLink]
 }
 
-resource stripeKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+resource stripeKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (billingMode == 'stripe') {
   parent: keyVault
   name: 'stripe-secret-key'
   properties: { value: stripeSecretKey }
 }
 
-resource stripeWebhookKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+resource stripeWebhookKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (billingMode == 'stripe') {
   parent: keyVault
   name: 'stripe-webhook-secret'
   properties: { value: stripeWebhookSecret }
 }
 
-resource airNowKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+resource airNowKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (billingMode != 'disabled') {
   parent: keyVault
   name: 'airnow-api-key'
   properties: { value: airNowApiKey }
 }
 
-resource nrelKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+resource nrelKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (billingMode != 'disabled') {
   parent: keyVault
   name: 'nrel-api-key'
   properties: { value: nrelApiKey }
@@ -374,42 +389,52 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         customDomains: empty(customApiDomain) ? [] : [{ name: customApiDomain, bindingType: 'SniEnabled', certificateId: apiManagedCertificate!.id }]
       }
       registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: apiIdentity.id }]
-      secrets: [
-        { name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: apiIdentity.id }
-        { name: 'stripe-secret-key', keyVaultUrl: stripeKeySecret.properties.secretUriWithVersion, identity: apiIdentity.id }
-        { name: 'stripe-webhook-secret', keyVaultUrl: stripeWebhookKeySecret.properties.secretUriWithVersion, identity: apiIdentity.id }
-        { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret.properties.secretUriWithVersion, identity: apiIdentity.id }
-        { name: 'nrel-api-key', keyVaultUrl: nrelKeySecret.properties.secretUriWithVersion, identity: apiIdentity.id }
-      ]
+      secrets: concat(
+        [{ name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: apiIdentity.id }],
+        billingMode == 'stripe' ? [
+          { name: 'stripe-secret-key', keyVaultUrl: stripeKeySecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
+          { name: 'stripe-webhook-secret', keyVaultUrl: stripeWebhookKeySecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
+        ] : [],
+        billingMode != 'disabled' ? [
+          { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
+          { name: 'nrel-api-key', keyVaultUrl: nrelKeySecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
+        ] : [])
     }
     template: {
       containers: [{
         name: 'api'
         image: apiImage
-        env: [
-          { name: 'ASPNETCORE_URLS', value: 'http://+:8080' }
-          { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
-          { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
-          { name: 'Authentication__Authority', value: entraAuthority }
-          { name: 'Authentication__Audience', value: entraAudience }
-          { name: 'App__PublicUrl', value: effectivePublicWebOrigin }
-          { name: 'AzureMaps__ClientId', value: azureMapsClientId }
-          { name: 'Storage__ServiceUri', value: storage.properties.primaryEndpoints.blob }
-          { name: 'Storage__Container', value: 'reports' }
-          { name: 'ServiceBus__FullyQualifiedNamespace', value: '${serviceBus.name}.servicebus.windows.net' }
-          { name: 'ServiceBus__QueueName', value: reportQueue.name }
-          { name: 'PdfRenderer__BaseUrl', value: 'https://${pdfRenderer.properties.configuration.ingress.fqdn}' }
-          { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
-          { name: 'OTEL_SERVICE_NAME', value: 'civil-site-api' }
-          { name: 'Worker__RunInApi', value: 'false' }
-          { name: 'Proxy__KnownNetwork', value: containerAppsSubnet.properties.addressPrefix }
-          { name: 'Stripe__SecretKey', secretRef: 'stripe-secret-key' }
-          { name: 'Stripe__WebhookSecret', secretRef: 'stripe-webhook-secret' }
-          { name: 'Stripe__ProPriceId', value: stripeProPriceId }
-          { name: 'Providers__NwsUserAgent', value: nwsUserAgent }
-          { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }
-          { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }
-        ]
+        env: concat(
+          [
+            { name: 'ASPNETCORE_URLS', value: 'http://+:8080' }
+            { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
+            { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
+            { name: 'Authentication__Authority', value: entraAuthority }
+            { name: 'Authentication__Audience', value: entraAudience }
+            { name: 'App__PublicUrl', value: effectivePublicWebOrigin }
+            { name: 'App__ReleaseChannel', value: environmentName }
+            { name: 'Billing__Mode', value: billingMode }
+            { name: 'AzureMaps__ClientId', value: azureMapsClientId }
+            { name: 'Storage__ServiceUri', value: storage.properties.primaryEndpoints.blob }
+            { name: 'Storage__Container', value: 'reports' }
+            { name: 'ServiceBus__FullyQualifiedNamespace', value: '${serviceBus.name}.servicebus.windows.net' }
+            { name: 'ServiceBus__QueueName', value: reportQueue.name }
+            { name: 'PdfRenderer__BaseUrl', value: 'https://${pdfRenderer.properties.configuration.ingress.fqdn}' }
+            { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
+            { name: 'OTEL_SERVICE_NAME', value: 'civil-site-api' }
+            { name: 'Worker__RunInApi', value: 'false' }
+            { name: 'Proxy__KnownNetwork', value: containerAppsSubnet.properties.addressPrefix }
+            { name: 'Providers__NwsUserAgent', value: nwsUserAgent }
+          ],
+          billingMode == 'stripe' ? [
+            { name: 'Stripe__SecretKey', secretRef: 'stripe-secret-key' }
+            { name: 'Stripe__WebhookSecret', secretRef: 'stripe-webhook-secret' }
+            { name: 'Stripe__ProPriceId', value: stripeProPriceId }
+          ] : [],
+          billingMode != 'disabled' ? [
+            { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }
+            { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }
+          ] : [])
         resources: { cpu: json('0.5'), memory: '1Gi' }
         probes: [
           { type: 'Startup', httpGet: { path: '/health/live', port: 8080, scheme: 'HTTP' }, initialDelaySeconds: 3, periodSeconds: 5, failureThreshold: 20 }
@@ -420,7 +445,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
       scale: { minReplicas: 1, maxReplicas: 3 }
     }
   }
-  dependsOn: [apiKeyVaultAccess, apiAcrPull]
+  dependsOn: [apiKeyVaultAccess, apiAcrPull, apiMapsAccess]
 }
 
 resource worker 'Microsoft.App/containerApps@2024-03-01' = {
@@ -432,14 +457,37 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
     managedEnvironmentId: containerEnvironment.id
     configuration: {
       registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: workerIdentity.id }]
-      secrets: [
-        { name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: workerIdentity.id }
-        { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret.properties.secretUriWithVersion, identity: workerIdentity.id }
-        { name: 'nrel-api-key', keyVaultUrl: nrelKeySecret.properties.secretUriWithVersion, identity: workerIdentity.id }
-      ]
+      secrets: concat(
+        [{ name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: workerIdentity.id }],
+        billingMode != 'disabled' ? [
+          { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret!.properties.secretUriWithVersion, identity: workerIdentity.id }
+          { name: 'nrel-api-key', keyVaultUrl: nrelKeySecret!.properties.secretUriWithVersion, identity: workerIdentity.id }
+        ] : [])
     }
     template: {
-      containers: [{ name: 'worker', image: workerImage, env: [{ name: 'AZURE_CLIENT_ID', value: workerIdentity.properties.clientId }, { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }, { name: 'Storage__ServiceUri', value: storage.properties.primaryEndpoints.blob }, { name: 'Storage__Container', value: 'reports' }, { name: 'ServiceBus__FullyQualifiedNamespace', value: '${serviceBus.name}.servicebus.windows.net' }, { name: 'ServiceBus__QueueName', value: reportQueue.name }, { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }, { name: 'OTEL_SERVICE_NAME', value: 'civil-site-worker' }, { name: 'SourceMonitoring__Enabled', value: 'true' }, { name: 'SourceMonitoring__IntervalHours', value: '168' }, { name: 'Providers__NwsUserAgent', value: nwsUserAgent }, { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }, { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }], resources: { cpu: json('0.5'), memory: '1Gi' } }]
+      containers: [{
+        name: 'worker'
+        image: workerImage
+        env: concat([
+          { name: 'AZURE_CLIENT_ID', value: workerIdentity.properties.clientId }
+          { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
+          { name: 'App__ReleaseChannel', value: environmentName }
+          { name: 'Billing__Mode', value: billingMode }
+          { name: 'Storage__ServiceUri', value: storage.properties.primaryEndpoints.blob }
+          { name: 'Storage__Container', value: 'reports' }
+          { name: 'ServiceBus__FullyQualifiedNamespace', value: '${serviceBus.name}.servicebus.windows.net' }
+          { name: 'ServiceBus__QueueName', value: reportQueue.name }
+          { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
+          { name: 'OTEL_SERVICE_NAME', value: 'civil-site-worker' }
+          { name: 'SourceMonitoring__Enabled', value: 'true' }
+          { name: 'SourceMonitoring__IntervalHours', value: '168' }
+          { name: 'Providers__NwsUserAgent', value: nwsUserAgent }
+        ], billingMode != 'disabled' ? [
+          { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }
+          { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }
+        ] : [])
+        resources: { cpu: json('0.5'), memory: '1Gi' }
+      }]
       scale: { minReplicas: 1, maxReplicas: 3 }
     }
   }
@@ -451,6 +499,7 @@ var serviceBusSenderRole = subscriptionResourceId('Microsoft.Authorization/roleD
 var serviceBusReceiverRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0')
 var keyVaultSecretsUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')
 var acrPullRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')
+var azureMapsDataReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '423170ca-a8f6-4b0f-8487-9e4eb8f49bfa')
 
 resource apiBlobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(storage.id, apiIdentity.id, blobDataContributorRole)
@@ -494,6 +543,12 @@ resource apiAcrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!
   properties: { roleDefinitionId: acrPullRole, principalId: apiIdentity.properties.principalId, principalType: 'ServicePrincipal' }
 }
 
+resource apiMapsAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(azureMaps.id, apiIdentity.id, azureMapsDataReaderRole)
+  scope: azureMaps
+  properties: { roleDefinitionId: azureMapsDataReaderRole, principalId: apiIdentity.properties.principalId, principalType: 'ServicePrincipal' }
+}
+
 resource workerAcrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(containerRegistryName)) {
   name: guid(containerRegistry.id, workerIdentity.id, acrPullRole)
   scope: containerRegistry
@@ -510,7 +565,7 @@ resource web 'Microsoft.Web/staticSites@2023-12-01' = {
   name: '${resourcePrefix}-web'
   location: location
   tags: tags
-  sku: { name: 'Standard', tier: 'Standard' }
+  sku: { name: staticWebAppSku, tier: staticWebAppSku }
   properties: { allowConfigFileUpdates: true, enterpriseGradeCdnStatus: 'Disabled', stagingEnvironmentPolicy: 'Enabled' }
 }
 
@@ -570,6 +625,37 @@ resource migrationJob 'Microsoft.App/jobs@2024-03-01' = {
         image: migrationImage
         env: [{ name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }]
         resources: { cpu: json('0.5'), memory: '1Gi' }
+      }]
+    }
+  }
+  dependsOn: [workerKeyVaultAccess, workerAcrPull]
+}
+
+resource releaseOps 'Microsoft.App/jobs@2024-03-01' = if (billingMode == 'beta_grants') {
+  name: '${resourcePrefix}-release-ops'
+  location: location
+  tags: tags
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${workerIdentity.id}': {} } }
+  properties: {
+    environmentId: containerEnvironment.id
+    configuration: {
+      triggerType: 'Manual'
+      replicaTimeout: 600
+      replicaRetryLimit: 0
+      manualTriggerConfig: { parallelism: 1, replicaCompletionCount: 1 }
+      registries: empty(containerRegistryName) ? [] : [{ server: containerRegistry!.properties.loginServer, identity: workerIdentity.id }]
+      secrets: [{ name: 'postgres-connection', keyVaultUrl: postgresConnectionSecret.properties.secretUriWithVersion, identity: workerIdentity.id }]
+    }
+    template: {
+      containers: [{
+        name: 'release-ops'
+        image: releaseOpsImage
+        env: [
+          { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
+          { name: 'App__ReleaseChannel', value: environmentName }
+          { name: 'Billing__Mode', value: billingMode }
+        ]
+        resources: { cpu: json('0.25'), memory: '0.5Gi' }
       }]
     }
   }
@@ -749,9 +835,11 @@ resource operationsWorkbook 'Microsoft.Insights/workbooks@2022-04-01' = {
 
 output apiUrl string = 'https://${api.properties.configuration.ingress.fqdn}'
 output webHost string = web.properties.defaultHostname
+output azureMapsClientId string = azureMapsClientId
 output keyVaultName string = keyVault.name
 output serviceBusQueue string = reportQueue.name
 output pdfRendererHost string = pdfRenderer.properties.configuration.ingress.fqdn
 output operationsWorkbookName string = operationsWorkbook.properties.displayName
 output migrationJobName string = migrationJob.name
 output nbiImportJobName string = empty(nbiImportBlobUri) || empty(nbiDatasetYear) ? '' : nbiImport!.name
+output releaseOpsJobName string = billingMode == 'beta_grants' ? releaseOps!.name : ''

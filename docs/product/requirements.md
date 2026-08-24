@@ -88,7 +88,7 @@ Status meanings in this document:
 | Interactive and static maps | ✅ Implemented | The report supports Azure Maps layers when configured and a coordinate fallback. The server can store a report-specific 800×450 basemap for production PDF and offline use, but capture is best-effort and does not reproduce interactive layers or the radius ring. |
 | PDF, CSV, and GeoJSON | ✅ Implemented | PDF is available to both plans; Free PDFs are watermarked. CSV and GeoJSON require Pro. |
 | Offline saved reports | ✅ Implemented | Completed or partial reports and required evidence files can be saved in IndexedDB; new reports and live refreshes are unavailable offline. |
-| Free and Pro entitlements | ✅ Implemented | Free and Pro limits, Stripe Checkout/portal, signed webhook processing, cancellation, and a seven-day `past_due` grace path are implemented. Production billing still requires Stripe configuration and validation. |
+| Free and Pro entitlements | ✅ Implemented | Effective access is controlled by an explicit commerce mode. Development uses Local Pro, private beta can use expiring payment-free grants, the first Store release is Free-only, and Stripe Checkout/portal/webhooks remain implemented but inactive until a later legally supported release. |
 | Branding | ✅ Implemented | Pro users can add a validated PNG or JPEG company logo for reports. |
 | Account export and deletion | ✅ Implemented | Users can export account data and request cloud/local cleanup. Production deletion and Stripe failure/retry scenarios still require deployed verification. |
 | Accessibility and themes | 🚧 Partially implemented | Keyboard focus, status text and icons, dark mode, forced colors, and reduced motion are implemented. The required manual screen-reader, high-contrast, keyboard, and 200% zoom release review is not signed off. |
@@ -148,15 +148,20 @@ temporarily unavailable.
 4. Offline views are labeled historical. New scans, refreshes, and network
    exports remain disabled until connectivity returns.
 
-### Upgrade, manage billing, and delete the account
+### Access, optional billing, and account deletion
 
-- Stripe Checkout creates the Pro subscription and the customer portal manages
-  it. Signed webhooks are the entitlement source of truth.
-- Cancellation preserves Pro access through the paid period, except account
-  deletion requests immediate cancellation.
-- Account deletion cancels the subscription first, then removes account records
-  and artifacts through retry-safe cleanup. The browser clears offline data
-  after successful deletion.
+- Local Development uses an explicit Local Pro entitlement. The private beta
+  can use an expiring `beta_grant`; neither path collects payment.
+- The first Store release uses `disabled` commerce and exposes only Free access.
+- In a separately approved future `stripe` release, Checkout creates the Pro
+  subscription, the customer portal manages it, and signed webhooks are the
+  entitlement source of truth. Cancellation preserves access through the paid
+  period except when account deletion requests immediate cancellation.
+- Account deletion removes account records and artifacts through retry-safe
+  cleanup. It first cancels a subscription only when Stripe commerce is active.
+  A Stripe-linked account cannot be deleted while cancellation is inactive;
+  this prevents an orphaned charge. The browser clears offline data after
+  successful deletion.
 
 ## 5. Functional Requirements
 
@@ -183,6 +188,12 @@ temporarily unavailable.
 12. Disable report creation and live refresh when the PWA is offline.
 13. Require deliberate approval when a pinned local-source schema changes.
 14. Keep provider and billing credentials on the server.
+15. Require an explicit deployed commerce mode. Restrict `beta_grants` to the
+    beta release channel, expire each grant, and make Stripe endpoints
+    unavailable outside `stripe` mode.
+16. Launch the first Microsoft Store submission in `disabled` commerce mode as
+    a Free-only product; a paid release requires separate legal and operational
+    approval.
 
 ## 6. Non-Functional Requirements
 
@@ -227,7 +238,7 @@ readiness dependency for the application itself.
 | --- | --- |
 | Microsoft Entra External ID | Tenant-configured production sign-in and API bearer tokens; the enabled identity methods depend on external tenant configuration |
 | Azure Maps | U.S. address search, reverse geocoding, browser map, feature layers, and static report map |
-| Stripe | Pro Checkout, customer portal, subscription state, and signed webhooks |
+| Stripe | Implemented optional Pro Checkout, portal, subscription state, and signed webhooks; inactive for private beta and the first Free-only Store release |
 | Azure Database for PostgreSQL/PostGIS | Production records, caches, source checks, and imported spatial data |
 | Azure Service Bus | Production report dispatch from the transactional outbox |
 | Azure Blob Storage | Non-public, owner-scoped evidence, maps, PDFs, exports, and branding artifacts through managed identity, private endpoint, and private DNS |

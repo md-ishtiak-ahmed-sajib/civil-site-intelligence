@@ -95,9 +95,16 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | Offline copies | Saves a completed user-selected report and its required evidence files for reading later | Useful for travel and site visits | New scans and live refreshes are disabled offline; data are historical snapshots. The static basemap is best-effort, so a coordinate fallback may appear. |
 | Light, dark, and high-contrast themes | Changes the display theme | Supports varied working conditions and accessibility preferences | Browser, device, and user settings still affect the final display. |
 | Keyboard support | Enables keyboard-only navigation with visible focus | Improves accessibility and speed | Manual WCAG testing remains a beta release task. |
-| Account export and deletion | Exports application data or cancels Pro immediately and removes application projects/reports | Gives users control over stored data | Account deletion forfeits remaining paid access. Stripe can retain legally required billing records; offline copies clear only on devices where the user signs out or deletes the account. |
+| Account export and deletion | Exports application data and removes application projects/reports | Gives users control over stored data | If Stripe commerce is enabled in a later release, deletion first cancels the active subscription and forfeits remaining paid access. Offline copies clear only on devices where the user signs out or deletes the account. |
 
 ## Free and Pro plans
+
+The plan catalog below describes implemented limits and capabilities, not what
+every release offers. Local Development enables a labeled Local Pro account.
+The invitation-only beta can grant Pro temporarily without collecting payment.
+The first Microsoft Store release is Free-only: Pro modules display `not
+entitled`, and no Stripe checkout is offered. Stripe billing is retained for a
+possible later release after separate legal and operational approval.
 
 | Item | Free | Pro — displayed product price: USD $19/month |
 | --- | --- | --- |
@@ -111,9 +118,10 @@ Local Context uses official state or local open-data sources only. Zoning and la
 | Overages | No automatic extra charges | No automatic extra charges |
 | Cancellation and failed payment | Not applicable | Normal cancellation keeps access through the paid period. A failed payment has a seven-day grace period; account deletion cancels immediately and forfeits the remaining period. Existing reports remain readable. |
 
-The interface currently displays USD $19/month. Before release, the publisher
-must confirm that the configured Stripe Pro Price ID has the intended amount,
-currency, and billing interval.
+The Stripe-mode interface is configured to display USD $19/month. That mode is
+not enabled for the private beta or first Store release. Before any later paid
+release, the publisher must confirm legal availability and that the configured
+Stripe Pro Price ID has the intended amount, currency, and billing interval.
 
 ## What report statuses mean
 
@@ -123,7 +131,7 @@ currency, and billing interval.
 | No data | The source answered but found no matching record | Do not read this as “no risk.” Check the source method and consider other research. |
 | Outside coverage | The source does not publish coverage for this location or feature | Use another official source or specialist review if it matters. |
 | Temporarily unavailable | The source could not be reached or is temporarily degraded | Retry or refresh later; check the source directly if urgent. |
-| Not entitled | The feature requires Pro, so no provider call was made | Upgrade only when that context is useful to the project. |
+| Not entitled | The feature requires Pro, so no provider call was made | In private beta, ask the operator about an expiring invitation. In a Free-only release, the feature is not offered. |
 | Failed | The provider returned an unexpected error or response | Read the warning, retry if appropriate, and never assume the topic is clear. |
 
 An overall report can be **partial** and still be useful. In the current code,

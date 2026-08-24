@@ -195,8 +195,10 @@ public sealed class EntitlementDocument
     public string? StripeStatus { get; set; }
     public DateTimeOffset? LastStripeEventCreatedAt { get; set; }
     public DateTimeOffset? GraceEndsAt { get; set; }
+    public string? EntitlementSource { get; set; }
+    public DateTimeOffset? AccessEndsAt { get; set; }
 
-    public bool HasProAccess(DateTimeOffset now)
+    public bool HasStripeProAccess(DateTimeOffset now)
     {
         if (!string.Equals(Plan, "pro", StringComparison.OrdinalIgnoreCase)) return false;
         if (string.IsNullOrWhiteSpace(StripeStatus)) return true;
@@ -205,8 +207,10 @@ public sealed class EntitlementDocument
             && GraceEndsAt > now;
     }
 
-    public int ReportLimitAt(DateTimeOffset now) => HasProAccess(now) ? 25 : 2;
-    public int ProjectLimitAt(DateTimeOffset now) => HasProAccess(now) ? 100 : 5;
+    public bool HasProAccess(DateTimeOffset now) => HasStripeProAccess(now);
+
+    public int ReportLimit(bool hasProAccess) => hasProAccess ? 25 : 2;
+    public int ProjectLimit(bool hasProAccess) => hasProAccess ? 100 : 5;
 }
 
 public sealed record BillingEventUpdate(
@@ -247,7 +251,10 @@ public sealed record UsageSummary(
     DateTimeOffset PeriodStart,
     DateTimeOffset PeriodEnd,
     string? BillingStatus = null,
-    DateTimeOffset? GraceEndsAt = null);
+    DateTimeOffset? GraceEndsAt = null,
+    string? CommerceMode = null,
+    string? EntitlementSource = null,
+    DateTimeOffset? AccessEndsAt = null);
 
 public sealed record ProviderInfo(
     string Module,

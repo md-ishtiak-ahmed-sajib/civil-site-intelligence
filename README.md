@@ -15,7 +15,7 @@ Civil Site Intelligence is a U.S.-first preliminary site-screening PWA for civil
 - A shared 15-module registry drives OpenAPI metadata and grouped Core/Context/Local report navigation. Pro providers are short-circuited to `not_entitled` before any upstream call.
 - Official local-pack framework driven by a versioned U.S. source registry: NYC/Chicago Socrata, pinned DC layers, TxDOT, California zoning/general-plan and Caltrans traffic, weekly imported FDOT roadway/AADT plus live stations, and clearly labeled Data.gov discovery links. Zoning/land-use uses point lookup; nearby records use the selected radius, report totals, and truncate at 100.
 - PostgreSQL-backed module/raw-response caching, source-version/schema monitoring, production EF Core migrations, full-geometry GeoJSON, temporal/source-record fields, non-public NLCD evidence artifacts, enriched offline snapshots, and Azure Maps feature layers.
-- Branded Playwright PDF, printable HTML, CSV, and GeoJSON generation with tenant-isolated artifact retention; Free/Pro entitlement enforcement; Stripe Checkout, customer portal, and signed/idempotent webhooks.
+- Branded Playwright PDF, printable HTML, CSV, and GeoJSON generation with tenant-isolated artifact retention. A fail-closed commerce policy supports Development-only Local Pro, expiring private-beta grants, a Free-only release mode, and dormant Stripe Checkout/portal/webhook capability for a later legally supported launch.
 - Account JSON export and cloud/local deletion flows.
 - Generated OpenAPI TypeScript contract and contract-aware frontend requests.
 - Bicep for Azure Static Web Apps, Container Apps, PostgreSQL, Blob Storage, Service Bus, Key Vault, and Application Insights resources.
@@ -32,6 +32,7 @@ Civil Site Intelligence is a U.S.-first preliminary site-screening PWA for civil
 | `tools/CivilSite.NbiIngest` | Version-aware FHWA CSV ingestion |
 | `tools/CivilSite.FdotIngest` | Weekly, schema-checked FDOT RCI ingestion |
 | `tools/CivilSite.DbMigrate` | One-time production EF migration job |
+| `tools/CivilSite.ReleaseOps` | Restricted private-beta entitlement grant/revoke job |
 | `tools/CivilSite.ContractExporter` | Reproducible OpenAPI snapshot exporter |
 | `tests/CivilSite.Tests` | Unit, integration, export, and opt-in live-provider tests |
 | `infra` | Azure Bicep deployment |
@@ -52,7 +53,7 @@ flowchart LR
   API --> PDF["Playwright PDF renderer"]
   WORKER --> GOV["Census · FEMA · NOAA/NWS · USDA · USGS · EPA · NREL · USFWS"]
   WORKER --> NBI[("Normalized NBI/SNBI")]
-  API --> STRIPE["Stripe"]
+  API -.->|"only in stripe mode"| STRIPE["Stripe"]
 ```
 
 ## Project documentation
@@ -103,7 +104,7 @@ dotnet run --project apps/api --launch-profile http
 pnpm dev
 ```
 
-Open `http://localhost:5173/app`. In Development, `X-User-Id` supplies an isolated demo identity. The default `demo-user` receives a clearly labeled Local Pro test entitlement so every Pro adapter can be tested; production rejects this development setting and still requires Stripe-backed entitlement. Production requires a configured Entra authority and audience; the development handler must not be used for a deployed environment.
+Open `http://localhost:5173/app`. In Development, `X-User-Id` supplies an isolated demo identity. The default `demo-user` receives a clearly labeled Local Pro test entitlement so every Pro adapter can be tested. Deployed releases reject development entitlements and require an explicit commerce mode: `beta_grants` for expiring invited beta access, `disabled` for the first Free-only Store release, or `stripe` only when Stripe is legally and operationally available. Production requires a configured Entra authority and audience; the development handler must not be used for a deployed environment.
 
 SQLite is used by default. To exercise PostgreSQL locally:
 
@@ -146,4 +147,4 @@ The importer accepts legacy and transitional aliases, converts legacy packed coo
 
 Hosted code can be deployed without a Store resubmission. Changes to manifest identity, scope, start URL, icons, capabilities, or package metadata require a new PWABuilder/MSIX submission. Follow the [local development guide](docs/engineering/local-development.md), [deployment runbook](docs/operations/deployment.md), and [Store release guide](docs/release/microsoft-store-release.md) before exposing the listing publicly.
 
-This repository is a locally verified release-candidate foundation, not a submitted Store package. The Bicep templates compile and wire user-assigned identities to Key Vault, Blob, Service Bus, and optional ACR pull access; a disposable Azure deployment is still required. Before paid/public launch, complete the open items in [implementation status](docs/release/implementation-status.md), configure the production Entra/Stripe/Maps identities and stable Azure-provided HTTPS origins, import current static datasets, run the golden-site/beta soak gates, and package against the reserved Partner Center product identity. A separately purchased custom domain is optional. Review and complete the [Store submission copy](docs/release/store-submission-draft.md), [canonical privacy policy](docs/legal/privacy-policy.md), and [terms draft](docs/legal/terms-of-use-draft.md) with qualified counsel before publishing them.
+This repository is a locally verified release-candidate foundation, not a submitted Store package. The Bicep templates compile and wire user-assigned identities to Key Vault, Blob, Service Bus, Azure Maps, and optional ACR pull access; the remaining Azure application stack still requires deployment and validation. The private beta uses expiring, payment-free grants. The first Store release is Free-only with billing disabled; Stripe code remains dormant until a future legally supported release is separately approved. Complete the open items in [implementation status](docs/release/implementation-status.md), configure production Entra/Maps identities and stable Azure-provided HTTPS origins, import current static datasets, run the golden-site/beta soak gates, and package against the reserved Partner Center product identity. A separately purchased custom domain is optional. Review and complete the [Store submission copy](docs/release/store-submission-draft.md), [canonical privacy policy](docs/legal/privacy-policy.md), and [terms draft](docs/legal/terms-of-use-draft.md) with qualified counsel before publishing them.

@@ -1,0 +1,55 @@
+namespace CivilSite.Core;
+
+public static class CommerceModes
+{
+    public const string Disabled = "disabled";
+    public const string BetaGrants = "beta_grants";
+    public const string Stripe = "stripe";
+
+    public static bool IsSupported(string? value) =>
+        value is Disabled or BetaGrants or Stripe;
+}
+
+public static class EntitlementSources
+{
+    public const string Development = "development";
+    public const string BetaGrant = "beta_grant";
+    public const string Stripe = "stripe";
+}
+
+public sealed class CommercePolicy
+{
+    public CommercePolicy(string mode, bool allowDevelopmentEntitlements = false)
+    {
+        if (!CommerceModes.IsSupported(mode))
+            throw new ArgumentException("Billing mode must be disabled, beta_grants, or stripe.", nameof(mode));
+
+        Mode = mode;
+        AllowDevelopmentEntitlements = allowDevelopmentEntitlements;
+    }
+
+    public string Mode { get; }
+    public bool AllowDevelopmentEntitlements { get; }
+    public bool UsesStripe => Mode == CommerceModes.Stripe;
+
+    public bool HasProAccess(EntitlementDocument entitlement, DateTimeOffset now)
+    {
+        if (!string.Equals(entitlement.Plan, "pro", StringComparison.OrdinalIgnoreCase)) return false;
+
+        if (string.Equals(entitlement.EntitlementSource, EntitlementSources.Development, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(entitlement.StripeStatus, EntitlementSources.Development, StringComparison.OrdinalIgnoreCase))
+            return AllowDevelopmentEntitlements;
+
+        if (Mode == CommerceModes.Disabled) return false;
+
+        if (Mode == CommerceModes.BetaGrants)
+            return string.Equals(entitlement.EntitlementSource, EntitlementSources.BetaGrant, StringComparison.OrdinalIgnoreCase)
+                && entitlement.AccessEndsAt > now;
+
+        if (!string.IsNullOrWhiteSpace(entitlement.EntitlementSource)
+            && !string.Equals(entitlement.EntitlementSource, EntitlementSources.Stripe, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return entitlement.HasStripeProAccess(now);
+    }
+}

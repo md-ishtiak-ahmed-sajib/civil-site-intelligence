@@ -1,3 +1,5 @@
+using CivilSite.Core;
+
 namespace CivilSite.Api;
 
 public static class ProductionConfigurationValidator
@@ -9,6 +11,14 @@ public static class ProductionConfigurationValidator
         var configuration = builder.Configuration;
         var missing = new List<string>();
         Require(configuration.GetConnectionString("Postgres"), "ConnectionStrings:Postgres", missing);
+        var releaseChannel = configuration["App:ReleaseChannel"];
+        if (releaseChannel is not ("beta" or "production"))
+            missing.Add("App:ReleaseChannel=beta|production");
+        var billingMode = configuration["Billing:Mode"];
+        if (!CommerceModes.IsSupported(billingMode))
+            missing.Add("Billing:Mode=disabled|beta_grants|stripe");
+        if (billingMode == CommerceModes.BetaGrants && releaseChannel != "beta")
+            missing.Add("Billing:Mode=beta_grants is restricted to App:ReleaseChannel=beta");
         Require(configuration["Authentication:Authority"], "Authentication:Authority", missing);
         Require(configuration["Authentication:Audience"], "Authentication:Audience", missing);
         RequireHttps(configuration["App:PublicUrl"], "App:PublicUrl", missing);
@@ -17,12 +27,18 @@ public static class ProductionConfigurationValidator
         Require(configuration["ServiceBus:FullyQualifiedNamespace"], "ServiceBus:FullyQualifiedNamespace", missing);
         RequireHttps(configuration["PdfRenderer:BaseUrl"], "PdfRenderer:BaseUrl", missing);
         Require(configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"], "APPLICATIONINSIGHTS_CONNECTION_STRING", missing);
-        Require(configuration["Stripe:SecretKey"], "Stripe:SecretKey", missing);
-        Require(configuration["Stripe:WebhookSecret"], "Stripe:WebhookSecret", missing);
-        Require(configuration["Stripe:ProPriceId"], "Stripe:ProPriceId", missing);
+        if (billingMode == CommerceModes.Stripe)
+        {
+            Require(configuration["Stripe:SecretKey"], "Stripe:SecretKey", missing);
+            Require(configuration["Stripe:WebhookSecret"], "Stripe:WebhookSecret", missing);
+            Require(configuration["Stripe:ProPriceId"], "Stripe:ProPriceId", missing);
+        }
         Require(configuration["Providers:NwsUserAgent"], "Providers:NwsUserAgent", missing);
-        Require(configuration["Providers:AirNowApiKey"], "Providers:AirNowApiKey", missing);
-        Require(configuration["Providers:NrelApiKey"], "Providers:NrelApiKey", missing);
+        if (billingMode != CommerceModes.Disabled)
+        {
+            Require(configuration["Providers:AirNowApiKey"], "Providers:AirNowApiKey", missing);
+            Require(configuration["Providers:NrelApiKey"], "Providers:NrelApiKey", missing);
+        }
         Require(configuration["Proxy:KnownNetwork"], "Proxy:KnownNetwork", missing);
         if (!string.IsNullOrWhiteSpace(configuration["Development:DemoPlan"]))
             missing.Add("Development:DemoPlan must be unset");

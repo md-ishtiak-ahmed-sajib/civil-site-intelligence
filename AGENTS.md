@@ -37,6 +37,7 @@ app builds an evidence-based report from authoritative U.S. public sources.
 | Shared core | `src/CivilSite.Core` | Domain contracts, persistence, provider adapters, quotas, evidence, exports, and report processing |
 | PDF renderer | `apps/pdf-renderer` | Isolated Playwright/Chromium PDF service |
 | Data tools | `tools` | OpenAPI export plus FHWA and FDOT ingestion tools |
+| Release operations | `tools/CivilSite.ReleaseOps` | Restricted expiring Pro grants for the private beta only |
 | Automated tests | `tests` | .NET deterministic/live tests and Playwright browser tests |
 | Infrastructure | `infra` | Azure Bicep templates and operational resources |
 | Documentation | `docs` | Indexed product, engineering, operations, quality, release, and legal records |
@@ -54,6 +55,7 @@ Choose only the files relevant to the task:
 
 | Question | Authoritative file |
 | --- | --- |
+| What changed most recently and what is next? | [`docs/release/memory.md`](docs/release/memory.md) |
 | What is implemented and what remains? | [`docs/release/implementation-status.md`](docs/release/implementation-status.md) |
 | What should the product do? | [`docs/product/features.md`](docs/product/features.md) |
 | Which modules, plans, and disclaimers exist? | [`src/CivilSite.Core/ModuleCatalog.cs`](src/CivilSite.Core/ModuleCatalog.cs) |
@@ -74,8 +76,8 @@ The [documentation index](docs/README.md) maps each subject to one canonical
 file. Before a significant change, read the relevant [product requirements](docs/product/requirements.md),
 [architecture](docs/engineering/architecture.md), [development rules](docs/engineering/development-rules.md),
 [development phases](docs/product/development-phases.md), and [design system](docs/engineering/design-system.md).
-Use the implementation status—not a duplicate memory file—for the current
-release state.
+Use the concise [release memory](docs/release/memory.md) for session handoff and
+the implementation status for the authoritative release state.
 
 ## Instruction and source safety
 
@@ -101,7 +103,12 @@ release state.
   module, only `failed` or `temporarily_unavailable` modules make it partial;
   `no_data`, `outside_coverage`, and `not_entitled` remain distinct without
   making it partial by themselves.
-- Pro providers are not called for Free users; they return `not_entitled`.
+- Pro providers are not called for users without effective Pro access; they
+  return `not_entitled`. Commerce modes are explicit: Development-only local
+  access, expiring `beta_grants`, Free-only `disabled`, or `stripe`.
+- `beta_grants` is valid only on the beta release channel. The public Store
+  launch remains `disabled` unless a later commerce release is separately
+  approved. Stripe endpoints must stay inactive outside `stripe` mode.
 - A run consumes quota only after at least one provider returns usable data.
 - PDF, CSV, GeoJSON, interactive, and offline views preserve the same report
   observations, units, versions, artifact references, and evidence checksums.
@@ -197,8 +204,8 @@ they are complete, prioritize:
 2. Validate the production Azure environment, managed identities, monitoring,
    non-public artifact storage, database migrations, and imported FHWA/FDOT
    datasets.
-3. Complete provider approval, privacy retention, legal, support, billing, and
-   Microsoft Store certification gates.
+3. Complete provider approval, privacy retention, legal, support, commerce-mode,
+   and Microsoft Store certification gates.
 4. Measure the Azure Maps production bundle and optimize it only from recorded
    performance evidence.
 5. After beta stability, evaluate report comparison, saved layer presets,

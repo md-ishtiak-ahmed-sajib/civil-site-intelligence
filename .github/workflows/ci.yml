@@ -14,6 +14,7 @@ jobs:
     env:
       VITE_ENABLE_DEMO_AUTH: "true"
       VITE_API_BASE_URL: "http://localhost:5187"
+      VITE_BILLING_MODE: "beta_grants"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
@@ -34,6 +35,7 @@ jobs:
         shell: pwsh
         run: |
           $env:VITE_ENABLE_DEMO_AUTH = ""
+          $env:VITE_BILLING_MODE = "disabled"
           $env:VITE_API_BASE_URL = "https://api.example.test"
           $env:VITE_AZURE_MAPS_CLIENT_ID = "maps-client"
           $env:VITE_ENTRA_CLIENT_ID = "entra-client"
@@ -91,9 +93,9 @@ jobs:
         run: |
           PGPASSWORD=civilsite-ci-password createdb -h localhost -U civilsite civilsite_upgrade
           export ConnectionStrings__Postgres='Host=localhost;Port=5432;Database=civilsite_upgrade;Username=civilsite;Password=civilsite-ci-password'
-          dotnet ef database update 20260817130000_ReleaseEvidenceAndImports --project src/CivilSite.Core --startup-project apps/api --configuration Release
+          dotnet ef database update 20260822091527_AddProviderStaleCache --project src/CivilSite.Core --startup-project apps/api --configuration Release
           dotnet run --project tools/CivilSite.DbMigrate --configuration Release
-          test "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc 'SELECT COUNT(*) FROM "__EFMigrationsHistory";')" = "4"
+          test "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc 'SELECT COUNT(*) FROM "__EFMigrationsHistory";')" = "5"
           test -n "$(PGPASSWORD=civilsite-ci-password psql -h localhost -U civilsite -d civilsite_upgrade -tAc "SELECT extversion FROM pg_extension WHERE extname='postgis';")"
 
   container-builds:
@@ -114,6 +116,8 @@ jobs:
             dockerfile: tools/CivilSite.NbiIngest/Dockerfile
           - name: migrate
             dockerfile: tools/CivilSite.DbMigrate/Dockerfile
+          - name: release-ops
+            dockerfile: tools/CivilSite.ReleaseOps/Dockerfile
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3

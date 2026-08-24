@@ -40,10 +40,12 @@ Depending on the features used, the Service processes:
   precision notes, checksums, attention flags, reports, PDFs, CSV/GeoJSON
   exports, and offline-copy metadata.
 - **Branding:** an optional company logo uploaded by a Pro subscriber.
-- **Subscription information:** plan, report allowance, Stripe customer and
-  subscription identifiers, billing status, renewal period, cancellation state,
-  and webhook event identifiers. Full payment-card details are collected and
-  processed by Stripe and are not stored by Civil Site Intelligence.
+- **Access information:** plan, report allowance, entitlement source, and beta
+  access expiry. If a later release enables Stripe, this can also include
+  Stripe customer/subscription identifiers, billing status, renewal period,
+  cancellation state, and webhook event identifiers. Full payment-card details
+  would be collected and processed by Stripe, not stored by Civil Site
+  Intelligence.
 - **Usage, security, and diagnostics:** report/job/provider identifiers,
   request correlation, timings, provider status, queue and export failures,
   authentication and billing-security events, device/browser class, and
@@ -64,7 +66,8 @@ Information is used to:
 - authenticate users and protect accounts;
 - create, process, store, display, synchronize, cache, and export site reports;
 - query applicable public-data providers and preserve evidence provenance;
-- enforce Free and Pro limits and operate Stripe subscriptions;
+- enforce Free, expiring private-beta Pro, and any separately approved future
+  subscription limits;
 - provide user-selected offline reports and clear them on the current device;
 - prevent duplicate work, fraud, abuse, and unauthorized access;
 - diagnose source failures, schema changes, performance, and security incidents;
@@ -96,8 +99,8 @@ The production Service is expected to use:
   secrets, managed identities, networking, backups, and monitoring;
 - **Microsoft Entra External ID** for email and Microsoft-account sign-in;
 - **Azure Maps** for U.S. address search, maps, and report-map generation;
-- **Stripe** for checkout, subscription billing, customer-portal access, and
-  payment events; and
+- **Stripe**, only if enabled in a future paid release, for checkout,
+  subscription billing, customer-portal access, and payment events; and
 - the government and official public-data sources described above to generate
   requested report evidence.
 
@@ -121,8 +124,9 @@ until its source version changes.
 
 The provisional production retention schedule is: active account and report
 data until user deletion; PostgreSQL backup recovery for 14 days; Blob recovery
-versions for 14 days; diagnostic and security logs for 30 days; and Stripe
-webhook audit records for 24 months without card details. After successful
+versions for 14 days; diagnostic and security logs for 30 days; and, if Stripe
+is later enabled, Stripe webhook audit records for 24 months without card
+details. After successful
 deletion, active application data is removed immediately and recovery copies
 expire within 14 days. These periods remain subject to qualified legal review
 before publication.
@@ -133,12 +137,13 @@ and operational requirements.
 ## 7. Access, export, correction, and deletion
 
 The Account page provides an application-data export and account-deletion
-workflow. Account deletion first cancels an active Stripe subscription
-immediately, which forfeits any remaining paid access period. The operation then
-removes application projects, report snapshots, evidence metadata, entitlement
-metadata, stored exports, branding, and the current device's offline copies. If
-cancellation or cleanup fails, deletion stops safely and can be retried. Stripe
-may retain billing records it is legally required to keep.
+workflow. The operation removes application projects, report snapshots,
+evidence metadata, entitlement metadata, stored exports, branding, and the
+current device's offline copies. If a later release enables Stripe, deletion
+first cancels an active subscription immediately and forfeits the remaining
+paid period. A linked subscription cannot be deleted while Stripe cancellation
+is unavailable. If cancellation or cleanup fails, deletion stops safely and can
+be retried. Stripe may retain billing records it is legally required to keep.
 
 Requests for access, correction, deletion, restriction, portability, objection,
 or appeal can be sent to ishtiaksajib.duengg@bec.edu.bd. Identity verification
@@ -156,8 +161,9 @@ service or storage system can guarantee absolute security.
 
 The operator is located in Bangladesh, the product focuses on U.S. sites, and
 service providers may process information in other countries or regions. Before
-publication, confirm the selected Azure/Stripe regions and document any transfer
-notices or safeguards required for the initial markets.
+publication, confirm the selected Azure regions and, if applicable, Stripe
+regions, then document any transfer notices or safeguards required for the
+initial markets.
 
 ## 10. Children
 
@@ -183,7 +189,8 @@ version governs the production Service.
 - Set the effective date and obtain counsel approval of the provisional retention periods.
 - Confirm the production HTTPS origin, processor list, hosting regions, and support URL.
 - Verify Store, Stripe, Azure, identity-provider, and data-source disclosures.
-- Validate access, export, deletion, subscription cancellation, and offline cleanup.
+- Validate access, export, deletion, offline cleanup, and subscription
+  cancellation only if a future paid release enables it.
 - Obtain qualified privacy/legal review and record approval.
 - Render and host this policy on the publisher-controlled Azure HTTPS production origin.
 - Set `VITE_PRIVACY_URL` to that public URL before building the Store PWA.
