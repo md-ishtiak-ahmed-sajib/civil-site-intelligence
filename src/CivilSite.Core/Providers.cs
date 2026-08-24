@@ -360,6 +360,17 @@ public sealed class FloodProvider(HttpClient client, ProviderOptions options) : 
 {
     public string ModuleKey => "flood";
 
+    private static string FemaNumberOrNotReported(JsonElement attributes, string propertyName)
+    {
+        var rawValue = ProviderSupport.String(attributes, propertyName);
+        if (string.IsNullOrWhiteSpace(rawValue)) return "Not reported";
+
+        return decimal.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var numericValue)
+            && numericValue == -9999m
+            ? "Not reported"
+            : rawValue;
+    }
+
     public async Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken)
     {
         var geometry = $"{site.Longitude.ToString(CultureInfo.InvariantCulture)},{site.Latitude.ToString(CultureInfo.InvariantCulture)}";
@@ -480,8 +491,8 @@ public sealed class FloodProvider(HttpClient client, ProviderOptions options) : 
         var zone = ProviderSupport.String(attributes, "FLD_ZONE") ?? "Not reported";
         var sfha = ProviderSupport.String(attributes, "SFHA_TF") ?? "Not reported";
         var subtype = ProviderSupport.String(attributes, "ZONE_SUBTY") ?? "Not reported";
-        var bfe = ProviderSupport.String(attributes, "STATIC_BFE") ?? "Not reported";
-        var unit = ProviderSupport.String(attributes, "LEN_UNIT");
+        var bfe = FemaNumberOrNotReported(attributes, "STATIC_BFE");
+        var unit = bfe == "Not reported" ? null : ProviderSupport.String(attributes, "LEN_UNIT");
         var sourceCitation = ProviderSupport.String(attributes, "SOURCE_CIT");
         var flags = string.Equals(sfha, "T", StringComparison.OrdinalIgnoreCase)
             || zone.StartsWith('A') || zone.StartsWith('V')
