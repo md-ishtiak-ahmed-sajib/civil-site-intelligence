@@ -39,7 +39,7 @@ tags.
 az deployment group create `
   --resource-group <resource-group> `
   --template-file infra/main.bicep `
-  --parameters environmentName=beta billingMode=beta_grants staticWebAppSku=Free apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> migrationImage=<registry/db-migrate@sha256:...> fdotIngestImage=<registry/fdot-ingest@sha256:...> nbiIngestImage=<registry/nbi-ingest@sha256:...> releaseOpsImage=<registry/release-ops@sha256:...> nbiImportBlobUri=<private-https-blob-url> nbiDatasetYear=<YYYY> containerRegistryName=<acr-name> azureMapsAccountName=<existing-maps-account> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraAuthority=<authority> entraAudience=<audience> airNowApiKey=<secret> nrelApiKey=<secret> alertEmail=<monitored-email> nwsUserAgent="CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
+  --parameters environmentName=beta billingMode=beta_grants staticWebAppSku=Free apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> migrationImage=<registry/db-migrate@sha256:...> fdotIngestImage=<registry/fdot-ingest@sha256:...> nbiIngestImage=<registry/nbi-ingest@sha256:...> releaseOpsImage=<registry/release-ops@sha256:...> nbiImportBlobUri=<private-https-blob-url> nbiDatasetYear=<YYYY> containerRegistryName=<acr-name> azureMapsAccountName=<existing-maps-account> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraApiAuthority=<api-authority> entraAudience=<audience> airNowApiKey=<secret> nrelApiKey=<secret> alertEmail=<monitored-email> nwsUserAgent="CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
 ```
 
 The protected [Azure release workflow](../../.github/workflows/azure-release.yml)
@@ -65,7 +65,15 @@ The template provisions the service boundary. Complete these controlled post-dep
    URI, and privacy/terms/support URLs; build for the generated HTTPS origin. A
    custom domain is optional. If `publicWebOrigin` is omitted, Bicep configures
    the API with the generated Static Web Apps origin.
-5. Configure Entra External ID email and Microsoft identity flows, redirect URIs, logout URI, API scope, and token audience.
+5. Configure the beta External ID email/password flow, redirect/logout URI,
+   `access_as_user` API scope, token audience, and required email-code MFA.
+   Keep the API's versioned authority separate from the SPA authority and trust
+   both the friendly CIAM host and the GUID-based issuer host. Personal
+   Microsoft-account federation is deferred until separately approved. The beta
+   tenant has Security Defaults disabled and the enabled
+   `CSI Beta - Require MFA` Conditional Access policy applies to all users of
+   only the Civil Site Intelligence Web application. Do not broaden that policy
+   without separate approval.
 6. Use `billingMode=beta_grants` only in beta. After the owner signs in once,
    run the manual release-operations job with `grant --user-id <Entra subject>
    --expires-at <ISO-8601 UTC>`; grants must expire within 30 days. Use
@@ -84,10 +92,10 @@ Report creation writes the immutable snapshot and dispatch record atomically. Th
 | `App__ReleaseChannel` | API, worker, release operations | `beta` or `production`; prevents beta grants in production |
 | `Billing__Mode` / `VITE_BILLING_MODE` | API, worker, PWA | `beta_grants` for private beta, `disabled` for first Store release, or separately approved `stripe` |
 | `ConnectionStrings__Postgres` | API, worker | TLS PostgreSQL connection |
-| `Authentication__Authority` / `Audience` | API | Entra token validation |
+| `Authentication__Authority` / `Audience` | API | Versioned External ID authority and API client-ID audience |
 | `AzureMaps__ClientId` | API | Entra-backed map token issuance |
 | `VITE_AZURE_MAPS_CLIENT_ID` | PWA | Azure Maps account ID, not a secret |
-| `VITE_ENTRA_CLIENT_ID` / `AUTHORITY` / `API_SCOPE` | PWA | External ID redirect and API access token |
+| `VITE_ENTRA_CLIENT_ID` / `AUTHORITY` / `ISSUER_HOST` / `API_SCOPE` | PWA | External ID redirect, trusted CIAM issuer, and API access token |
 | `VITE_PRIVACY_URL` / `TERMS_URL` / `SUPPORT_URL` | PWA | Store-reviewable legal and support destinations |
 | `ServiceBus__FullyQualifiedNamespace` / `QueueName` | API, worker | Managed-identity report dispatch |
 | `Storage__ServiceUri` / `Container` | API, worker | Private reports, exports, branding, and evidence artifacts |
@@ -98,6 +106,12 @@ Report creation writes the immutable snapshot and dispatch record atomically. Th
 | `Providers__NwsUserAgent` | API, worker | Monitored product/contact identity required by NWS |
 | `Providers__AirNowApiKey` / `NrelApiKey` | API, worker | Required from Key Vault only when Pro modules are enabled |
 | `SourceMonitoring__Enabled` / `IntervalHours` | Worker | Weekly local/NLCD/NOAA contract checks |
+
+GitHub environment variables use `ENTRA_API_AUTHORITY` for the API and
+`ENTRA_SPA_AUTHORITY` for the PWA. `ENTRA_ISSUER_HOST`, `ENTRA_AUDIENCE`,
+`ENTRA_SPA_CLIENT_ID`, and `ENTRA_API_SCOPE` are also non-secret beta values.
+`AZURE_TENANT_ID` remains the workforce tenant used only by GitHub-to-Azure
+OIDC; do not replace it with the External ID tenant.
 
 Production API and worker replicas never migrate the database automatically. Start the Bicep-created migration job once, wait for a successful execution, and only then deploy the new revisions. The migration and import containers are non-root and must use digest-pinned images from the protected release record.
 

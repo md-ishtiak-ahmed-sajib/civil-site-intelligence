@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +13,19 @@ namespace CivilSite.Tests;
 
 public sealed class SecurityAndEntitlementTests
 {
+    [Fact]
+    public void ApiScopeValidation_AcceptsOnlyTheDelegatedAccessScope()
+    {
+        var valid = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("scp", "openid access_as_user profile")], "test"));
+        var missing = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("scp", "openid profile")], "test"));
+
+        Assert.True(valid.HasScope(UserContext.AccessAsUserScope));
+        Assert.False(missing.HasScope(UserContext.AccessAsUserScope));
+        Assert.False(new ClaimsPrincipal().HasScope(UserContext.AccessAsUserScope));
+    }
+
     [Theory]
     [InlineData("https://www.fema.gov/flood-maps", false)]
     [InlineData("https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer", true)]

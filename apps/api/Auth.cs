@@ -7,10 +7,17 @@ namespace CivilSite.Api;
 
 public static class UserContext
 {
+    public const string AccessAsUserScope = "access_as_user";
+
     public static string GetUserId(this ClaimsPrincipal principal) =>
         principal.FindFirstValue("sub")
         ?? principal.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? throw new UnauthorizedAccessException("The authenticated identity has no subject identifier.");
+
+    public static bool HasScope(this ClaimsPrincipal principal, string requiredScope) =>
+        principal.FindAll("scp")
+            .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Contains(requiredScope, StringComparer.Ordinal);
 }
 
 public sealed class DevelopmentAuthenticationHandler(
@@ -24,6 +31,7 @@ public sealed class DevelopmentAuthenticationHandler(
         var claims = new[]
         {
             new Claim("sub", userId),
+            new Claim("scp", UserContext.AccessAsUserScope),
             new Claim(ClaimTypes.NameIdentifier, userId),
             new Claim(ClaimTypes.Name, "Demo Consultant")
         };
@@ -31,4 +39,3 @@ public sealed class DevelopmentAuthenticationHandler(
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));
     }
 }
-

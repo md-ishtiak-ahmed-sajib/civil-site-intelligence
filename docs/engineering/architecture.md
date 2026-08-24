@@ -217,9 +217,9 @@ the application architecture, package, or provider-licensing authority.
 
 The root [`.env.example`](../../.env.example) is a key-name reference and is not
 loaded automatically by Vite or .NET. The PWA receives only public build-time
-values such as `VITE_API_BASE_URL`, `VITE_BILLING_MODE`, Azure Maps/Entra client
-settings, and hosted privacy, terms, and support URLs. `VITE_*` values must
-never contain secrets.
+values such as `VITE_API_BASE_URL`, `VITE_BILLING_MODE`, Azure Maps/Entra client,
+SPA authority, issuer-host, and scope settings, and hosted privacy, terms, and
+support URLs. `VITE_*` values must never contain secrets.
 
 ASP.NET Core uses normal hierarchical configuration, including
 `ConnectionStrings__Postgres`, `Database__Path`, `Worker__RunInApi`,
@@ -232,6 +232,12 @@ the applicable settings, reject `beta_grants` outside the beta channel, and
 require Stripe or AirNow/NREL secrets only for modes that can invoke them.
 Provider and Stripe secret values belong in Key Vault-backed workload
 configuration.
+
+Authenticated `/api/v1` routes also require the delegated
+`access_as_user` scope. The API validates tokens against the versioned External
+ID authority and API client-ID audience; the PWA uses the friendly CIAM SPA
+authority and allowlists both that authority host and the GUID issuer host
+returned by discovery metadata.
 
 The Bicep `publicWebOrigin` parameter is optional. When omitted, the template
 sets `App__PublicUrl` from the Static Web Apps `defaultHostname`, which removes

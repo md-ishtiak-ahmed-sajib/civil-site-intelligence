@@ -23,7 +23,8 @@ param publicWebOrigin string = ''
 param postgresAdminLogin string
 @secure()
 param postgresAdminPassword string
-param entraAuthority string = ''
+@description('Versioned Microsoft Entra External ID authority used by the API bearer-token validator.')
+param entraApiAuthority string = ''
 param entraAudience string = ''
 @description('Existing Azure Maps account in this resource group.')
 param azureMapsAccountName string = '${appName}-${environmentName}-maps'
@@ -409,7 +410,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'ASPNETCORE_URLS', value: 'http://+:8080' }
             { name: 'AZURE_CLIENT_ID', value: apiIdentity.properties.clientId }
             { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
-            { name: 'Authentication__Authority', value: entraAuthority }
+            { name: 'Authentication__Authority', value: entraApiAuthority }
             { name: 'Authentication__Audience', value: entraAudience }
             { name: 'App__PublicUrl', value: effectivePublicWebOrigin }
             { name: 'App__ReleaseChannel', value: environmentName }
