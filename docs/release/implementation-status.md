@@ -71,7 +71,10 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
   Security Defaults is disabled in the beta tenant and the enabled
   `CSI Beta - Require MFA` Conditional Access policy applies to all users of
   only Civil Site Intelligence Web and requires multifactor authentication.
-  The first interactive password/MFA test is not complete.
+  The first owner-controlled password/MFA interaction returned an authorization
+  result to the exact registered beta `/app` redirect without a visible OAuth
+  error. The placeholder returned 404 because the PWA/MSAL callback is not
+  deployed; token-claim and deployed API authorization tests remain open.
 - Protected GitHub `beta` and `production` environments exist and accept only
   `main`. The beta environment has passwordless Azure OIDC access restricted to
   `rg-csi-beta-eus2` plus the non-secret External ID configuration; the

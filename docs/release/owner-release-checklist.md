@@ -79,7 +79,8 @@ public build configuration and must never contain secrets.
 - [x] Enable Email OTP for all users as the approved password-reset/MFA method.
 - [x] After explicit approval, replace tenant Security Defaults with an
   app-scoped Conditional Access policy that requires MFA for the beta Web app.
-- [ ] Complete the first owner-controlled password and email-code MFA test.
+- [x] Complete the first owner-controlled password and email-code MFA test; the
+  authorization result reached the exact beta `/app` redirect.
 - [ ] Personal Microsoft-account federation remains deferred and is not part of
   beta authentication.
 - [x] Azure Maps beta account and public client ID are recorded with local/key
@@ -132,7 +133,8 @@ Evidence: `In progress — Azure sign-in, beta resource group, budget, ACR, Maps
 Free-tier Static Web App, External ID API/SPA/user flow, GitHub environments,
 beta OIDC, and non-secret authority configuration verified; pull request #4
 checks passed and human review/merge remain open; app-scoped MFA is enabled and
-verified; first interactive sign-in, refreshed digest-pinned images, full
+verified; the first interactive sign-in reached the registered callback;
+refreshed digest-pinned images, the deployed MSAL/API authorization test, full
 application resources, and provider credentials remain required`
 
 ## 4. Public-source credentials, imports, and approvals

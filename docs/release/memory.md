@@ -35,6 +35,10 @@ statement here becomes stale.
   replaced it with the enabled `CSI Beta - Require MFA` Conditional Access
   policy. The policy covers all users, targets only Civil Site Intelligence
   Web, and requires multifactor authentication.
+- Completed the first owner-controlled External ID sign-up/sign-in and MFA
+  interaction. Microsoft returned an authorization result to the exact beta
+  `/app` redirect. The Azure placeholder returned 404 because the PWA and its
+  MSAL callback route are not deployed yet; no OAuth error was shown.
 - Created a private, United States-only Partner Center draft for the owner's
   Microsoft account. Saved the Free price, Productivity/Business categories,
   English (United States) listing copy, generated IARC ratings, Free-only test
@@ -61,8 +65,6 @@ without explicit financial approval.
 
 ## Current Work
 
-- Hand the first sign-up/sign-in test to the owner for password and email-code
-  MFA entry. Never read or store either value.
 - Obtain human review of pull request #4 and merge the verified External ID
   authority/scope changes only after approval; do not merge automatically.
 - Supply AirNow/NREL keys and approved FHWA/FDOT datasets without placing
@@ -77,8 +79,8 @@ without explicit financial approval.
 
 ## Next Task
 
-Complete the first owner-controlled `CSI_Beta_SignUpSignIn` email/password and
-email-code MFA test without reading or storing the owner's credentials.
+Obtain human review of pull request #4 and merge it only after approval. Do not
+merge automatically.
 
 ## Important Changes
 
@@ -116,11 +118,12 @@ email-code MFA test without reading or storing the owner's credentials.
 - ACR Tasks is disabled for this trial subscription (`TasksOperationsNotAllowed`).
   The verified fallback is local Docker build plus authenticated push to ACR.
 - The beta Static Web App is only a provisioned HTTPS shell; it does not contain
-  the Civil Site Intelligence build yet.
-- The full production-style Azure deployment is blocked on completing and
-  testing beta MFA, provider credentials, refreshed image digests, approved
-  import files, and final configuration. Stripe is not a beta or first-Store-
-  release blocker.
+  the Civil Site Intelligence build yet. A successful External ID callback to
+  `/app` therefore displays Azure's expected 404 placeholder until deployment.
+- The full production-style Azure deployment is blocked on the deployed
+  MSAL/token authorization test, provider credentials, refreshed image digests,
+  approved import files, and final configuration. Stripe is not a beta or
+  first-Store-release blocker.
 - The Partner Center draft is intentionally incomplete. Hosted legal URLs,
   real screenshots, a package, and a protected certification account require a
   deployed release candidate. Partner Center already reports the IARC rating
