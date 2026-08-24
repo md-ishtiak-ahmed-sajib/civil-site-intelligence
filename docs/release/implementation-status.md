@@ -67,10 +67,11 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
   only delegated `access_as_user`; the SPA has the exact beta redirect URI,
   pre-authorization, and tenant-wide consent.
 - `CSI_Beta_SignUpSignIn` exists for the SPA only and uses email/password while
-  collecting email and display name. Email OTP is enabled for all users. The
-  required app-scoped MFA policy is blocked because tenant Security Defaults
-  must be disabled first; that tenant-wide security replacement awaits explicit
-  publisher approval. The first interactive password/MFA test is not complete.
+  collecting email and display name. Email OTP is enabled for all users.
+  Security Defaults is disabled in the beta tenant and the enabled
+  `CSI Beta - Require MFA` Conditional Access policy applies to all users of
+  only Civil Site Intelligence Web and requires multifactor authentication.
+  The first interactive password/MFA test is not complete.
 - Protected GitHub `beta` and `production` environments exist and accept only
   `main`. The beta environment has passwordless Azure OIDC access restricted to
   `rg-csi-beta-eus2` plus the non-secret External ID configuration; the

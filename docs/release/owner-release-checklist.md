@@ -77,7 +77,7 @@ public build configuration and must never contain secrets.
 - [x] Configure the exact beta SPA redirect and the SPA-only
   `CSI_Beta_SignUpSignIn` email/password flow with email and display name.
 - [x] Enable Email OTP for all users as the approved password-reset/MFA method.
-- [ ] After explicit approval, replace tenant Security Defaults with an
+- [x] After explicit approval, replace tenant Security Defaults with an
   app-scoped Conditional Access policy that requires MFA for the beta Web app.
 - [ ] Complete the first owner-controlled password and email-code MFA test.
 - [ ] Personal Microsoft-account federation remains deferred and is not part of
@@ -131,9 +131,9 @@ The production PWA must be built with:
 Evidence: `In progress — Azure sign-in, beta resource group, budget, ACR, Maps,
 Free-tier Static Web App, External ID API/SPA/user flow, GitHub environments,
 beta OIDC, and non-secret authority configuration verified; pull request #4
-checks passed and human review/merge remain open; app-scoped MFA, first
-interactive sign-in, refreshed digest-pinned images, full application resources,
-and provider credentials remain required`
+checks passed and human review/merge remain open; app-scoped MFA is enabled and
+verified; first interactive sign-in, refreshed digest-pinned images, full
+application resources, and provider credentials remain required`
 
 ## 4. Public-source credentials, imports, and approvals
 

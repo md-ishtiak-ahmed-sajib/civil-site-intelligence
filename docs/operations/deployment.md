@@ -69,10 +69,11 @@ The template provisions the service boundary. Complete these controlled post-dep
    `access_as_user` API scope, token audience, and required email-code MFA.
    Keep the API's versioned authority separate from the SPA authority and trust
    both the friendly CIAM host and the GUID-based issuer host. Personal
-   Microsoft-account federation is deferred until separately approved. The
-   current beta tenant has Security Defaults enabled; replacing it with the
-   app-scoped Conditional Access MFA policy requires explicit tenant-security
-   approval before that change is made.
+   Microsoft-account federation is deferred until separately approved. The beta
+   tenant has Security Defaults disabled and the enabled
+   `CSI Beta - Require MFA` Conditional Access policy applies to all users of
+   only the Civil Site Intelligence Web application. Do not broaden that policy
+   without separate approval.
 6. Use `billingMode=beta_grants` only in beta. After the owner signs in once,
    run the manual release-operations job with `grant --user-id <Entra subject>
    --expires-at <ISO-8601 UTC>`; grants must expire within 30 days. Use

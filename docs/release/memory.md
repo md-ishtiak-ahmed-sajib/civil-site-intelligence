@@ -31,6 +31,10 @@ statement here becomes stale.
 - Split API and SPA deployment authorities, added CIAM issuer-host allowlisting,
   made the issuer host mandatory for production PWA builds, and required the
   delegated API scope on authenticated API routes.
+- Disabled Security Defaults in the beta External ID tenant and immediately
+  replaced it with the enabled `CSI Beta - Require MFA` Conditional Access
+  policy. The policy covers all users, targets only Civil Site Intelligence
+  Web, and requires multifactor authentication.
 - Created a private, United States-only Partner Center draft for the owner's
   Microsoft account. Saved the Free price, Productivity/Business categories,
   English (United States) listing copy, generated IARC ratings, Free-only test
@@ -44,11 +48,12 @@ change is locally verified on `codex/entra-beta-auth`; pull request #4 is open,
 mergeable, and passed its CI/security checks. Human review and merge remain
 required, and the pull request must not be merged automatically.
 Azure beta preflight resources, the U.S. External ID tenant, API/SPA
-registrations, user flow, and beta GitHub OIDC trust exist, but the application
-stack is not deployed: the Static Web App still serves the Azure placeholder and no
-API, worker, database, queue, storage, renderer, migration, or release-operations
-job is running in Azure. Partner Center contains an incomplete private draft;
-nothing has been submitted for certification or published.
+registrations, user flow, app-scoped MFA policy, and beta GitHub OIDC trust
+exist, but the application stack is not deployed: the Static Web App still
+serves the Azure placeholder and no API, worker, database, queue, storage,
+renderer, migration, or release-operations job is running in Azure. Partner
+Center contains an incomplete private draft; nothing has been submitted for
+certification or published.
 
 The Azure portal showed USD $199.78 trial credit remaining, expiring September
 21, 2026. Pay-as-you-go is not enabled and must not be enabled during beta
@@ -56,9 +61,8 @@ without explicit financial approval.
 
 ## Current Work
 
-- Obtain explicit approval to replace tenant Security Defaults with the
-  app-scoped Conditional Access policy that requires email-code MFA. Then hand
-  the first sign-up/sign-in test to the owner for password and MFA entry.
+- Hand the first sign-up/sign-in test to the owner for password and email-code
+  MFA entry. Never read or store either value.
 - Obtain human review of pull request #4 and merge the verified External ID
   authority/scope changes only after approval; do not merge automatically.
 - Supply AirNow/NREL keys and approved FHWA/FDOT datasets without placing
@@ -73,10 +77,8 @@ without explicit financial approval.
 
 ## Next Task
 
-Obtain explicit publisher approval to disable Security Defaults and replace it
-immediately with an enabled Conditional Access policy requiring MFA for all
-users of the beta Web application. Do not change the tenant-wide security mode
-without that approval.
+Complete the first owner-controlled `CSI_Beta_SignUpSignIn` email/password and
+email-code MFA test without reading or storing the owner's credentials.
 
 ## Important Changes
 
@@ -99,6 +101,9 @@ without that approval.
   ID audience; the SPA uses the friendly CIAM authority and allowlists the GUID
   issuer host. API/SPA registrations have no credentials, and the API accepts
   only tokens carrying delegated `access_as_user`.
+- Beta MFA decision: Security Defaults is disabled only in the beta External ID
+  tenant and is replaced by the enabled `CSI Beta - Require MFA` Conditional
+  Access policy for all users of only Civil Site Intelligence Web.
 - Store-release control: the initial draft is private, U.S.-only, Free-only,
   not discoverable, and held from publishing until the publisher selects
   `Publish now` after certification.
@@ -118,9 +123,8 @@ without that approval.
   release blocker.
 - The Partner Center draft is intentionally incomplete. Hosted legal URLs,
   real screenshots, a package, and a protected certification account require a
-  deployed release candidate. Security Defaults currently prevents creation of
-  the required app-scoped Conditional Access MFA policy. Partner Center already
-  reports the IARC rating step complete.
+  deployed release candidate. Partner Center already reports the IARC rating
+  step complete.
 - The trial credit expiry is a time limit. Do not upgrade billing without the
   publisher's explicit approval at that time.
 - Deployed 18-site, accessibility, load/security/failure, billing, deletion,
