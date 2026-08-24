@@ -156,6 +156,7 @@ if (!string.IsNullOrWhiteSpace(authority))
         options.Authority = authority;
         options.Audience = builder.Configuration["Authentication:Audience"];
         options.RequireHttpsMetadata = true;
+        options.MapInboundClaims = false;
     });
 }
 else if (builder.Environment.IsDevelopment())
