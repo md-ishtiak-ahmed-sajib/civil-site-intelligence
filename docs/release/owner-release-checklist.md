@@ -12,12 +12,12 @@ record.
 
 ## Current release state
 
-- Repository-controlled beta-commerce foundation: merged to `main` after
-  pull-request and security verification. The beta External ID changes are in
-  open pull request #4 with green checks and still require human review and
-  merge.
-- Azure deployment: **In progress — trial, budget, ACR/images, Maps, and the
-  beta Static Web App are ready; the application stack remains blocked**.
+- Repository-controlled Free-beta foundation: **merged to `main` after all
+  required pull-request, CI, container, and security checks passed**.
+- Azure deployment: **Disposable Free-only beta is running — owner sign-in,
+  API/worker, PostgreSQL/PostGIS, Service Bus, private Blob access, Maps, PDF,
+  telemetry, migration, report generation, offline save, and U.S. rejection
+  have smoke-test evidence**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
 - Legal/privacy approval: **Blocked — qualified review not arranged**.
 - Store submission: **Draft prepared — certification remains blocked by the
@@ -34,7 +34,8 @@ record.
 - [x] Record the monitored operations/budget email in the restricted release
   record.
 - [x] Confirm access to an Azure subscription and the production tenant.
-- [x] Approve the default deployment region, East US 2.
+- [x] Approve East US 2 for shared beta resources and Central US for the
+  location-bound beta workload; Azure Maps remains in East US.
 - [x] Approve the default monthly Azure budget of USD $100 and alerts at 50%,
   80%, and 100%, or record an approved replacement budget.
 
@@ -48,7 +49,7 @@ remain in the restricted release record`
   required.
 - [x] Record and HTTPS-check the generated beta PWA hostname.
 - [ ] Record the generated production PWA and API hostnames after deployment.
-- [ ] Configure and validate HTTPS for both origins.
+- [x] Configure and validate HTTPS for both beta origins.
 - [ ] Finalize and host the approved `/privacy`, `/terms`, `/support`, and
   `/account-data` pages on the production origin.
 - [ ] Replace every effective-date, origin, retention, support, privacy, and
@@ -85,18 +86,20 @@ public build configuration and must never contain secrets.
   beta authentication.
 - [x] Azure Maps beta account and public client ID are recorded with local/key
   authentication disabled.
-- [ ] Azure Maps API role assignment and browser configuration are configured.
-- [x] Commerce decision recorded: private beta uses expiring payment-free
-  grants; first Store release is Free-only with billing disabled. Stripe is not
-  a blocker and remains inactive pending a separately approved future release.
-- [ ] PostgreSQL/PostGIS, private Blob Storage, Service Bus, PDF renderer,
+- [x] Azure Maps API role assignment and browser configuration are configured
+  in beta.
+- [x] Commerce decision recorded: the current private beta and first Store
+  release are Free-only with billing disabled. Expiring payment-free grants are
+  available only for a separately reviewed future beta deployment. Stripe is
+  not a blocker and remains inactive pending a separately approved release.
+- [x] PostgreSQL/PostGIS, private Blob Storage, Service Bus, PDF renderer,
   Application Insights, Key Vault, managed identities, DNS, and certificates are
-  configured.
-- [ ] The NWS User-Agent contains the production product/version and a monitored
+  configured in beta.
+- [x] The NWS User-Agent contains the product/version and a monitored
   HTTPS or email contact.
-- [ ] The trusted Container Apps proxy network is recorded and verified.
-- [ ] `Worker__RunInApi=false` and `Development__DemoPlan` is absent in every
-  deployed environment.
+- [x] The trusted Container Apps proxy network is recorded and verified in beta.
+- [x] `Worker__RunInApi=false` and `Development__DemoPlan` is absent in the
+  deployed beta.
 - [ ] The private beta deploys the restricted release-operations image/job,
   grants only expiring tester access, and records grant approval outside Git.
 - [ ] The production Store deployment omits the beta grant job and uses
@@ -129,13 +132,12 @@ The production PWA must be built with:
 - `VITE_PRIVACY_URL`, `VITE_TERMS_URL`, and `VITE_SUPPORT_URL`
 - `VITE_ENABLE_DEMO_AUTH=false`
 
-Evidence: `In progress — Azure sign-in, beta resource group, budget, ACR, Maps,
-Free-tier Static Web App, External ID API/SPA/user flow, GitHub environments,
-beta OIDC, and non-secret authority configuration verified; pull request #4
-checks passed and human review/merge remain open; app-scoped MFA is enabled and
-verified; the first interactive sign-in reached the registered callback;
-refreshed digest-pinned images, the deployed MSAL/API authorization test, full
-application resources, and provider credentials remain required`
+Evidence: `In progress — the Free-only beta stack is deployed from reviewed
+main using digest-pinned images. External ID MFA and delegated API access,
+health/readiness, exact-origin access, migration, queue processing, Houston
+partial report, static map/offline save, PDF, and Toronto rejection are
+verified. AirNow/NREL, FHWA/FDOT imports, Beta Pro, the full validation matrix,
+and production remain open.`
 
 ## 4. Public-source credentials, imports, and approvals
 
@@ -184,7 +186,10 @@ release commit and deployed image digests.
 - [ ] Confirm report orchestration p95 below 90 seconds, desktop Lighthouse at
   least 90, PDF success at least 99%, and hard report failure below 2%.
 
-Evidence: `Blocked — deployed beta environment required`
+Evidence: `In progress — initial owner sign-in, Houston partial report, static
+map/offline save, PDF, Free quota accounting, and Toronto rejection passed.
+The 18-site, accessibility, load, failure, authorization, restore, deletion,
+and complete parity evidence remains required.`
 
 ## 6. Human approval
 
