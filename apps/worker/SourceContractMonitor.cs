@@ -1,8 +1,4 @@
 using System.Diagnostics.Metrics;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-using System.Xml.Linq;
 using CivilSite.Core;
 using Microsoft.EntityFrameworkCore;
 
@@ -57,7 +53,7 @@ public sealed class SourceContractMonitor(
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
             response.EnsureSuccessStatusCode();
-            var observed = SchemaChecksum(content);
+            var observed = SourceContractSchema.Checksum(content);
             await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
             var check = await database.SourceContractChecks.FindAsync([sourceKey], cancellationToken);
             if (check is null)
@@ -104,38 +100,4 @@ public sealed class SourceContractMonitor(
         _ => source.Endpoint.TrimEnd('/') + "?f=json"
     };
 
-    private static string SchemaChecksum(string content)
-    {
-        IEnumerable<string> fields;
-        if (content.TrimStart().StartsWith('<'))
-        {
-            var xml = XDocument.Parse(content);
-            fields = xml.Descendants().Where(element => element.Name.LocalName is "Name" or "Dimension")
-                .Select(element => $"{element.Name.LocalName}:{element.Value.Trim()}");
-        }
-        else
-        {
-            using var document = JsonDocument.Parse(content);
-            fields = JsonSchema(document.RootElement);
-        }
-        var material = string.Join('|', fields.Order(StringComparer.OrdinalIgnoreCase));
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(material))).ToLowerInvariant();
-    }
-
-    private static IEnumerable<string> JsonSchema(JsonElement root)
-    {
-        var collection = root.TryGetProperty("fields", out var arcFields) ? arcFields
-            : root.TryGetProperty("columns", out var socrataFields) ? socrataFields
-            : default;
-        if (collection.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var field in collection.EnumerateArray())
-                yield return $"{Text(field, "name") ?? Text(field, "fieldName")}:{Text(field, "type") ?? Text(field, "dataTypeName")}";
-            yield break;
-        }
-        foreach (var property in root.EnumerateObject()) yield return $"root:{property.Name}:{property.Value.ValueKind}";
-    }
-
-    private static string? Text(JsonElement element, string property) =>
-        element.TryGetProperty(property, out var value) ? value.ToString() : null;
 }

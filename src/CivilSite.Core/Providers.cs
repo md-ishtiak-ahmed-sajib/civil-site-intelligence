@@ -762,12 +762,13 @@ public sealed class EnvironmentProvider(HttpClient client, ProviderOptions optio
     }
 }
 
-public sealed class TransportationProvider(CivilSiteDbContext database) : ISiteDataProvider
+public sealed class TransportationProvider(IDbContextFactory<CivilSiteDbContext> contextFactory) : ISiteDataProvider
 {
     public string ModuleKey => "transportation";
 
     public async Task<ModuleResult> GetAsync(SiteSnapshot site, CancellationToken cancellationToken)
     {
+        await using var database = await contextFactory.CreateDbContextAsync(cancellationToken);
         var year = await database.NbiBridges.AsNoTracking().Select(bridge => bridge.DatasetYear).OrderByDescending(value => value).FirstOrDefaultAsync(cancellationToken);
         if (string.IsNullOrWhiteSpace(year))
         {
