@@ -36,6 +36,20 @@ public sealed class ProviderReliabilityTests
         Assert.DoesNotContain(result.Observations, item => item.Key == "flood_zone");
     }
 
+    [Fact]
+    public async Task Flood_MapsFemaNoDataElevationSentinelToNotReported()
+    {
+        using var client = new HttpClient(new FloodNoDataElevationHandler());
+        var provider = new FloodProvider(client, new ProviderOptions());
+
+        var result = await provider.GetAsync(new SiteSnapshot(29.7604, -95.3698, 1, null, DateTimeOffset.UtcNow), default);
+
+        Assert.Equal(ModuleStatus.Available, result.Status);
+        var observation = Assert.Single(result.Observations, item => item.Key == "static_bfe");
+        Assert.Equal("Not reported", observation.Value);
+        Assert.Null(observation.Unit);
+    }
+
     private sealed class TerrainHandler : HttpMessageHandler
     {
         private int _calls;
@@ -71,6 +85,21 @@ public sealed class ProviderReliabilityTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(panel, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
+    private sealed class FloodNoDataElevationHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var json = request.RequestUri!.AbsolutePath.Contains("/28/query", StringComparison.Ordinal)
+                ? "{\"features\":[{\"attributes\":{\"FLD_ZONE\":\"X\",\"ZONE_SUBTY\":\"AREA OF MINIMAL FLOOD HAZARD\",\"SFHA_TF\":\"F\",\"STATIC_BFE\":-9999.0,\"LEN_UNIT\":\"Feet\",\"SOURCE_CIT\":\"48201C_STUDY1\"}}]}"
+                : "{\"error\":{\"message\":\"simulated panel outage\"}}";
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
             });
         }
     }
