@@ -35,12 +35,13 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
 - Unauthenticated `/privacy`, `/terms`, `/support`, and `/account-data` routes compile directly from the canonical legal/support Markdown. Draft and placeholder text still blocks production publication until qualified review is complete.
 - CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, seven non-root container builds, SBOMs, vulnerability scans, and provenance. A protected OIDC release workflow compiles Bicep, runs `what-if`, can deploy the application, and obtains the Static Web Apps upload token only during the job. Deployment images are represented by digest-pinned parameters.
 
-## Verified locally and in Azure preflight on August 24, 2026
+## Verified locally and in the Azure beta on August 24, 2026
 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **49 passed**.
+- Deterministic .NET tests: **51 passed** after the deployed worker regression
+  fixes.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
 - Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
 - Local and fail-closed production PWA builds: passed.
@@ -52,12 +53,20 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
 - Azure CLI and Bicep are installed; all three Bicep templates compile locally without diagnostics. The Azure trial subscription is signed in and active, required resource providers are registered, `rg-csi-beta-eus2` exists, and the USD $100 beta budget with 50%, 80%, and 100% alerts is deployed. The portal showed USD $199.78 credit remaining with a September 21, 2026 expiry; pay-as-you-go remains disabled.
 - Pull request #2 passed all 13 CI/security checks and was merged to `main`. Its infrastructure change makes `publicWebOrigin` optional and derives exact-origin CORS from the generated Static Web Apps hostname when omitted.
-- A Basic beta ACR exists with admin login disabled. All six images were built from the merged `main` commit, pushed with that commit tag, and recorded by SHA-256 digest in the ignored restricted release record.
-- A Gen2/G2 beta Azure Maps account exists in East US, the closest approved region after Azure rejected East US 2 for `Microsoft.Maps/accounts`. Local/shared-key authentication is disabled. Its API managed-identity role assignment remains pending until the application identities are deployed.
-- The Free-tier beta Static Web App is available at `https://happy-field-07fb5640f.7.azurestaticapps.net` and returns HTTPS 200. It still serves the Azure placeholder; no production PWA build has been deployed.
-- All seven production/operations container images built locally and declare
-  non-root runtime users. The new release-operations image has not yet been
-  pushed to the beta ACR; existing registry digests predate this branch.
+- A Basic beta ACR exists with admin login disabled. All seven images were built
+  from reviewed merged `main` commits, pushed, represented by SHA-256 digest,
+  and recorded in the ignored restricted release record.
+- A Gen2/G2 beta Azure Maps account exists in East US, the closest approved
+  region after Azure rejected East US 2 for `Microsoft.Maps/accounts`.
+  Local/shared-key authentication is disabled and the deployed API identity has
+  Azure Maps Data Reader access.
+- The Free-tier beta PWA is deployed at
+  `https://happy-field-07fb5640f.7.azurestaticapps.net`. `/app`, `/privacy`,
+  `/terms`, `/support`, and `/account-data` load the application rather than the
+  Azure placeholder.
+- All seven production/operations container images declare non-root runtime
+  users and are present in the beta ACR. The deployed API and worker revisions
+  use immutable digests from the latest reviewed `main` commit.
 - The hardened PDF image generated a valid Letter PDF as the non-root runtime user with browser network requests disabled.
 - Third-party notices were regenerated for shipped production projects,
   including release operations, and retain the Azure Maps license and bundled notices.
@@ -71,10 +80,9 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
   Security Defaults is disabled in the beta tenant and the enabled
   `CSI Beta - Require MFA` Conditional Access policy applies to all users of
   only Civil Site Intelligence Web and requires multifactor authentication.
-  The first owner-controlled password/MFA interaction returned an authorization
-  result to the exact registered beta `/app` redirect without a visible OAuth
-  error. The placeholder returned 404 because the PWA/MSAL callback is not
-  deployed; token-claim and deployed API authorization tests remain open.
+  Owner password/MFA sign-in now returns to the deployed `/app`, MSAL completes
+  the callback, and authenticated project/account API requests succeed. The API
+  rejects anonymous, invalid-audience/issuer, and deployed demo-user requests.
 - Protected GitHub `beta` and `production` environments exist and accept only
   `main`. The beta environment has passwordless Azure OIDC access restricted to
   `rg-csi-beta-eus2` plus the non-secret External ID configuration; the
@@ -84,14 +92,32 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
   copy, generated IARC ratings, Free-only certification instructions, and the
   manual publishing hold are saved. No package, screenshots, certification
   credential, certification submission, or publication action exists.
-- Pull request #4 contains the beta External ID authority, trusted-issuer, and
-  delegated-scope enforcement changes. Its application, migration, browser,
-  container, dependency, secret-scan, and CodeQL checks passed on August 24,
-  2026. The pull request remains open and unmerged pending human review.
+- Pull requests #4 through #10 were reviewed and merged after their latest
+  commits passed the required application, migration, browser, container,
+  dependency, secret-scan, and CodeQL checks.
+- The beta shared resources remain in East US/East US 2. With explicit owner
+  approval, only the six failed-attempt location-bound resources were removed
+  and the VNet, PostgreSQL, private Blob endpoint/DNS links, Container Apps
+  environment, API, worker, PDF renderer, and jobs were deployed in Central US.
+  All other resources were preserved.
+- The migration job completed successfully. The final API and worker revisions
+  are healthy, `/health/live` and `/health/ready` return HTTP 200, and the
+  Service Bus active and dead-letter counts are zero.
+- Owner sign-in produced one Houston report. Seven Free modules were available;
+  Transportation honestly reported that its annual FHWA dataset is not loaded;
+  Pro modules were `not_entitled`; the resulting partial report remained usable.
+  Static-map/offline saving and PDF generation returned HTTP 200. Toronto was
+  rejected without quota use, leaving usage at one of two reports.
+- Live telemetry found and drove fixes for JWT scope mapping, a missing worker
+  ASP.NET runtime, lazy enumeration after `JsonDocument` disposal, and EF
+  context sharing during parallel provider execution. After the final rollout,
+  telemetry contained no disposed-document or concurrent-context exception;
+  upstream source-monitor timeouts remained isolated.
 
 ## Repository-controlled validation still required
 
-These items need a deployed release-candidate environment or human review and therefore cannot be truthfully marked complete by local automated tests:
+These items need further deployed evidence or human review and therefore cannot
+be truthfully marked complete by the initial beta smoke test:
 
 1. Run and retain the full 18-site golden matrix with production provider credentials and current FHWA/FDOT imports.
 2. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
@@ -112,9 +138,8 @@ The Projects hero now reports 15 modules, the browser favicon uses the product
 mark, both themes define all referenced CSS variables, the attention-rule label
 includes derived deterministic rules honestly, and Blob public networking is
 disabled behind a dedicated private endpoint. These changes passed the latest
-GitHub CI/security suite on pull request #1 and were merged to `main`. They still
-require a disposable Azure application deployment before they are treated as
-production-validated.
+GitHub CI/security suite and were merged to `main`. They are exercised in the
+disposable Azure beta but are not production-validated.
 
 ## Owner and external release blockers
 

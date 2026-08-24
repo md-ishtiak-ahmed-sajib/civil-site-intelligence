@@ -19,6 +19,12 @@ template. The publisher can deliberately override `monthlyBudgetUsd` before
 deployment. Do not upgrade the Azure trial during beta without explicit
 financial approval.
 
+The current Free-only beta is deployed at
+`https://happy-field-07fb5640f.7.azurestaticapps.net`; its API, worker,
+PostgreSQL/PostGIS, Service Bus, private Blob endpoint, PDF renderer, and jobs
+run in Central US. `/health/live` and `/health/ready` are healthy. This is a
+disposable beta and must not be described as production or Store-ready.
+
 ```powershell
 az deployment sub create `
   --location eastus2 `
@@ -44,7 +50,7 @@ tags.
 az deployment group create `
   --resource-group <resource-group> `
   --template-file infra/main.bicep `
-  --parameters location=eastus2 workloadLocation=centralus environmentName=beta billingMode=beta_grants staticWebAppSku=Free apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> migrationImage=<registry/db-migrate@sha256:...> fdotIngestImage=<registry/fdot-ingest@sha256:...> nbiIngestImage=<registry/nbi-ingest@sha256:...> releaseOpsImage=<registry/release-ops@sha256:...> nbiImportBlobUri=<private-https-blob-url> nbiDatasetYear=<YYYY> containerRegistryName=<acr-name> azureMapsAccountName=<existing-maps-account> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraApiAuthority=<api-authority> entraAudience=<audience> airNowApiKey=<secret> nrelApiKey=<secret> alertEmail=<monitored-email> nwsUserAgent="CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
+  --parameters location=eastus2 workloadLocation=centralus environmentName=beta billingMode=disabled staticWebAppSku=Free apiImage=<registry/api@sha256:...> workerImage=<registry/worker@sha256:...> pdfRendererImage=<registry/pdf-renderer@sha256:...> migrationImage=<registry/db-migrate@sha256:...> fdotIngestImage=<registry/fdot-ingest@sha256:...> nbiIngestImage=<registry/nbi-ingest@sha256:...> releaseOpsImage=<registry/release-ops@sha256:...> containerRegistryName=<acr-name> azureMapsAccountName=<existing-maps-account> postgresAdminLogin=<admin> postgresAdminPassword=<secret> entraApiAuthority=<api-authority> entraAudience=<audience> alertEmail=<monitored-email> nwsUserAgent="CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
 ```
 
 The protected [Azure release workflow](../../.github/workflows/azure-release.yml)
@@ -79,7 +85,9 @@ The template provisions the service boundary. Complete these controlled post-dep
    `CSI Beta - Require MFA` Conditional Access policy applies to all users of
    only the Civil Site Intelligence Web application. Do not broaden that policy
    without separate approval.
-6. Use `billingMode=beta_grants` only in beta. After the owner signs in once,
+6. Keep the first beta at `billingMode=disabled`. Use
+   `billingMode=beta_grants` only in beta after AirNow/NREL readiness and a
+   separate reviewed deployment. After the tester signs in once,
    run the manual release-operations job with `grant --user-id <Entra subject>
    --expires-at <ISO-8601 UTC>`; grants must expire within 30 days. Use
    `billingMode=disabled` for the first Store production release. Do not supply
@@ -123,7 +131,13 @@ Production API and worker replicas never migrate the database automatically. Sta
 
 ## Observability gates
 
-The template creates an operations workbook, alert action group, application/source/workflow rules, and Service Bus backlog/dead-letter alerts. During the disposable deployment, validate workbook views for report/provider/PDF outcomes and release-gate traces, then add any subscription-specific queue-age, billing, or authentication views required by the operations reviewer. Logs must include correlation/report/provider IDs and latency, but never upstream payloads, access tokens, Stripe secrets, full authorization headers, or customer logo bytes.
+The template creates an operations workbook, alert action group, and Service
+Bus backlog/dead-letter alerts. Application-log query alerts are deliberately
+gated by `deploy_log_alerts`; they remain disabled in the current beta until
+their Application Insights tables and KQL queries are validated. Logs must
+include correlation/report/provider IDs and latency, but never upstream
+payloads, access tokens, Stripe secrets, full authorization headers, or
+customer logo bytes.
 
 Before promotion, run the golden-site matrix, one-provider/total-outage tests,
 beta-grant expiry/revocation tests, restore testing, account export/deletion, and
@@ -132,9 +146,10 @@ a future `stripe` release.
 
 ## Launch blockers tracked in this beta
 
-- Deploy the locally and CI-compiled Bicep template to a disposable Azure environment before beta promotion; local compilation does not validate subscription policy, resource-provider registration, RBAC propagation, or quota.
-- Complete beta Entra user-flow configuration, protected OIDC deployment,
-  Key Vault secret references, provider contract probes, and the seven-day
-  direct-link soak. Stripe is not a blocker for beta or the first Free-only
-  Store submission.
+- Obtain, approve, and import the current FHWA and FDOT datasets. Obtain
+  AirNow/NREL keys only before a separately approved Beta Pro deployment.
+- Complete the 18-site, manual accessibility, load, failure, cross-user,
+  restore, deletion, checksum-parity, source-approval, and seven-day beta soak
+  evidence. Validate the gated log-query alerts. Stripe is not a blocker for
+  the Free beta or first Free-only Store submission.
 - The PWABuilder/MSIX package requires a stable production HTTPS origin and the approved public manifest identity: Name `Sajib-Civil-Engineer-BD.CivilSiteIntelligence`, Publisher `CN=5F94008D-1A8C-4CB5-AB4F-7470ED48FD13`, and PublisherDisplayName `Sajib-Civil-Engineer-BD`. The generated `*.azurestaticapps.net` hostname is acceptable; a purchased domain is optional. Store ID is `9PGHVHW7RJ1Z`. Package Family Name, Package SID, MSA app ID, certification credentials, and signing secrets must not be committed.

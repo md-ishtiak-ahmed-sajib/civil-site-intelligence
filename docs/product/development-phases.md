@@ -13,11 +13,12 @@ product, PWA, API, worker,
 persistence, exports, offline records, billing foundation, infrastructure code,
 and release runbooks are substantially implemented.
 
-Azure beta preflight has started: the trial subscription, budget, registry,
-release images, Maps account, and Free-tier Static Web App are provisioned. The
-application stack itself is not deployed to beta or production, and nothing is
-published through the Microsoft Store. The active phase remains production and
-release validation. See [implementation status](../release/implementation-status.md)
+The disposable Free-only Azure beta is deployed: shared resources remain in
+East US/East US 2, the location-bound application stack runs in Central US, and
+owner authentication plus an initial report/PDF/offline/U.S.-rejection smoke
+test passed. The app is not deployed to production and nothing is published
+through the Microsoft Store. The active phase remains production and release
+validation. See [implementation status](../release/implementation-status.md)
 for the current operational record.
 
 ## Completed Phases
@@ -109,22 +110,20 @@ contain production URLs, retention, legal, source, or professional approvals.
 
 **🚧 In progress / externally blocked**
 
-Repository-controlled implementation is substantially complete, and the first
-Azure beta resources now exist. The remaining work depends on identity,
-billing/provider configuration, the complete application deployment, current
-data imports, deployed evidence, and qualified reviewers.
+Repository-controlled implementation is substantially complete and the
+Free-only Azure beta application stack is running. The remaining work depends
+on current data imports, optional Pro-provider credentials, broader deployed
+evidence, and qualified reviewers.
 
 Confirmed current work:
 
-- Continue from the verified Azure trial, budget, ACR, Maps account, and
-  generated Static Web Apps HTTPS origin. Configure Entra, provider
-  credentials, managed-identity role assignments, and protected GitHub
-  `beta`/`production` deployment environments. Do not require Stripe for the
-  private beta or first Free-only Store release.
-- Deploy a disposable East US 2 environment and validate subscription policy,
-  RBAC, DNS/HTTPS, private PostgreSQL and Blob access,
-  migrations, queues,
-  containers, monitoring, backups, and restore.
+- Continue from the deployed Azure trial, budget, ACR, Maps account, generated
+  HTTPS origins, External ID, managed identities, private data services, and
+  protected beta OIDC deployment. Keep production OIDC absent and do not
+  require Stripe for the private beta or first Free-only Store release.
+- Validate backups/restore, monitoring and gated log-query alerts, and the
+  complete private-network and cross-user security behavior in the deployed
+  Central US workload.
 - Import and approve current FHWA NBI/SNBI and FDOT records with version and
   checksum provenance.
 - Execute the documented 18-site matrix across every module and pilot region,
@@ -163,12 +162,11 @@ The source-level presentation and Blob-networking inconsistencies recorded by
 the August 22 audit have been corrected. The remaining deployed and external
 work is release-critical:
 
-- The budget, beta resource group, ACR, commit-tagged images, Maps account, and
-  Free-tier Static Web App are deployed. The PWA/API/application stack has not
-  yet been deployed or validated; the generated PWA origin still serves the
-  Azure placeholder.
-- Production origins, identities, secrets, commerce mode, monitoring, and
-  imports are not recorded as configured.
+- The Free-tier PWA and digest-pinned API/worker/PDF application stack are
+  deployed and an initial authenticated Free-report smoke test passed.
+  Production resources/OIDC remain intentionally absent.
+- FHWA/FDOT imports, optional AirNow/NREL Beta Pro inputs, full monitoring-alert
+  validation, and production configuration are not complete.
 - The 18-site, manual accessibility, deployed load/security/failure, and restore
   records are incomplete.
 - Source contracts and civil/environmental interpretations are not signed off.
