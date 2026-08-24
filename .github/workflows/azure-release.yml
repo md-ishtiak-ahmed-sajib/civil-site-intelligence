@@ -1,0 +1,203 @@
+name: Azure release
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Protected Azure environment
+        required: true
+        type: choice
+        options: [beta, production]
+      billing_mode:
+        description: Commerce mode
+        required: true
+        type: choice
+        options: [disabled, beta_grants, stripe]
+      static_web_app_sku:
+        description: Static Web Apps plan
+        required: true
+        default: Free
+        type: choice
+        options: [Free, Standard]
+      deploy_infrastructure:
+        description: Apply infrastructure after the what-if review
+        required: true
+        default: false
+        type: boolean
+      deploy_web:
+        description: Build and deploy the PWA after infrastructure
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: azure-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  infrastructure:
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    outputs:
+      api_url: ${{ steps.outputs.outputs.api_url }}
+      web_host: ${{ steps.outputs.outputs.web_host }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Validate protected inputs
+        shell: pwsh
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          ACR_NAME: ${{ vars.AZURE_ACR }}
+          MAPS_ACCOUNT: ${{ vars.AZURE_MAPS_ACCOUNT }}
+          POSTGRES_LOGIN: ${{ vars.POSTGRES_ADMIN_LOGIN }}
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+          NWS_USER_AGENT: ${{ vars.NWS_USER_AGENT }}
+          ENTRA_AUTHORITY: ${{ vars.ENTRA_AUTHORITY }}
+          ENTRA_AUDIENCE: ${{ vars.ENTRA_AUDIENCE }}
+          API_IMAGE: ${{ vars.API_IMAGE }}
+          WORKER_IMAGE: ${{ vars.WORKER_IMAGE }}
+          PDF_IMAGE: ${{ vars.PDF_IMAGE }}
+          MIGRATION_IMAGE: ${{ vars.MIGRATION_IMAGE }}
+          FDOT_IMAGE: ${{ vars.FDOT_IMAGE }}
+          NBI_IMAGE: ${{ vars.NBI_IMAGE }}
+          RELEASE_OPS_IMAGE: ${{ vars.RELEASE_OPS_IMAGE }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          AIRNOW_KEY: ${{ secrets.AIRNOW_API_KEY }}
+          NREL_KEY: ${{ secrets.NREL_API_KEY }}
+          STRIPE_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_PRICE: ${{ vars.STRIPE_PRO_PRICE_ID }}
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Azure releases must run from main.' }
+          $required = 'RESOURCE_GROUP','ACR_NAME','MAPS_ACCOUNT','POSTGRES_LOGIN','ALERT_EMAIL','NWS_USER_AGENT','ENTRA_AUTHORITY','ENTRA_AUDIENCE','API_IMAGE','WORKER_IMAGE','PDF_IMAGE','MIGRATION_IMAGE','FDOT_IMAGE','NBI_IMAGE','POSTGRES_PASSWORD'
+          $missing = $required | Where-Object { -not (Get-Item "env:$_").Value }
+          if ($missing) { throw "Protected Azure inputs are missing: $($missing -join ', ')." }
+          if ('${{ inputs.billing_mode }}' -eq 'beta_grants') {
+            $proMissing = 'RELEASE_OPS_IMAGE','AIRNOW_KEY','NREL_KEY' | Where-Object { -not (Get-Item "env:$_").Value }
+            if ($proMissing) { throw "Beta Pro inputs are missing: $($proMissing -join ', ')." }
+            if ('${{ inputs.environment }}' -ne 'beta') { throw 'beta_grants is allowed only in the beta environment.' }
+          }
+          if ('${{ inputs.billing_mode }}' -eq 'stripe') {
+            $stripeMissing = 'STRIPE_KEY','STRIPE_WEBHOOK','STRIPE_PRICE','AIRNOW_KEY','NREL_KEY' | Where-Object { -not (Get-Item "env:$_").Value }
+            if ($stripeMissing) { throw "Stripe release inputs are missing: $($stripeMissing -join ', ')." }
+          }
+      - name: Compile Bicep
+        run: |
+          az bicep build --file infra/main.bicep --stdout >/dev/null
+          az bicep build --file infra/budget.bicep --stdout >/dev/null
+      - name: Prepare restricted parameter file
+        shell: pwsh
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          AIRNOW_KEY: ${{ secrets.AIRNOW_API_KEY }}
+          NREL_KEY: ${{ secrets.NREL_API_KEY }}
+          STRIPE_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          $values = @{
+            environmentName = '${{ inputs.environment }}'
+            billingMode = '${{ inputs.billing_mode }}'
+            staticWebAppSku = '${{ inputs.static_web_app_sku }}'
+            containerRegistryName = '${{ vars.AZURE_ACR }}'
+            azureMapsAccountName = '${{ vars.AZURE_MAPS_ACCOUNT }}'
+            postgresAdminLogin = '${{ vars.POSTGRES_ADMIN_LOGIN }}'
+            postgresAdminPassword = $env:POSTGRES_PASSWORD
+            entraAuthority = '${{ vars.ENTRA_AUTHORITY }}'
+            entraAudience = '${{ vars.ENTRA_AUDIENCE }}'
+            alertEmail = '${{ vars.ALERT_EMAIL }}'
+            nwsUserAgent = '${{ vars.NWS_USER_AGENT }}'
+            apiImage = '${{ vars.API_IMAGE }}'
+            workerImage = '${{ vars.WORKER_IMAGE }}'
+            pdfRendererImage = '${{ vars.PDF_IMAGE }}'
+            migrationImage = '${{ vars.MIGRATION_IMAGE }}'
+            fdotIngestImage = '${{ vars.FDOT_IMAGE }}'
+            nbiIngestImage = '${{ vars.NBI_IMAGE }}'
+            releaseOpsImage = '${{ vars.RELEASE_OPS_IMAGE }}'
+            airNowApiKey = $env:AIRNOW_KEY
+            nrelApiKey = $env:NREL_KEY
+            stripeSecretKey = $env:STRIPE_KEY
+            stripeWebhookSecret = $env:STRIPE_WEBHOOK
+            stripeProPriceId = '${{ vars.STRIPE_PRO_PRICE_ID }}'
+          }
+          $parameters = @{ '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'; contentVersion = '1.0.0.0'; parameters = @{} }
+          foreach ($entry in $values.GetEnumerator()) { $parameters.parameters[$entry.Key] = @{ value = $entry.Value } }
+          $parameters | ConvertTo-Json -Depth 8 | Set-Content "$env:RUNNER_TEMP/main.parameters.json"
+      - name: What-if application infrastructure
+        run: az deployment group what-if --resource-group '${{ vars.AZURE_RESOURCE_GROUP }}' --template-file infra/main.bicep --parameters "@${RUNNER_TEMP}/main.parameters.json" --no-pretty-print
+      - name: Deploy application infrastructure
+        if: inputs.deploy_infrastructure
+        run: az deployment group create --name "csi-${{ inputs.environment }}-${GITHUB_SHA::12}" --resource-group '${{ vars.AZURE_RESOURCE_GROUP }}' --template-file infra/main.bicep --parameters "@${RUNNER_TEMP}/main.parameters.json"
+      - name: Read deployment outputs
+        id: outputs
+        if: inputs.deploy_infrastructure
+        shell: pwsh
+        run: |
+          $name = "csi-${{ inputs.environment }}-$($env:GITHUB_SHA.Substring(0, 12))"
+          $api = az deployment group show --resource-group '${{ vars.AZURE_RESOURCE_GROUP }}' --name $name --query properties.outputs.apiUrl.value -o tsv
+          $web = az deployment group show --resource-group '${{ vars.AZURE_RESOURCE_GROUP }}' --name $name --query properties.outputs.webHost.value -o tsv
+          "api_url=$api" >> $env:GITHUB_OUTPUT
+          "web_host=$web" >> $env:GITHUB_OUTPUT
+      - name: Remove restricted parameter file
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath "$env:RUNNER_TEMP/main.parameters.json" -Force -ErrorAction SilentlyContinue
+
+  web:
+    needs: infrastructure
+    if: inputs.deploy_infrastructure && inputs.deploy_web
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: pnpm install --frozen-lockfile
+      - name: Build production PWA
+        shell: pwsh
+        env:
+          VITE_API_BASE_URL: ${{ needs.infrastructure.outputs.api_url }}
+          VITE_AZURE_MAPS_CLIENT_ID: ${{ vars.AZURE_MAPS_CLIENT_ID }}
+          VITE_ENTRA_CLIENT_ID: ${{ vars.ENTRA_SPA_CLIENT_ID }}
+          VITE_ENTRA_AUTHORITY: ${{ vars.ENTRA_AUTHORITY }}
+          VITE_ENTRA_API_SCOPE: ${{ vars.ENTRA_API_SCOPE }}
+          VITE_BILLING_MODE: ${{ inputs.billing_mode }}
+          VITE_ENABLE_DEMO_AUTH: "false"
+        run: |
+          $origin = "https://${{ needs.infrastructure.outputs.web_host }}"
+          $env:VITE_ENTRA_REDIRECT_URI = "$origin/app"
+          $env:VITE_PRIVACY_URL = "$origin/privacy"
+          $env:VITE_TERMS_URL = "$origin/terms"
+          $env:VITE_SUPPORT_URL = "$origin/support"
+          pnpm --filter @civil-site/web build:production
+      - name: Obtain short-lived Static Web Apps token
+        shell: pwsh
+        run: |
+          $token = az staticwebapp secrets list --resource-group '${{ vars.AZURE_RESOURCE_GROUP }}' --name '${{ vars.AZURE_STATIC_WEB_APP }}' --query properties.apiKey -o tsv
+          if (-not $token) { throw 'Static Web Apps deployment token was not returned.' }
+          Write-Output "::add-mask::$token"
+          "AZURE_STATIC_WEB_APPS_API_TOKEN=$token" >> $env:GITHUB_ENV
+      - uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ env.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: apps/web/dist
+          skip_app_build: true

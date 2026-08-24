@@ -11,6 +11,9 @@ using OpenTelemetry.Metrics;
 var builder = Host.CreateApplicationBuilder(args);
 builder.Configuration.AddEnvironmentVariables();
 ProductionConfigurationValidator.Validate(builder);
+builder.Services.AddSingleton(provider => new CommercePolicy(
+    provider.GetRequiredService<IConfiguration>()["Billing:Mode"] ?? CommerceModes.Disabled,
+    provider.GetRequiredService<IHostEnvironment>().IsDevelopment()));
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
     builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics

@@ -880,6 +880,15 @@ export interface paths {
                         "application/json": components["schemas"]["BillingLink"];
                     };
                 };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -913,6 +922,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["BillingLink"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -1254,6 +1272,14 @@ export interface components {
         };
         /** @enum {unknown} */
         PlanLevel: "free" | "pro";
+        ProblemDetails: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number | string;
+            detail?: null | string;
+            instance?: null | string;
+        };
         ProjectDocument: {
             id: string;
             userId: string;
@@ -1348,6 +1374,10 @@ export interface components {
             billingStatus?: null | string;
             /** Format: date-time */
             graceEndsAt?: null | string;
+            commerceMode?: null | string;
+            entitlementSource?: null | string;
+            /** Format: date-time */
+            accessEndsAt?: null | string;
         };
     };
     responses: never;

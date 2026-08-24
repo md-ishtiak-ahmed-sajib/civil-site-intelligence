@@ -22,16 +22,21 @@ never reconnects cannot be erased remotely.
 
 ## Delete your account
 
-Select **Delete account** and confirm the warning. The service first cancels an
-active Stripe subscription immediately. This ends Pro access immediately and
-forfeits any remaining paid period. It then removes active application
-projects, reports, evidence metadata, stored exports, branding, entitlement
-metadata, and offline copies on the current device.
+Select **Delete account** and confirm the warning. The service removes active
+application projects, reports, evidence metadata, stored exports, branding,
+entitlement metadata, and offline copies on the current device. If Stripe is
+enabled in a later release and the account has an active subscription, the
+service first cancels it immediately; this ends Pro access and forfeits any
+remaining paid period.
 
-If subscription cancellation or cleanup fails, deletion stops safely and can
-be retried. Contact support if a retry continues to fail. Stripe and recovery
-systems may retain records for the legally approved periods described in the
-[privacy policy](/privacy).
+A Stripe-linked account is not deleted while subscription cancellation is
+inactive or unavailable. This prevents application deletion from leaving a
+subscription running without an account record.
+
+If required subscription cancellation or cleanup fails, deletion stops safely
+and can be retried. Contact support if a retry continues to fail. Applicable
+payment and recovery systems may retain records for the legally approved
+periods described in the [privacy policy](/privacy).
 
 ## Request help
 

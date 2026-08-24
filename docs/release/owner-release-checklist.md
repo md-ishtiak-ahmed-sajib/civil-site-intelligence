@@ -67,8 +67,9 @@ public build configuration and must never contain secrets.
 - [x] Azure Maps beta account and public client ID are recorded with local/key
   authentication disabled.
 - [ ] Azure Maps API role assignment and browser configuration are configured.
-- [ ] Stripe product, USD $19/month Pro price, Checkout, portal, and signed
-  webhook are configured.
+- [x] Commerce decision recorded: private beta uses expiring payment-free
+  grants; first Store release is Free-only with billing disabled. Stripe is not
+  a blocker and remains inactive pending a separately approved future release.
 - [ ] PostgreSQL/PostGIS, private Blob Storage, Service Bus, PDF renderer,
   Application Insights, Key Vault, managed identities, DNS, and certificates are
   configured.
@@ -77,10 +78,15 @@ public build configuration and must never contain secrets.
 - [ ] The trusted Container Apps proxy network is recorded and verified.
 - [ ] `Worker__RunInApi=false` and `Development__DemoPlan` is absent in every
   deployed environment.
+- [ ] The private beta deploys the restricted release-operations image/job,
+  grants only expiring tester access, and records grant approval outside Git.
+- [ ] The production Store deployment omits the beta grant job and uses
+  `Billing__Mode=disabled`.
 
 The production API must pass startup validation for these configuration names:
 
 - `ConnectionStrings__Postgres`
+- `App__ReleaseChannel` and `Billing__Mode`
 - `Authentication__Authority` and `Authentication__Audience`
 - `App__PublicUrl`
 - `AzureMaps__ClientId`
@@ -88,14 +94,15 @@ The production API must pass startup validation for these configuration names:
 - `ServiceBus__FullyQualifiedNamespace`
 - `PdfRenderer__BaseUrl`
 - `APPLICATIONINSIGHTS_CONNECTION_STRING`
-- `Stripe__SecretKey`, `Stripe__WebhookSecret`, and `Stripe__ProPriceId`
-- `Providers__NwsUserAgent`, `Providers__AirNowApiKey`, and
-  `Providers__NrelApiKey`
+- `Providers__NwsUserAgent`
+- `Providers__AirNowApiKey` and `Providers__NrelApiKey` when Pro modules are enabled
+- `Stripe__SecretKey`, `Stripe__WebhookSecret`, and `Stripe__ProPriceId` only in a future `stripe` release
 - `Proxy__KnownNetwork`
 
 The production PWA must be built with:
 
 - `VITE_API_BASE_URL`
+- `VITE_BILLING_MODE`
 - `VITE_AZURE_MAPS_CLIENT_ID`
 - `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_AUTHORITY`, and
   `VITE_ENTRA_API_SCOPE`
@@ -104,9 +111,9 @@ The production PWA must be built with:
 - `VITE_ENABLE_DEMO_AUTH=false`
 
 Evidence: `In progress — Azure sign-in, provider registrations, beta resource
-group, budget, ACR with six digest-recorded images, Maps account, and Free-tier
-Static Web App verified 2026-08-22; identities, full application resources, and
-credentials remain required`
+group, budget, ACR, Maps account, and Free-tier Static Web App verified;
+identity/OIDC, refreshed digest-pinned images, full application resources, and
+provider credentials remain required`
 
 ## 4. Public-source credentials, imports, and approvals
 
@@ -142,8 +149,10 @@ release commit and deployed image digests.
 - [ ] Run provider timeout, malformed response, rate limit, schema change,
   pagination, circuit-breaker, duplicate-job, and total-outage tests.
 - [ ] Run cross-user report/artifact access and telemetry-redaction tests.
-- [ ] Verify Free/Pro quotas, wrong Stripe price, replay/out-of-order events,
-  seven-day payment grace, recovery, cancellation, and deletion retry.
+- [ ] Verify Free quotas, beta-grant creation/expiry/revocation, production
+  rejection of beta/development entitlements, disabled billing routes, and
+  deletion retry. Stripe-event scenarios move to the gate for any future
+  `stripe` release.
 - [ ] Verify PostgreSQL restore, Blob recovery, account deletion, and offline
   cleanup.
 - [ ] Verify snapshot ID, units, source versions, and SHA-256 parity across the
@@ -176,12 +185,11 @@ Follow the [Microsoft Store release guide](microsoft-store-release.md) and
 - [ ] Run Lighthouse and PWABuilder against the production origin.
 - [ ] Generate the Windows Store package with the reserved Partner Center
   identity and verify its manifest.
-- [ ] Prepare final Store icons, description, feature list, subscription and
-  Stripe disclosure, IARC answers, privacy/support information, and at least four
+- [ ] Prepare final Store icons, description, feature list, Free-only commerce
+  disclosure, IARC answers, privacy/support information, and at least four
   current screenshots.
-- [ ] Provide working Free and Pro certification accounts privately in Partner
-  Center.
-- [ ] Test clean install, launch, authentication, billing, report generation,
+- [ ] Provide a working Free certification account privately in Partner Center.
+- [ ] Test clean install, launch, authentication, disabled billing, report generation,
   PDF/export, offline mode, update, protocol/shortcut launch, and uninstall.
 - [ ] Submit with hidden/direct-link availability and allow Microsoft to sign the
   certified MSIX.

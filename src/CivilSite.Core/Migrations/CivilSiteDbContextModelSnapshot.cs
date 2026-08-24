@@ -29,6 +29,9 @@ namespace CivilSite.Core.Migrations
                     b.Property<string>("UserId")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("AccessEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("CancelAtPeriodEnd")
                         .HasColumnType("boolean");
 
@@ -37,6 +40,10 @@ namespace CivilSite.Core.Migrations
 
                     b.Property<DateTimeOffset?>("CurrentPeriodStart")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EntitlementSource")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
 
                     b.Property<DateTimeOffset?>("GraceEndsAt")
                         .HasColumnType("timestamp with time zone");

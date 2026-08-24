@@ -1,8 +1,8 @@
 # Third-Party Notices
 
-Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from `pnpm-lock.yaml` and runtime/native NuGet assets used by the API, worker, migration, and import containers. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.
+Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from `pnpm-lock.yaml` and runtime/native NuGet assets used by the API, worker, migration, import, and restricted release-operations containers. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.
 
-Generated: 2026-08-21
+Generated: 2026-08-24
 
 Regenerate after dependency changes with:
 

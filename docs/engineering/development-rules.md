@@ -75,7 +75,9 @@ provider, and billing data belongs in TanStack Query.
   regulatory conclusions, or survey-grade boundary claims.
 - Do not merge the six module statuses or describe unavailable/missing data as
   “no risk.”
-- Do not call Pro providers for Free users.
+- Do not call Pro providers without effective `CommercePolicy` authorization.
+  Never infer access from `Plan` alone or allow Development, beta-grant, and
+  Stripe entitlements to cross release modes.
 - Do not expose provider credentials, Stripe secrets, signing material, or raw
   keyed URLs in browser code, reports, exports, logs, or Git.
 - Do not query the database directly from the browser or bypass the authenticated
@@ -158,16 +160,19 @@ decision and explicit approval.
 4. Preserve Entra authority/audience validation, required authorization, exact
    CORS origins, HTTPS/HSTS, forwarded-proxy restrictions, rate limits, and
    fail-closed startup checks.
-5. Scope every project, report, artifact, branding, billing, export, offline, and
+5. Preserve explicit `App__ReleaseChannel`, `Billing__Mode`, and
+   `VITE_BILLING_MODE` agreement. `beta_grants` is beta-only; the first Store
+   release is `disabled`; Stripe endpoints are inactive outside `stripe` mode.
+6. Scope every project, report, artifact, branding, billing, export, offline, and
    deletion operation to the authenticated user.
-6. Validate coordinates, radius, identifiers, project/logo input, content type,
+7. Validate coordinates, radius, identifiers, project/logo input, content type,
    file size, image dimensions, source geometry, and upstream schema.
-7. Preserve `SourceLinkPolicy` and allowlisted HTTPS source-host checks. Treat
+8. Preserve `SourceLinkPolicy` and allowlisted HTTPS source-host checks. Treat
    this as a security control, not a source-license approval record.
-8. Redact authorization values, query strings, coordinates, provider keys,
+9. Redact authorization values, query strings, coordinates, provider keys,
    billing identifiers, and customer content from telemetry.
-9. Keep production images non-root and deployment artifacts digest-pinned.
-10. Do not place a production signing certificate in the repository or ordinary
+10. Keep production images non-root and deployment artifacts digest-pinned.
+11. Do not place a production signing certificate in the repository or ordinary
     CI. Microsoft signs the certified Store MSIX for the approved Store-only
     distribution path.
 

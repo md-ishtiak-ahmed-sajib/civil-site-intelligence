@@ -6,11 +6,13 @@ public sealed class BillingService(
     IConfiguration configuration,
     IReportRepository repository,
     IStripeBillingGateway stripe,
-    IClock clock)
+    IClock clock,
+    CommercePolicy commercePolicy)
 {
     private static readonly TimeSpan PaymentGrace = TimeSpan.FromDays(7);
 
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(configuration["Stripe:SecretKey"])
+    public bool IsConfigured => commercePolicy.UsesStripe
+        && !string.IsNullOrWhiteSpace(configuration["Stripe:SecretKey"])
         && !string.IsNullOrWhiteSpace(configuration["Stripe:WebhookSecret"])
         && !string.IsNullOrWhiteSpace(configuration["Stripe:ProPriceId"]);
 
@@ -33,6 +35,7 @@ public sealed class BillingService(
 
     public async Task ProcessWebhookAsync(string payload, string signatureHeader, CancellationToken cancellationToken)
     {
+        EnsureConfigured();
         var secret = configuration["Stripe:WebhookSecret"]
             ?? throw new InvalidOperationException("Stripe webhook secret is not configured.");
         var envelope = stripe.VerifyWebhook(payload, signatureHeader, secret);
@@ -82,6 +85,8 @@ public sealed class BillingService(
     {
         var entitlement = await repository.GetEntitlementAsync(userId, cancellationToken);
         if (string.IsNullOrWhiteSpace(entitlement.StripeSubscriptionId)) return;
+        if (!commercePolicy.UsesStripe)
+            throw new InvalidOperationException("A Stripe-linked account cannot be deleted while Stripe billing is inactive.");
         if (string.Equals(entitlement.StripeStatus, "canceled", StringComparison.OrdinalIgnoreCase)) return;
         EnsureConfigured();
         var canceled = await stripe.CancelSubscriptionAsync(entitlement.StripeSubscriptionId, cancellationToken);
@@ -98,6 +103,8 @@ public sealed class BillingService(
 
     private void EnsureConfigured()
     {
+        if (!commercePolicy.UsesStripe)
+            throw new InvalidOperationException("Stripe billing is not offered in this release.");
         if (!IsConfigured) throw new InvalidOperationException("Stripe billing is not configured.");
     }
 }

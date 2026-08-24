@@ -19,6 +19,9 @@ using System.Threading.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables();
 ProductionConfigurationValidator.Validate(builder);
+builder.Services.AddSingleton(provider => new CommercePolicy(
+    provider.GetRequiredService<IConfiguration>()["Billing:Mode"] ?? CommerceModes.Disabled,
+    provider.GetRequiredService<IHostEnvironment>().IsDevelopment()));
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
@@ -236,6 +239,8 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Database:Migr
         entitlement.Plan = demoPlan;
         entitlement.StripeStatus = demoPlan == "pro" ? "development" : null;
         entitlement.GraceEndsAt = null;
+        entitlement.EntitlementSource = demoPlan == "pro" ? EntitlementSources.Development : null;
+        entitlement.AccessEndsAt = null;
         await repository.SaveEntitlementAsync(entitlement, CancellationToken.None);
     }
 }
@@ -335,7 +340,7 @@ api.MapPost("/reports/{reportId}/modules/{moduleKey}/retry", async (string repor
     return Results.Ok(await processor.RetryModuleAsync(reportId, moduleKey, token));
 }).Produces<ReportDocument>().Produces(StatusCodes.Status404NotFound).RequireRateLimiting("report-write");
 
-api.MapGet("/reports/{reportId}/pdf", async (string reportId, HttpContext context, IReportRepository repository, ReportPdfService pdfs, IClock clock, CancellationToken token) =>
+api.MapGet("/reports/{reportId}/pdf", async (string reportId, HttpContext context, IReportRepository repository, ReportPdfService pdfs, IClock clock, CommercePolicy commerce, CancellationToken token) =>
 {
     var userId = context.User.GetUserId();
     var report = await repository.GetReportAsync(userId, reportId, token);
@@ -344,10 +349,10 @@ api.MapGet("/reports/{reportId}/pdf", async (string reportId, HttpContext contex
         return Results.NotFound();
     }
     var entitlement = await repository.GetEntitlementAsync(userId, token);
-    return Results.File(await pdfs.CreateAsync(userId, report, !entitlement.HasProAccess(clock.UtcNow), token), "application/pdf", $"civil-site-{report.Id[..8]}.pdf");
+    return Results.File(await pdfs.CreateAsync(userId, report, !commerce.HasProAccess(entitlement, clock.UtcNow), token), "application/pdf", $"civil-site-{report.Id[..8]}.pdf");
 }).RequireRateLimiting("export");
 
-api.MapGet("/reports/{reportId}/print", async (string reportId, HttpContext context, IReportRepository repository, IReportExporter exporter, IArtifactStore artifacts, AzureMapsStaticImageService maps, ReportPdfService pdfs, IClock clock, CancellationToken token) =>
+api.MapGet("/reports/{reportId}/print", async (string reportId, HttpContext context, IReportRepository repository, IReportExporter exporter, IArtifactStore artifacts, AzureMapsStaticImageService maps, ReportPdfService pdfs, IClock clock, CommercePolicy commerce, CancellationToken token) =>
 {
     var userId = context.User.GetUserId();
     var report = await repository.GetReportAsync(userId, reportId, token);
@@ -356,7 +361,7 @@ api.MapGet("/reports/{reportId}/print", async (string reportId, HttpContext cont
         return Results.NotFound();
     }
     var entitlement = await repository.GetEntitlementAsync(userId, token);
-    var isPro = entitlement.HasProAccess(clock.UtcNow);
+    var isPro = commerce.HasProAccess(entitlement, clock.UtcNow);
     var storedLogo = isPro ? await artifacts.GetAsync(userId, "branding/logo", token) : null;
     var logo = storedLogo is null ? null : new BrandingAsset(storedLogo.Content, storedLogo.ContentType);
     var storedMap = await maps.GetOrCreateAsync(userId, report, token);
@@ -364,11 +369,11 @@ api.MapGet("/reports/{reportId}/print", async (string reportId, HttpContext cont
         await pdfs.LoadEvidenceAssetsAsync(userId, report, token)), "text/html; charset=utf-8");
 }).RequireRateLimiting("export");
 
-api.MapGet("/reports/{reportId}/exports/{format}", async (string reportId, string format, HttpContext context, IReportRepository repository, IReportExporter exporter, IArtifactStore artifacts, IClock clock, CancellationToken token) =>
+api.MapGet("/reports/{reportId}/exports/{format}", async (string reportId, string format, HttpContext context, IReportRepository repository, IReportExporter exporter, IArtifactStore artifacts, IClock clock, CommercePolicy commerce, CancellationToken token) =>
 {
     var userId = context.User.GetUserId();
     var entitlement = await repository.GetEntitlementAsync(userId, token);
-    if (!entitlement.HasProAccess(clock.UtcNow))
+    if (!commerce.HasProAccess(entitlement, clock.UtcNow))
     {
         return Results.Problem("CSV and GeoJSON exports require the Pro plan.", statusCode: StatusCodes.Status403Forbidden);
     }
@@ -432,7 +437,9 @@ api.MapGet("/account/export", async (HttpContext context, IReportRepository repo
             entitlement.Plan,
             entitlement.CurrentPeriodStart,
             entitlement.CurrentPeriodEnd,
-            entitlement.CancelAtPeriodEnd
+            entitlement.CancelAtPeriodEnd,
+            entitlement.EntitlementSource,
+            entitlement.AccessEndsAt
         }
     });
 });
@@ -447,10 +454,10 @@ api.MapGet("/account/branding/logo", async (HttpContext context, IArtifactStore 
     return logo is null ? Results.NotFound() : Results.File(logo.Content, logo.ContentType);
 });
 
-api.MapPut("/account/branding/logo", async (HttpRequest request, HttpContext context, IReportRepository repository, IArtifactStore artifacts, IClock clock, CancellationToken token) =>
+api.MapPut("/account/branding/logo", async (HttpRequest request, HttpContext context, IReportRepository repository, IArtifactStore artifacts, IClock clock, CommercePolicy commerce, CancellationToken token) =>
 {
     var userId = context.User.GetUserId();
-    if (!(await repository.GetEntitlementAsync(userId, token)).HasProAccess(clock.UtcNow))
+    if (!commerce.HasProAccess(await repository.GetEntitlementAsync(userId, token), clock.UtcNow))
         return Results.Problem("Company branding requires the Pro plan.", statusCode: StatusCodes.Status403Forbidden);
     if (!request.HasFormContentType)
         return Results.BadRequest(new { error = "Send a multipart form containing a logo file." });
@@ -484,11 +491,11 @@ api.MapDelete("/account", async (HttpContext context, IReportRepository reposito
 
 api.MapPost("/billing/checkout", async (HttpContext context, BillingService billing, CancellationToken token) =>
     Results.Ok(new BillingLink(await billing.CreateCheckoutAsync(context.User.GetUserId(), token))))
-    .Produces<BillingLink>().RequireRateLimiting("billing");
+    .Produces<BillingLink>().ProducesProblem(StatusCodes.Status503ServiceUnavailable).RequireRateLimiting("billing");
 
 api.MapPost("/billing/portal", async (HttpContext context, BillingService billing, CancellationToken token) =>
     Results.Ok(new BillingLink(await billing.CreatePortalAsync(context.User.GetUserId(), token))))
-    .Produces<BillingLink>().RequireRateLimiting("billing");
+    .Produces<BillingLink>().ProducesProblem(StatusCodes.Status503ServiceUnavailable).RequireRateLimiting("billing");
 
 api.MapGet("/providers", () => Results.Ok(ModuleCatalog.ProviderInfo()))
     .Produces<IReadOnlyList<ProviderInfo>>();

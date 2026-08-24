@@ -47,6 +47,42 @@ public sealed class SecurityAndEntitlementTests
     }
 
     [Fact]
+    public void CommercePolicy_IsolatesBetaStripeAndDisabledEntitlements()
+    {
+        var now = new DateTimeOffset(2026, 8, 24, 0, 0, 0, TimeSpan.Zero);
+        var grant = new EntitlementDocument
+        {
+            UserId = "beta-user", Plan = "pro", EntitlementSource = EntitlementSources.BetaGrant,
+            AccessEndsAt = now.AddDays(7)
+        };
+        var beta = new CommercePolicy(CommerceModes.BetaGrants);
+        Assert.True(beta.HasProAccess(grant, now));
+        Assert.False(beta.HasProAccess(grant, now.AddDays(8)));
+        Assert.False(new CommercePolicy(CommerceModes.Stripe).HasProAccess(grant, now));
+        Assert.False(new CommercePolicy(CommerceModes.Disabled).HasProAccess(grant, now));
+
+        var stripe = new EntitlementDocument
+        {
+            UserId = "stripe-user", Plan = "pro", EntitlementSource = EntitlementSources.Stripe,
+            StripeStatus = "active"
+        };
+        Assert.True(new CommercePolicy(CommerceModes.Stripe).HasProAccess(stripe, now));
+        Assert.False(beta.HasProAccess(stripe, now));
+    }
+
+    [Fact]
+    public void CommercePolicy_AllowsDevelopmentEntitlementOnlyWhenExplicitlyEnabled()
+    {
+        var entitlement = new EntitlementDocument
+        {
+            UserId = "demo-user", Plan = "pro", EntitlementSource = EntitlementSources.Development,
+            StripeStatus = "development"
+        };
+        Assert.True(new CommercePolicy(CommerceModes.BetaGrants, true).HasProAccess(entitlement, DateTimeOffset.UtcNow));
+        Assert.False(new CommercePolicy(CommerceModes.BetaGrants).HasProAccess(entitlement, DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
     public void ProductionApiConfiguration_FailsClosedAndAcceptsCompleteSettings()
     {
         var incomplete = CreateProductionBuilder([]);
@@ -57,6 +93,8 @@ public sealed class SecurityAndEntitlementTests
         var complete = CreateProductionBuilder(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Postgres"] = "Host=private.example;Database=civilsite;Username=app;Password=not-a-real-secret",
+            ["App:ReleaseChannel"] = "production",
+            ["Billing:Mode"] = "stripe",
             ["Authentication:Authority"] = "https://login.example.test/tenant",
             ["Authentication:Audience"] = "api://civil-site",
             ["App:PublicUrl"] = "https://app.example.test",
@@ -75,6 +113,47 @@ public sealed class SecurityAndEntitlementTests
             ["Worker:RunInApi"] = "false"
         });
         ProductionConfigurationValidator.Validate(complete);
+
+        var freeOnly = CreateProductionBuilder(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Postgres"] = "Host=private.example;Database=civilsite;Username=app;Password=not-a-real-secret",
+            ["App:ReleaseChannel"] = "production",
+            ["Billing:Mode"] = "disabled",
+            ["Authentication:Authority"] = "https://login.example.test/tenant",
+            ["Authentication:Audience"] = "api://civil-site",
+            ["App:PublicUrl"] = "https://app.example.test",
+            ["AzureMaps:ClientId"] = "maps-client",
+            ["Storage:ServiceUri"] = "https://storage.example.test",
+            ["ServiceBus:FullyQualifiedNamespace"] = "bus.example.test",
+            ["PdfRenderer:BaseUrl"] = "https://pdf.example.test",
+            ["APPLICATIONINSIGHTS_CONNECTION_STRING"] = "InstrumentationKey=00000000-0000-0000-0000-000000000000",
+            ["Providers:NwsUserAgent"] = "CivilSiteIntelligence/1.0 (+https://app.example.test/support)",
+            ["Proxy:KnownNetwork"] = "10.20.0.0/23",
+            ["Worker:RunInApi"] = "false"
+        });
+        ProductionConfigurationValidator.Validate(freeOnly);
+
+        var beta = CreateProductionBuilder(freeOnly.Configuration.AsEnumerable()
+            .Where(item => item.Value is not null)
+            .ToDictionary(item => item.Key, item => item.Value));
+        beta.Configuration["App:ReleaseChannel"] = "beta";
+        beta.Configuration["Billing:Mode"] = "beta_grants";
+        beta.Configuration["Providers:AirNowApiKey"] = "airnow-test";
+        beta.Configuration["Providers:NrelApiKey"] = "nrel-test";
+        ProductionConfigurationValidator.Validate(beta);
+
+        beta.Configuration["Providers:NrelApiKey"] = null;
+        Assert.Contains("Providers:NrelApiKey",
+            Assert.Throws<InvalidOperationException>(() => ProductionConfigurationValidator.Validate(beta)).Message,
+            StringComparison.Ordinal);
+
+        var unsafeBeta = CreateProductionBuilder(freeOnly.Configuration.AsEnumerable()
+            .Where(item => item.Value is not null)
+            .ToDictionary(item => item.Key, item => item.Value));
+        unsafeBeta.Configuration["Billing:Mode"] = "beta_grants";
+        Assert.Contains("restricted to App:ReleaseChannel=beta",
+            Assert.Throws<InvalidOperationException>(() => ProductionConfigurationValidator.Validate(unsafeBeta)).Message,
+            StringComparison.Ordinal);
 
         complete.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {

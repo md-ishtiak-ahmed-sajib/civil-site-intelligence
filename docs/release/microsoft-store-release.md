@@ -14,7 +14,8 @@ Before packaging, production must have:
 
 - Microsoft Entra tenant authentication and a tested account lifecycle.
 - Azure Maps search, browser maps, tokens, and static report maps.
-- Stripe production billing, the approved Pro price, and verified webhooks.
+- `Billing__Mode=disabled` and `VITE_BILLING_MODE=disabled`; the first Store
+  release is Free-only and must not expose checkout or paid subscription UI.
 - Required provider credentials stored in Key Vault.
 - PostgreSQL/PostGIS, non-public report artifacts, Service Bus, migrations,
   backups, and current approved FHWA/FDOT imports.
@@ -54,7 +55,7 @@ for this Store-only route.
 
 ## 3. Package the production PWA
 
-1. Open the deployed PWA in Edge and test authentication, reports, billing,
+1. Open the deployed PWA in Edge and test authentication, reports, Free quotas,
    exports, offline reading, legal links, and account deletion.
 2. Enter the production HTTPS URL in [PWABuilder](https://www.pwabuilder.com/).
 3. Resolve material manifest, service-worker, icon, HTTPS, and security findings.
@@ -80,17 +81,14 @@ deprecated, and Partner Center preprocessing and certification are authoritative
 4. Complete pricing and availability, properties, age rating, packages, Store
    listing, privacy information, and submission options.
 5. Use the reviewed [Store submission draft](store-submission-draft.md) and
-   provide final listing text, icon set, subscription disclosure, privacy URL,
+   provide final listing text, icon set, Free-only commerce disclosure, privacy URL,
    terms URL, support contact, and at least four current screenshots.
-6. Supply working Free and Pro certification identities and instructions only
-   through Partner Center's protected field—never through Git.
-7. Explain online data dependencies, Stripe as the secure third-party payment
-   provider, the Free allowance, partial results, location handling, offline
-   limits, exports, and the preliminary-screening boundary in certification
-   notes.
-
-Stripe is the configured commerce provider for this non-game PC app. Recheck
-the current Store policy immediately before every submission.
+6. Supply a working Free certification identity and instructions only through
+   Partner Center's protected field—never through Git.
+7. Explain online data dependencies, the Free allowance, unavailable Pro-only
+   modules, partial results, location handling, offline limits, and the
+   preliminary-screening boundary in certification notes. State clearly that
+   this version has no purchase flow or paid subscription.
 
 ## 5. Certification evidence
 
@@ -102,8 +100,8 @@ Retain evidence for:
    launch, update prompt, and uninstall.
 3. Keyboard-only use, screen reader, Windows high contrast, dark theme, and
    200% zoom.
-4. Free/Pro entitlement, wrong-price rejection, seven-day payment grace and
-   recovery, cancellation, replay/out-of-order webhooks, and deletion retries.
+4. Free quota enforcement, disabled billing routes/UI, expired beta-grant
+   isolation from production, and deletion retries.
 5. Provider degradation and immutable report/evidence/checksum consistency
    across PDF, exports, and offline copies. Static maps remain best-effort and
    do not reproduce every interactive map layer.
@@ -113,13 +111,13 @@ Retain evidence for:
 Publish the first certified submission as hidden or direct-link only. During at
 least seven days, require:
 
-- No unresolved security or billing incidents.
+- No unresolved security or commerce-mode incidents.
 - Report orchestration p95 below 90 seconds.
 - PDF success at least 99%.
 - Hard report failure below 2%.
 - No unexplained queue backlog or source-contract rollover.
 
-Correct every authentication, billing, privacy/deletion, provider, monitoring,
+Correct every authentication, commerce, privacy/deletion, provider, monitoring,
 offline, and PDF defect before enabling public discoverability.
 
 ## 7. Updates after publishing
@@ -130,6 +128,11 @@ not require a new Store package. Use the controlled production release process.
 Create a new PWABuilder package and Partner Center submission when the manifest
 identity, name, icons, scope, start URL, capabilities, or package metadata
 changes.
+
+A later paid/Stripe release is a separate product-policy and legal change. It
+must revalidate Store commerce policy, billing disclosures, account deletion,
+webhooks, pricing, taxes/refunds, and certification accounts before enabling
+`stripe` mode.
 
 ## Current Microsoft guidance
 

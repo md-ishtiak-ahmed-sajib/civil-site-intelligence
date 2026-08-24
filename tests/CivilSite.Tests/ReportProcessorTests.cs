@@ -4,6 +4,8 @@ namespace CivilSite.Tests;
 
 public sealed class ReportProcessorTests
 {
+    private static readonly CommercePolicy TestCommerce = new(CommerceModes.Disabled);
+
     [Fact]
     public async Task ProcessAsync_PreservesUsablePartialReport()
     {
@@ -16,7 +18,7 @@ public sealed class ReportProcessorTests
             new StubProvider("flood", ModuleResult.Unavailable("flood", ModuleStatus.TemporarilyUnavailable, "FEMA unavailable", "timeout", true))
         };
 
-        await new ReportProcessor(repository, providers, new SystemClock()).ProcessAsync(report.Id, default);
+        await new ReportProcessor(repository, providers, new SystemClock(), TestCommerce).ProcessAsync(report.Id, default);
 
         var saved = await repository.GetReportForProcessingAsync(report.Id, default);
         Assert.NotNull(saved);
@@ -36,7 +38,7 @@ public sealed class ReportProcessorTests
             new StubProvider("soils", ModuleResult.Unavailable("soils", ModuleStatus.NoData, "No mapped data", "No result"))
         };
 
-        await new ReportProcessor(repository, providers, new SystemClock()).ProcessAsync(report.Id, default);
+        await new ReportProcessor(repository, providers, new SystemClock(), TestCommerce).ProcessAsync(report.Id, default);
 
         var saved = await repository.GetReportForProcessingAsync(report.Id, default);
         Assert.NotNull(saved);
@@ -56,7 +58,7 @@ public sealed class ReportProcessorTests
         await repository.CreateReportAsync(report, default);
         var flood = new StubProvider("flood", new ModuleResult("flood", ModuleStatus.Available, "Flood source recovered", [], [], [], [], true, 5));
 
-        var updated = await new ReportProcessor(repository, [flood], new SystemClock()).RetryModuleAsync(report.Id, "flood", default);
+        var updated = await new ReportProcessor(repository, [flood], new SystemClock(), TestCommerce).RetryModuleAsync(report.Id, "flood", default);
 
         Assert.Equal(ModuleStatus.Available, updated.Modules["flood"].Status);
         Assert.Equal("Existing terrain", updated.Modules["terrain"].Summary);
@@ -72,7 +74,7 @@ public sealed class ReportProcessorTests
         await repository.CreateReportAsync(report, default);
         var climate = new CountingProvider("climate", new ModuleResult("climate", ModuleStatus.Available, "Should not run", [], [], [], [], false, 1));
 
-        await new ReportProcessor(repository, [climate], new SystemClock()).ProcessAsync(report.Id, default);
+        await new ReportProcessor(repository, [climate], new SystemClock(), TestCommerce).ProcessAsync(report.Id, default);
 
         var saved = await repository.GetReportForProcessingAsync(report.Id, default);
         Assert.Equal(0, climate.InvocationCount);
@@ -89,7 +91,7 @@ public sealed class ReportProcessorTests
         var conditions = new CountingProvider("conditions", new ModuleResult("conditions", ModuleStatus.Failed, "Should not run", [], [], [], [], false, 1));
         var cached = new ModuleResult("conditions", ModuleStatus.Available, "Cached official conditions", [], [], [], [], false, 0);
 
-        await new ReportProcessor(repository, [conditions], new SystemClock(), new StubCache(cached)).ProcessAsync(report.Id, default);
+        await new ReportProcessor(repository, [conditions], new SystemClock(), TestCommerce, new StubCache(cached)).ProcessAsync(report.Id, default);
 
         var saved = await repository.GetReportForProcessingAsync(report.Id, default);
         Assert.Equal(0, conditions.InvocationCount);
@@ -110,7 +112,7 @@ public sealed class ReportProcessorTests
             DateTimeOffset.UtcNow.AddDays(-2), new string('a', 64), null, "United States", "Screening only");
         var stale = new ModuleResult("terrain", ModuleStatus.Available, "Earlier terrain", [new("center", "Center", "10", "m")], [evidence], [], [], true, 1);
 
-        await new ReportProcessor(repository, [live], new SystemClock(), new StubCache(null, stale)).ProcessAsync(report.Id, default);
+        await new ReportProcessor(repository, [live], new SystemClock(), TestCommerce, new StubCache(null, stale)).ProcessAsync(report.Id, default);
 
         var result = (await repository.GetReportForProcessingAsync(report.Id, default))!.Modules["terrain"];
         Assert.Equal(ModuleStatus.TemporarilyUnavailable, result.Status);
@@ -126,7 +128,7 @@ public sealed class ReportProcessorTests
         var report = CreateReport();
         await repository.CreateReportAsync(report, default);
 
-        await new ReportProcessor(repository, [new ThrowingProvider("terrain", new TimeoutException("test timeout"))], new SystemClock())
+        await new ReportProcessor(repository, [new ThrowingProvider("terrain", new TimeoutException("test timeout"))], new SystemClock(), TestCommerce)
             .ProcessAsync(report.Id, default);
 
         var result = (await repository.GetReportForProcessingAsync(report.Id, default))!.Modules["terrain"];
@@ -150,7 +152,7 @@ public sealed class ReportProcessorTests
         };
         var artifacts = new MemoryArtifactStore();
 
-        await new ReportProcessor(repository, [new StubProvider("terrain", result)], new SystemClock(), null, artifacts)
+        await new ReportProcessor(repository, [new StubProvider("terrain", result)], new SystemClock(), TestCommerce, null, artifacts)
             .ProcessAsync(report.Id, default);
 
         var saved = await repository.GetReportForProcessingAsync(report.Id, default);

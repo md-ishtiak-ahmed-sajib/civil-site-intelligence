@@ -3,9 +3,9 @@
 > **Review-ready support page.** Confirm the production support URL, response
 > targets, and legal escalation process before publishing this page.
 
-Civil Site Intelligence support helps with account access, subscriptions,
-report generation, exports, offline copies, and data-access or deletion
-requests.
+Civil Site Intelligence support helps with account access, expiring beta
+access, report generation, exports, offline copies, and data-access or deletion
+requests. The first Store release is Free-only and has no purchase flow.
 
 ## Contact
 

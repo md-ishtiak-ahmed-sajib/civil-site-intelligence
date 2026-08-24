@@ -4,7 +4,7 @@ This guide shows one recommended way to run and test Civil Site Intelligence on
 a Windows PC. For production packaging and publishing, use the
 [Microsoft Store release guide](../release/microsoft-store-release.md).
 
-The recommended local setup uses SQLite, the built-in development sign-in, the worker inside the API, and the built-in PDF generator. The local `demo-user` receives an explicit **Local Pro test** entitlement, so every Pro module is attempted. Production still uses normal Free/Stripe Pro rules.
+The recommended local setup uses SQLite, the built-in development sign-in, the worker inside the API, and the built-in PDF generator. The local `demo-user` receives an explicit **Local Pro test** entitlement, so every Pro module is attempted. Deployed releases reject that entitlement: private beta uses expiring grants, while the first Store release is Free-only with billing disabled.
 
 You do not need Azure, Stripe, Docker, PostgreSQL, AirNow, or NREL credentials to start the app. A module that needs a missing key or imported dataset will explain the exact requirement on the **Data sources** page instead of showing a false result.
 
@@ -57,7 +57,7 @@ You need two PowerShell terminals.
 Set-Location "D:\Project\Civil Site Intelligence"
 
 $env:Database__Path = "data/civil-site-local.db"
-$env:Providers__NwsUserAgent = "CivilSiteIntelligence/0.2 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
+$env:Providers__NwsUserAgent = "CivilSiteIntelligence/1.0 (+mailto:ishtiaksajib.duengg@bec.edu.bd)"
 
 dotnet run --project apps/api --launch-profile http
 ```

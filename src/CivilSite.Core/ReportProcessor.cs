@@ -7,6 +7,7 @@ public sealed class ReportProcessor(
     IReportRepository repository,
     IEnumerable<ISiteDataProvider> providers,
     IClock clock,
+    CommercePolicy commercePolicy,
     IProviderResultCache? resultCache = null,
     IArtifactStore? artifactStore = null)
 {
@@ -160,7 +161,7 @@ public sealed class ReportProcessor(
         CancellationToken providerToken,
         CancellationToken requestToken)
     {
-        if (provider.RequiredPlan == PlanLevel.Pro && !entitlement.HasProAccess(clock.UtcNow))
+        if (provider.RequiredPlan == PlanLevel.Pro && !commercePolicy.HasProAccess(entitlement, clock.UtcNow))
         {
             var definition = ModuleCatalog.Get(provider.ModuleKey);
             return new ModuleResult(provider.ModuleKey, ModuleStatus.NotEntitled,

@@ -98,6 +98,10 @@ contain production URLs, retention, legal, source, or professional approvals.
   while retaining honest degraded statuses and provenance.
 - Added schema-approval and cache-provenance coverage across report, export,
   PDF, offline, OpenAPI, and TypeScript representations.
+- Added explicit commerce modes: payment-free expiring grants for the private
+  beta, a billing-disabled Free Store release, and isolated dormant Stripe
+  capability. A restricted beta job grants or revokes access without storing
+  user identifiers in its logs.
 
 ## Current Phase
 
@@ -113,9 +117,10 @@ data imports, deployed evidence, and qualified reviewers.
 Confirmed current work:
 
 - Continue from the verified Azure trial, budget, ACR, Maps account, and
-  generated Static Web Apps HTTPS origin. Configure Entra, Stripe, provider
-  credentials, managed-identity role assignments, and a protected GitHub
-  deployment environment.
+  generated Static Web Apps HTTPS origin. Configure Entra, provider
+  credentials, managed-identity role assignments, and protected GitHub
+  `beta`/`production` deployment environments. Do not require Stripe for the
+  private beta or first Free-only Store release.
 - Deploy a disposable East US 2 environment and validate subscription policy,
   RBAC, DNS/HTTPS, private PostgreSQL and Blob access,
   migrations, queues,
@@ -162,8 +167,8 @@ work is release-critical:
   Free-tier Static Web App are deployed. The PWA/API/application stack has not
   yet been deployed or validated; the generated PWA origin still serves the
   Azure placeholder.
-- Production origins, identities, secrets, billing, monitoring, and imports are
-  not recorded as configured.
+- Production origins, identities, secrets, commerce mode, monitoring, and
+  imports are not recorded as configured.
 - The 18-site, manual accessibility, deployed load/security/failure, and restore
   records are incomplete.
 - Source contracts and civil/environmental interpretations are not signed off.

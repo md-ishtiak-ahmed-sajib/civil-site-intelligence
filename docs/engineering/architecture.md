@@ -45,7 +45,7 @@ flowchart TD
 
     API --> Maps[Azure Maps search, token, and static image services]
     PWA -->|Web SDK using short-lived token| Maps
-    API --> Stripe[Stripe Checkout, portal, and webhooks]
+    API -.->|Only in stripe mode| Stripe[Stripe Checkout, portal, and webhooks]
     API --> PDF[Playwright / Chromium PDF renderer]
     PDF --> Artifacts
 
@@ -99,9 +99,9 @@ text-only PDF without the logo, map, or evidence images.
 ### Data and contract tools
 
 The `tools` projects provide one-time EF migrations, OpenAPI export, official
-FHWA NBI/SNBI ingestion, schema-checked FDOT ingestion, and source-contract
-operations. Static imports retain dataset versions, original fields, and
-checksums.
+FHWA NBI/SNBI ingestion, schema-checked FDOT ingestion, source-contract
+operations, and restricted expiring entitlement grants for the private beta.
+Static imports retain dataset versions, original fields, and checksums.
 
 ## 4. File and Folder Structure
 
@@ -119,6 +119,7 @@ Civil Site Intelligence/
 │   ├── CivilSite.DbMigrate/
 │   ├── CivilSite.FdotIngest/
 │   ├── CivilSite.NbiIngest/
+│   ├── CivilSite.ReleaseOps/
 │   └── CivilSite.SourceContracts/
 ├── tests/
 │   ├── CivilSite.Tests/      .NET deterministic and opt-in live tests
@@ -168,9 +169,11 @@ the application architecture, package, or provider-licensing authority.
 
 - Microsoft Entra External ID through MSAL Browser in the PWA
 - JWT bearer validation in the API
-- Development-only demo authentication and configurable local Free/Pro plan
-- Stripe .NET SDK for Checkout, customer portal, subscription validation, and
-  signed webhook processing
+- Development-only demo authentication and Local Pro entitlement
+- `CommercePolicy` with explicit `disabled`, `beta_grants`, and `stripe` modes;
+  private-beta grants expire and cannot authorize a production release
+- Stripe .NET SDK for dormant Checkout, portal, subscription validation, and
+  signed webhook processing that is callable only in `stripe` mode
 
 ### Styling and state management
 
@@ -186,7 +189,7 @@ the application architecture, package, or provider-licensing authority.
 - pnpm 11 workspace with a locked dependency graph
 - .NET SDK 10.0.400 with warnings treated as errors
 - OpenAPI snapshot exported from the API and generated into TypeScript
-- Dockerfiles for API, worker, PDF, migration, and import jobs
+- Dockerfiles for API, worker, PDF, migration, import, and release-operations jobs
 
 ### Testing and security checks
 
@@ -202,7 +205,8 @@ the application architecture, package, or provider-licensing authority.
 - Azure Static Web Apps for the hosted PWA. Its generated
   `*.azurestaticapps.net` HTTPS hostname is the default production origin; a
   purchased custom domain is optional.
-- Azure Container Apps for API, worker, PDF renderer, migration, and import jobs.
+- Azure Container Apps for API, worker, PDF renderer, migration, import, and a
+  manual beta-only release-operations job.
   External API ingress uses the generated `*.azurecontainerapps.io` hostname
   unless an optional custom domain is deliberately configured.
 - Azure Database for PostgreSQL/PostGIS, Service Bus, Blob Storage, Key Vault,
@@ -213,17 +217,21 @@ the application architecture, package, or provider-licensing authority.
 
 The root [`.env.example`](../../.env.example) is a key-name reference and is not
 loaded automatically by Vite or .NET. The PWA receives only public build-time
-values such as `VITE_API_BASE_URL`, Azure Maps/Entra client settings, and hosted
-privacy, terms, and support URLs. `VITE_*` values must never contain secrets.
+values such as `VITE_API_BASE_URL`, `VITE_BILLING_MODE`, Azure Maps/Entra client
+settings, and hosted privacy, terms, and support URLs. `VITE_*` values must
+never contain secrets.
 
 ASP.NET Core uses normal hierarchical configuration, including
 `ConnectionStrings__Postgres`, `Database__Path`, `Worker__RunInApi`,
+`App__ReleaseChannel`, `Billing__Mode`,
 `Authentication__Authority`, `Authentication__Audience`, `AzureMaps__ClientId`,
 `ServiceBus__FullyQualifiedNamespace`, `Storage__ServiceUri`,
 `PdfRenderer__BaseUrl`, `Stripe__*`, `Providers__*`, and
 `APPLICATIONINSIGHTS_CONNECTION_STRING`. Production startup validators require
-the applicable secure settings; provider and Stripe secret values belong in
-Key Vault-backed workload configuration.
+the applicable settings, reject `beta_grants` outside the beta channel, and
+require Stripe or AirNow/NREL secrets only for modes that can invoke them.
+Provider and Stripe secret values belong in Key Vault-backed workload
+configuration.
 
 The Bicep `publicWebOrigin` parameter is optional. When omitted, the template
 sets `App__PublicUrl` from the Static Web Apps `defaultHostname`, which removes
@@ -295,8 +303,9 @@ operations under `/app` remain authenticated. Unknown routes redirect to
 Projects. Application route modules are lazy loaded inside the shared shell.
 
 Major API families are listed below. User-facing operations require Entra or
-Development authentication; the Stripe webhook is authenticated by its Stripe
-signature instead.
+Development authentication. Billing and webhook routes return an unavailable
+response unless `Billing__Mode=stripe`; in Stripe mode the webhook is
+authenticated by its Stripe signature instead.
 
 - `/api/v1/projects`
 - `/api/v1/reports` and report refresh/module/artifact/map/PDF/export operations
@@ -315,8 +324,11 @@ an API access token before redirecting for interaction when required.
 
 The API validates the configured Entra authority and audience. All normal API
 routes require authorization, and repositories receive the current user ID for
-owner-scoped queries. Free/Pro entitlement is a separate authorization boundary
-checked before provider calls, exports, and branding.
+owner-scoped queries. Effective Free/Pro access is a separate authorization
+boundary checked before provider calls, exports, and branding. The decision
+combines the configured commerce mode with the entitlement source and expiry,
+so an expired beta grant, development record, or Stripe record from another
+mode cannot leak Pro access across release channels.
 
 When the ASP.NET environment is Development and Entra is absent, the API uses a
 development authentication handler. The Vite development build sends
@@ -329,8 +341,9 @@ missing.
 - **Entra External ID:** user sign-in and API access tokens.
 - **Azure Maps:** U.S. location search/reverse lookup, browser maps, feature
   layers, and snapshot maps.
-- **Stripe:** secure non-game subscription checkout, portal, and entitlement
-  events.
+- **Stripe:** implemented optional subscription checkout, portal, and
+  entitlement events. It is inactive in the private beta and first Free-only
+  Store release, and requires a separately approved `stripe` deployment mode.
 - **U.S. providers:** FEMA, Census, NOAA/NWS, USDA NRCS, USGS, EPA, NREL, USFWS,
   FHWA, and allowlisted state/local publishers defined by the module and source
   contract registries. Repository allowlisting does not replace release-time

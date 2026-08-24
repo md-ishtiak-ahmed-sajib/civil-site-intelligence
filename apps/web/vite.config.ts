@@ -6,7 +6,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 function releaseConfiguration(mode: string, validateBuild: boolean): Plugin {
   const env = loadEnv(mode, process.cwd(), '')
   const demo = env.VITE_ENABLE_DEMO_AUTH === 'true'
-  const required = ['VITE_API_BASE_URL', 'VITE_AZURE_MAPS_CLIENT_ID', 'VITE_ENTRA_CLIENT_ID', 'VITE_ENTRA_AUTHORITY', 'VITE_ENTRA_API_SCOPE', 'VITE_PRIVACY_URL', 'VITE_TERMS_URL', 'VITE_SUPPORT_URL']
+  const required = ['VITE_API_BASE_URL', 'VITE_AZURE_MAPS_CLIENT_ID', 'VITE_ENTRA_CLIENT_ID', 'VITE_ENTRA_AUTHORITY', 'VITE_ENTRA_API_SCOPE', 'VITE_PRIVACY_URL', 'VITE_TERMS_URL', 'VITE_SUPPORT_URL', 'VITE_BILLING_MODE']
+  const billingMode = env.VITE_BILLING_MODE || (mode === 'production' ? '' : 'beta_grants')
+  if (validateBuild && !['disabled', 'beta_grants', 'stripe'].includes(billingMode)) {
+    throw new Error('VITE_BILLING_MODE must be disabled, beta_grants, or stripe.')
+  }
   if (validateBuild && demo && mode === 'production') {
     let localApi = false
     try { localApi = ['localhost', '127.0.0.1'].includes(new URL(env.VITE_API_BASE_URL).hostname) } catch { /* invalid */ }

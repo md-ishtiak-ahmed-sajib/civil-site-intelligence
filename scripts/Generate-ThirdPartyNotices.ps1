@@ -252,7 +252,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         "apps/worker/CivilSite.Worker.csproj",
         "tools/CivilSite.FdotIngest/CivilSite.FdotIngest.csproj",
         "tools/CivilSite.NbiIngest/CivilSite.NbiIngest.csproj",
-        "tools/CivilSite.DbMigrate/CivilSite.DbMigrate.csproj"
+        "tools/CivilSite.DbMigrate/CivilSite.DbMigrate.csproj",
+        "tools/CivilSite.ReleaseOps/CivilSite.ReleaseOps.csproj"
     )
     $dotnetPackagesByKey = @{}
 
@@ -458,7 +459,7 @@ OR MODIFICATIONS.
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# Third-Party Notices")
     $lines.Add("")
-    $lines.Add("Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from ``pnpm-lock.yaml`` and runtime/native NuGet assets used by the API, worker, migration, and import containers. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.")
+    $lines.Add("Civil Site Intelligence contains third-party software distributed under the licenses identified below. This inventory covers production dependencies resolved from ``pnpm-lock.yaml`` and runtime/native NuGet assets used by the API, worker, migration, import, and restricted release-operations containers. Test-, analyzer-, source-generation-, and build-only packages are excluded unless their code is redistributed in a production artifact.")
     $lines.Add("")
     $lines.Add("Generated: $((Get-Date).ToString('yyyy-MM-dd'))")
     $lines.Add("")

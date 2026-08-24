@@ -8,7 +8,8 @@ public sealed class ProviderReadinessService(
     ProviderOptions providerOptions,
     IDbContextFactory<CivilSiteDbContext> contextFactory,
     IReportRepository repository,
-    IClock clock)
+    IClock clock,
+    CommercePolicy commercePolicy)
 {
     public async Task<IReadOnlyList<ProviderReadinessInfo>> GetAsync(string userId, CancellationToken cancellationToken)
     {
@@ -25,7 +26,7 @@ public sealed class ProviderReadinessService(
         var readiness = new List<ProviderReadinessInfo>();
         foreach (var provider in ModuleCatalog.ProviderInfo().OrderBy(item => item.SortOrder))
         {
-            if (provider.RequiredPlan == PlanLevel.Pro && !entitlement.HasProAccess(clock.UtcNow))
+            if (provider.RequiredPlan == PlanLevel.Pro && !commercePolicy.HasProAccess(entitlement, clock.UtcNow))
             {
                 readiness.Add(new(provider.Module, provider.Title, ProviderReadinessState.PlanRequired,
                     "This source is not called on the Free plan.", "Upgrade to Pro to run this source."));
