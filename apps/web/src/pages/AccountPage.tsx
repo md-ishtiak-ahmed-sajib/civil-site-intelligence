@@ -34,8 +34,9 @@ export function AccountPage() {
   const commerceMode = (data?.commerceMode as CommerceMode | undefined) ?? configuredCommerceMode()
   const developmentAccess = data?.entitlementSource === 'development' && data.plan === 'pro'
   const betaAccess = data?.entitlementSource === 'beta_grant' && data.plan === 'pro'
+  const betaDeveloperAccess = data?.entitlementSource === 'beta_developer' && data.plan === 'pro'
   const accessEndsAt = data?.accessEndsAt ? new Date(data.accessEndsAt).toLocaleString() : null
-  const planTitle = developmentAccess ? 'Local Pro test' : betaAccess ? 'Beta Pro access' : data?.plan === 'pro' ? 'Pro' : 'Free'
+  const planTitle = developmentAccess ? 'Local Pro test' : betaDeveloperAccess ? 'Developer Beta Pro' : betaAccess ? 'Beta Pro access' : data?.plan === 'pro' ? 'Pro' : 'Free'
   const deleteBillingText = commerceMode === 'stripe' && data?.plan === 'pro'
     ? ' An active Stripe subscription is canceled immediately, and remaining paid access is forfeited.'
     : ''
@@ -48,6 +49,7 @@ export function AccountPage() {
       <article className="profile-card"><span className="large-avatar">{initials}</span><div><span className="section-kicker">SIGNED IN</span><h2>{displayName}</h2><p>{account?.username ?? 'Development identity · Entra activates when configured.'}</p></div>{isAuthenticationConfigured && <Button icon={<SignOut24Regular />} onClick={() => void logout()}>Sign out</Button>}</article>
       <article className="usage-card"><div><span className="section-kicker">CURRENT PLAN</span><h2>{planTitle}</h2></div>
         {developmentAccess && <p>Development-only access. It cannot enable Pro in a production release.</p>}
+        {betaDeveloperAccess && <p>No payment is collected. This access is available only in the private beta and can be revoked.</p>}
         {betaAccess && <p>Time-limited beta access{accessEndsAt ? ` ends ${accessEndsAt}` : ''}. No payment was taken.</p>}
         {commerceMode === 'stripe' && data?.plan === 'pro' && data.billingStatus === 'past_due' && data.graceEndsAt && <p className="module-warning">Payment is past due. Pro remains available until {new Date(data.graceEndsAt).toLocaleString()} while payment is recovered.</p>}
         <strong>{data?.reportsUsed ?? 0} <small>of {data?.reportLimit ?? 2} reports used</small></strong><ProgressBar value={data ? data.reportsUsed / data.reportLimit : 0} /><span>Resets {data ? new Date(data.periodEnd).toLocaleDateString() : '—'}</span>
@@ -57,7 +59,7 @@ export function AccountPage() {
       <div className="feature-list"><span><Checkmark20Regular />25 report runs per access period</span><span><Checkmark20Regular />Unwatermarked PDF reports</span><span><Checkmark20Regular />CSV and GeoJSON exports</span><span><Checkmark20Regular />Custom company branding</span><span><Checkmark20Regular />100 saved projects</span></div>
       <div className="price">
         {commerceMode === 'stripe' && <><strong>$19<small>/month</small></strong>{data?.plan === 'pro' ? <Button onClick={() => portal.mutate()} icon={<CreditCardPerson24Regular />}>Manage billing</Button> : <Button appearance="primary" onClick={() => checkout.mutate()} disabled={checkout.isPending}>Upgrade with Stripe</Button>}<small>No automatic overage charges</small></>}
-        {commerceMode === 'beta_grants' && <><strong>Beta<small>invite</small></strong><Button disabled>{betaAccess || developmentAccess ? 'Access enabled' : 'Invitation required'}</Button><small>No payment is collected during beta.</small></>}
+        {commerceMode === 'beta_grants' && <><strong>Beta<small>invite</small></strong><Button disabled>{betaAccess || betaDeveloperAccess || developmentAccess ? 'Access enabled' : 'Invitation required'}</Button><small>No payment is collected during beta.</small></>}
         {commerceMode === 'disabled' && <><strong>Not offered<small>in this release</small></strong><Button disabled>Free release</Button><small>Paid subscriptions are disabled.</small></>}
       </div>
     </section>

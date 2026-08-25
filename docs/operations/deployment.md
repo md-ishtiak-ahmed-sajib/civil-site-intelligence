@@ -85,11 +85,15 @@ The template provisions the service boundary. Complete these controlled post-dep
    `CSI Beta - Require MFA` Conditional Access policy applies to all users of
    only the Civil Site Intelligence Web application. Do not broaden that policy
    without separate approval.
-6. Keep the first beta at `billingMode=disabled`. Use
+6. Keep the initial beta at `billingMode=disabled`. Use
    `billingMode=beta_grants` only in beta after AirNow/NREL readiness and a
-   separate reviewed deployment. After the tester signs in once,
-   run the manual release-operations job with `grant --user-id <Entra subject>
-   --expires-at <ISO-8601 UTC>`; grants must expire within 30 days. Use
+   separate reviewed deployment. Invited testers use the manual
+   release-operations job with `grant --user-id <Entra subject> --expires-at
+   <ISO-8601 UTC>`; those grants must expire within 30 days. The owner-only
+   developer entitlement is instead provisioned after sign-in only when its
+   enabled flag, exact email, and immutable External ID object ID are supplied
+   through protected deployment configuration. It has normal Pro quotas, is
+   deleted with the account, and is ignored outside beta `beta_grants`. Use
    `billingMode=disabled` for the first Store production release. Do not supply
    Stripe configuration for either release.
 7. Start the one-time `db-migrate` Container Apps Job before deploying new API/worker revisions. Stage the approved FHWA file only from a VNet-connected, managed-identity workload because the Blob public endpoint is disabled. Then review the FHWA headers and deliberately deploy/start the one-time NBI job with `nbiApproveSchema=true`; it reads that private Blob object and records its year and SHA-256. Never leave approval enabled for a later dataset change. Review the FDOT metadata and field contract, then run `CivilSite.FdotIngest --approve-schema` once before enabling Florida; Azure schedules later runs without approval authority for Monday 04:00 UTC.
@@ -105,6 +109,7 @@ Report creation writes the immutable snapshot and dispatch record atomically. Th
 | `AZURE_SHARED_LOCATION` / `AZURE_WORKLOAD_LOCATION` | protected release workflow | Shared-resource region and VNet/PostgreSQL/Container Apps region; beta uses `eastus2` and `centralus` respectively |
 | `App__ReleaseChannel` | API, worker, release operations | `beta` or `production`; prevents beta grants in production |
 | `Billing__Mode` / `VITE_BILLING_MODE` | API, worker, PWA | `beta_grants` for private beta, `disabled` for first Store release, or separately approved `stripe` |
+| `BetaDeveloperAccess__Enabled` / `Email` / `ObjectId` | API, worker | Optional owner-only private-beta entitlement; protected email/object ID must match signed External ID claims exactly |
 | `ConnectionStrings__Postgres` | API, worker | TLS PostgreSQL connection |
 | `Authentication__Authority` / `Audience` | API | Versioned External ID authority and API client-ID audience |
 | `AzureMaps__ClientId` | API | Entra-backed map token issuance |
@@ -146,8 +151,9 @@ a future `stripe` release.
 
 ## Launch blockers tracked in this beta
 
-- Obtain, approve, and import the current FHWA and FDOT datasets. Obtain
-  AirNow/NREL keys only before a separately approved Beta Pro deployment.
+- Obtain, approve, and import the current FHWA and FDOT datasets. Resolve the
+  owner's immutable External ID object ID and obtain AirNow/NREL keys before
+  the reviewed owner-only Beta Pro deployment.
 - Complete the 18-site, manual accessibility, load, failure, cross-user,
   restore, deletion, checksum-parity, source-approval, and seven-day beta soak
   evidence. Validate the gated log-query alerts. Stripe is not a blocker for

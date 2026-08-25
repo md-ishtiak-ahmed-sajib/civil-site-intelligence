@@ -21,7 +21,11 @@ builder.Configuration.AddEnvironmentVariables();
 ProductionConfigurationValidator.Validate(builder);
 builder.Services.AddSingleton(provider => new CommercePolicy(
     provider.GetRequiredService<IConfiguration>()["Billing:Mode"] ?? CommerceModes.Disabled,
-    provider.GetRequiredService<IHostEnvironment>().IsDevelopment()));
+    provider.GetRequiredService<IHostEnvironment>().IsDevelopment(),
+    provider.GetRequiredService<IConfiguration>()["App:ReleaseChannel"],
+    provider.GetRequiredService<IConfiguration>().GetValue("BetaDeveloperAccess:Enabled", false)
+        ? provider.GetRequiredService<IConfiguration>()["BetaDeveloperAccess:ObjectId"]
+        : null));
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
@@ -91,6 +95,7 @@ builder.Services.AddScoped<QuotaService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ReportProcessor>();
 builder.Services.AddScoped<ProviderReadinessService>();
+builder.Services.AddSingleton<BetaDeveloperEntitlementProvisioner>();
 builder.Services.AddSingleton<IProviderResultCache, EfProviderResultCache>();
 builder.Services.AddSingleton<IRawProviderCache, EfRawProviderCache>();
 builder.Services.AddSingleton<IClock, CivilSite.Core.SystemClock>();
@@ -221,6 +226,12 @@ app.Use(async (context, next) =>
 });
 app.UseCors();
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    await context.RequestServices.GetRequiredService<BetaDeveloperEntitlementProvisioner>()
+        .EnsureAsync(context.User, context.RequestAborted);
+    await next();
+});
 app.UseAuthorization();
 app.UseRateLimiter();
 if (app.Environment.IsDevelopment())
@@ -248,6 +259,7 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Database:Migr
         entitlement.GraceEndsAt = null;
         entitlement.EntitlementSource = demoPlan == "pro" ? EntitlementSources.Development : null;
         entitlement.AccessEndsAt = null;
+        entitlement.ExternalIdentityObjectId = null;
         await repository.SaveEntitlementAsync(entitlement, CancellationToken.None);
     }
 }

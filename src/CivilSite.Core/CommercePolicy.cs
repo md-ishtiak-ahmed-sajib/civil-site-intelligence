@@ -14,22 +14,31 @@ public static class EntitlementSources
 {
     public const string Development = "development";
     public const string BetaGrant = "beta_grant";
+    public const string BetaDeveloper = "beta_developer";
     public const string Stripe = "stripe";
 }
 
 public sealed class CommercePolicy
 {
-    public CommercePolicy(string mode, bool allowDevelopmentEntitlements = false)
+    public CommercePolicy(
+        string mode,
+        bool allowDevelopmentEntitlements = false,
+        string? releaseChannel = null,
+        string? betaDeveloperObjectId = null)
     {
         if (!CommerceModes.IsSupported(mode))
             throw new ArgumentException("Billing mode must be disabled, beta_grants, or stripe.", nameof(mode));
 
         Mode = mode;
         AllowDevelopmentEntitlements = allowDevelopmentEntitlements;
+        ReleaseChannel = releaseChannel;
+        BetaDeveloperObjectId = betaDeveloperObjectId;
     }
 
     public string Mode { get; }
     public bool AllowDevelopmentEntitlements { get; }
+    public string? ReleaseChannel { get; }
+    public string? BetaDeveloperObjectId { get; }
     public bool UsesStripe => Mode == CommerceModes.Stripe;
 
     public bool HasProAccess(EntitlementDocument entitlement, DateTimeOffset now)
@@ -41,6 +50,14 @@ public sealed class CommercePolicy
             return AllowDevelopmentEntitlements;
 
         if (Mode == CommerceModes.Disabled) return false;
+
+        if (Mode == CommerceModes.BetaGrants
+            && string.Equals(entitlement.EntitlementSource, EntitlementSources.BetaDeveloper, StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Equals(ReleaseChannel, "beta", StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(BetaDeveloperObjectId)
+                && string.Equals(entitlement.ExternalIdentityObjectId, BetaDeveloperObjectId, StringComparison.OrdinalIgnoreCase);
+        }
 
         if (Mode == CommerceModes.BetaGrants)
             return string.Equals(entitlement.EntitlementSource, EntitlementSources.BetaGrant, StringComparison.OrdinalIgnoreCase)

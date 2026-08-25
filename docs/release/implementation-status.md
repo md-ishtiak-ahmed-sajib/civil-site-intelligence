@@ -1,6 +1,6 @@
 # Civil Site Intelligence implementation status
 
-Last repository audit: **August 24, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+Last repository audit: **August 25, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
 
 ## Implemented in the repository
 
@@ -19,10 +19,13 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
 - Forwarded-header trust, HSTS/HTTPS redirection, exact-origin CORS/CSP, generic correlated production errors, telemetry redaction, HTTPS/allowlisted-host source-link validation, upload pixel limits, partitioned rate limits, and liveness/readiness checks.
 - Stripe SDK signature verification, exact Pro-price validation, transactional/idempotent webhook processing, out-of-order-event handling, seven-day `past_due` grace, recovery/cancellation behavior, and retry-safe subscription cancellation before account deletion.
 - Explicit commerce isolation: Development-only Local Pro, expiring payment-free
-  beta grants, a billing-disabled Free release, and optional dormant Stripe
-  capability. Stripe endpoints return unavailable outside `stripe` mode;
-  `beta_grants` is restricted to the beta release channel. A manual beta-only
-  job grants/revokes access and logs only a one-way subject reference.
+  beta grants, an optional owner-only Beta Developer Pro entitlement, a
+  billing-disabled Free release, and dormant Stripe capability. The developer
+  entitlement is provisioned idempotently only from matching signed External ID
+  email/object-ID claims, uses normal Pro quotas, and is ignored outside beta
+  `beta_grants`. Stripe endpoints return unavailable outside `stripe` mode. A
+  manual beta-only job grants/revokes invited access and logs only a one-way
+  subject reference.
 - Route-loaded Azure Maps. The roughly 1.69 MB SDK is excluded from the service-worker precache; non-map and offline report views do not request it.
 - Development-only `demo-user` Pro testing invokes all Pro modules without
   weakening deployed commerce enforcement. The authenticated source-readiness
@@ -35,13 +38,13 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
 - Unauthenticated `/privacy`, `/terms`, `/support`, and `/account-data` routes compile directly from the canonical legal/support Markdown. Draft and placeholder text still blocks production publication until qualified review is complete.
 - CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, seven non-root container builds, SBOMs, vulnerability scans, and provenance. A protected OIDC release workflow compiles Bicep, runs `what-if`, can deploy the application, and obtains the Static Web Apps upload token only during the job. Deployment images are represented by digest-pinned parameters.
 
-## Verified locally and in the Azure beta on August 24, 2026
+## Verified locally and in the Azure beta through August 25, 2026
 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **51 passed** after the deployed worker regression
-  fixes.
+- Deterministic .NET tests: **53 passed**, including owner-only developer
+  entitlement claim/mode/quota checks.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
 - Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
 - Local and fail-closed production PWA builds: passed.
@@ -113,6 +116,13 @@ Last repository audit: **August 24, 2026**. The application remains a U.S.-only 
   context sharing during parallel provider execution. After the final rollout,
   telemetry contained no disposed-document or concurrent-context exception;
   upstream source-monitor timeouts remained isolated.
+- Owner-only Beta Developer Pro is implemented in the repository with a new
+  nullable entitlement object-ID field and EF migration, fail-closed API/worker
+  validation, protected Bicep/GitHub workflow inputs, and Account-page labeling.
+  Local policy/provisioning tests pass, including wrong email/object ID/scope,
+  release-channel/mode isolation, normal Pro quotas, and calendar-month reset.
+  It is not deployed: the live beta remains `disabled` until the owner object ID
+  and AirNow/NREL credentials are available and a reviewed rollout is completed.
 
 ## Repository-controlled validation still required
 

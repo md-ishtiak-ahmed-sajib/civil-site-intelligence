@@ -17,7 +17,8 @@ record.
 - Azure deployment: **Disposable Free-only beta is running — owner sign-in,
   API/worker, PostgreSQL/PostGIS, Service Bus, private Blob access, Maps, PDF,
   telemetry, migration, report generation, offline save, and U.S. rejection
-  have smoke-test evidence**.
+  have smoke-test evidence. Owner-only Beta Developer Pro is implemented in the
+  repository but is not deployed**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
 - Legal/privacy approval: **Blocked — qualified review not arranged**.
 - Store submission: **Draft prepared — certification remains blocked by the
@@ -88,10 +89,10 @@ public build configuration and must never contain secrets.
   authentication disabled.
 - [x] Azure Maps API role assignment and browser configuration are configured
   in beta.
-- [x] Commerce decision recorded: the current private beta and first Store
-  release are Free-only with billing disabled. Expiring payment-free grants are
-  available only for a separately reviewed future beta deployment. Stripe is
-  not a blocker and remains inactive pending a separately approved release.
+- [x] Commerce decision recorded: the current deployed beta and first Store
+  release are Free-only with billing disabled. A separately reviewed beta may
+  use expiring invited grants and one owner-only developer entitlement. Stripe
+  is not a blocker and remains inactive pending a separately approved release.
 - [x] PostgreSQL/PostGIS, private Blob Storage, Service Bus, PDF renderer,
   Application Insights, Key Vault, managed identities, DNS, and certificates are
   configured in beta.
@@ -102,6 +103,10 @@ public build configuration and must never contain secrets.
   deployed beta.
 - [ ] The private beta deploys the restricted release-operations image/job,
   grants only expiring tester access, and records grant approval outside Git.
+- [ ] Resolve and record the owner's immutable External ID object ID in the
+  protected `beta` environment; enable owner developer access only with the
+  exact protected email/object ID and `beta_grants` mode. Do not place either
+  value in source, logs, reports, or client bundles.
 - [ ] The production Store deployment omits the beta grant job and uses
   `Billing__Mode=disabled`.
 
@@ -109,6 +114,8 @@ The production API must pass startup validation for these configuration names:
 
 - `ConnectionStrings__Postgres`
 - `App__ReleaseChannel` and `Billing__Mode`
+- `BetaDeveloperAccess__Enabled`, `BetaDeveloperAccess__Email`, and
+  `BetaDeveloperAccess__ObjectId` only for an approved owner Beta Pro rollout
 - `Authentication__Authority` and `Authentication__Audience`
 - `App__PublicUrl`
 - `AzureMaps__ClientId`
@@ -136,8 +143,9 @@ Evidence: `In progress — the Free-only beta stack is deployed from reviewed
 main using digest-pinned images. External ID MFA and delegated API access,
 health/readiness, exact-origin access, migration, queue processing, Houston
 partial report, static map/offline save, PDF, and Toronto rejection are
-verified. AirNow/NREL, FHWA/FDOT imports, Beta Pro, the full validation matrix,
-and production remain open.`
+verified. Repository-side owner Beta Pro is implemented but not live. The owner
+object ID, AirNow/NREL credentials, reviewed beta rollout, FHWA/FDOT imports,
+the full validation matrix, and production remain open.`
 
 ## 4. Public-source credentials, imports, and approvals
 

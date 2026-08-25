@@ -45,6 +45,10 @@ namespace CivilSite.Core.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<string>("ExternalIdentityObjectId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTimeOffset?>("GraceEndsAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -66,6 +70,9 @@ namespace CivilSite.Core.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("UserId");
+
+                    b.HasIndex("ExternalIdentityObjectId")
+                        .IsUnique();
 
                     b.ToTable("Entitlements");
                 });

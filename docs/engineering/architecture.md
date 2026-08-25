@@ -171,7 +171,9 @@ the application architecture, package, or provider-licensing authority.
 - JWT bearer validation in the API
 - Development-only demo authentication and Local Pro entitlement
 - `CommercePolicy` with explicit `disabled`, `beta_grants`, and `stripe` modes;
-  private-beta grants expire and cannot authorize a production release
+  private-beta invited grants expire, while the optional owner-only developer
+  entitlement is bound to matching configured/signed External ID email and
+  object ID. Neither can authorize a production release
 - Stripe .NET SDK for dormant Checkout, portal, subscription validation, and
   signed webhook processing that is callable only in `stripe` mode
 
@@ -223,13 +225,15 @@ support URLs. `VITE_*` values must never contain secrets.
 
 ASP.NET Core uses normal hierarchical configuration, including
 `ConnectionStrings__Postgres`, `Database__Path`, `Worker__RunInApi`,
-`App__ReleaseChannel`, `Billing__Mode`,
+`App__ReleaseChannel`, `Billing__Mode`, `BetaDeveloperAccess__Enabled`,
+`BetaDeveloperAccess__Email`, `BetaDeveloperAccess__ObjectId`,
 `Authentication__Authority`, `Authentication__Audience`, `AzureMaps__ClientId`,
 `ServiceBus__FullyQualifiedNamespace`, `Storage__ServiceUri`,
 `PdfRenderer__BaseUrl`, `Stripe__*`, `Providers__*`, and
 `APPLICATIONINSIGHTS_CONNECTION_STRING`. Production startup validators require
-the applicable settings, reject `beta_grants` outside the beta channel, and
-require Stripe or AirNow/NREL secrets only for modes that can invoke them.
+the applicable settings, reject `beta_grants` outside the beta channel, validate
+the configured developer identity when enabled, and require Stripe or
+AirNow/NREL secrets only for modes that can invoke them.
 Provider and Stripe secret values belong in Key Vault-backed workload
 configuration.
 
@@ -332,9 +336,13 @@ The API validates the configured Entra authority and audience. All normal API
 routes require authorization, and repositories receive the current user ID for
 owner-scoped queries. Effective Free/Pro access is a separate authorization
 boundary checked before provider calls, exports, and branding. The decision
-combines the configured commerce mode with the entitlement source and expiry,
-so an expired beta grant, development record, or Stripe record from another
-mode cannot leak Pro access across release channels.
+combines the configured commerce mode with the entitlement source, expiry, and
+release channel. The API provisions the owner-only `beta_developer` record
+idempotently only when signed `email`, `oid`, audience, issuer, and
+`access_as_user` scope checks pass. It stores the immutable object ID with the
+entitlement; production, `disabled`, and `stripe` modes ignore the record. Thus
+an expired beta grant, mismatched developer identity, development record, or
+Stripe record from another mode cannot leak Pro access across release channels.
 
 When the ASP.NET environment is Development and Entra is absent, the API uses a
 development authentication handler. The Vite development build sends

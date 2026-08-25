@@ -102,6 +102,9 @@ Local Context uses official state or local open-data sources only. Zoning and la
 The plan catalog below describes implemented limits and capabilities, not what
 every release offers. Local Development enables a labeled Local Pro account.
 The invitation-only beta can grant Pro temporarily without collecting payment.
+It can also give the configured application owner Beta Developer Pro without a
+subscription. That owner access is limited to the private beta, uses normal Pro
+quotas, and is bound to signed External ID email and immutable object-ID claims.
 The first Microsoft Store release is Free-only: Pro modules display `not
 entitled`, and no Stripe checkout is offered. Stripe billing is retained for a
 possible later release after separate legal and operational approval.
@@ -131,7 +134,7 @@ Stripe Pro Price ID has the intended amount, currency, and billing interval.
 | No data | The source answered but found no matching record | Do not read this as “no risk.” Check the source method and consider other research. |
 | Outside coverage | The source does not publish coverage for this location or feature | Use another official source or specialist review if it matters. |
 | Temporarily unavailable | The source could not be reached or is temporarily degraded | Retry or refresh later; check the source directly if urgent. |
-| Not entitled | The feature requires Pro, so no provider call was made | In private beta, ask the operator about an expiring invitation. In a Free-only release, the feature is not offered. |
+| Not entitled | The feature requires Pro, so no provider call was made | In private beta, invited testers may request an expiring grant; the configured owner may use Beta Developer Pro. In a Free-only release, the feature is not offered. |
 | Failed | The provider returned an unexpected error or response | Read the warning, retry if appropriate, and never assume the topic is clear. |
 
 An overall report can be **partial** and still be useful. In the current code,

@@ -13,7 +13,11 @@ builder.Configuration.AddEnvironmentVariables();
 ProductionConfigurationValidator.Validate(builder);
 builder.Services.AddSingleton(provider => new CommercePolicy(
     provider.GetRequiredService<IConfiguration>()["Billing:Mode"] ?? CommerceModes.Disabled,
-    provider.GetRequiredService<IHostEnvironment>().IsDevelopment()));
+    provider.GetRequiredService<IHostEnvironment>().IsDevelopment(),
+    provider.GetRequiredService<IConfiguration>()["App:ReleaseChannel"],
+    provider.GetRequiredService<IConfiguration>().GetValue("BetaDeveloperAccess:Enabled", false)
+        ? provider.GetRequiredService<IConfiguration>()["BetaDeveloperAccess:ObjectId"]
+        : null));
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
     builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics

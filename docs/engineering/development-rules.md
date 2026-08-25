@@ -161,8 +161,10 @@ decision and explicit approval.
    CORS origins, HTTPS/HSTS, forwarded-proxy restrictions, rate limits, and
    fail-closed startup checks.
 5. Preserve explicit `App__ReleaseChannel`, `Billing__Mode`, and
-   `VITE_BILLING_MODE` agreement. `beta_grants` is beta-only; the first Store
-   release is `disabled`; Stripe endpoints are inactive outside `stripe` mode.
+   `VITE_BILLING_MODE` agreement. `beta_grants` is beta-only; an owner developer
+   entitlement must match protected configuration and signed email/object-ID
+   claims; the first Store release is `disabled`; Stripe endpoints are inactive
+   outside `stripe` mode.
 6. Scope every project, report, artifact, branding, billing, export, offline, and
    deletion operation to the authenticated user.
 7. Validate coordinates, radius, identifiers, project/logo input, content type,

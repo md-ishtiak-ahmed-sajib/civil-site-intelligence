@@ -68,6 +68,7 @@ switch (command)
         entitlement.Plan = "pro";
         entitlement.EntitlementSource = EntitlementSources.BetaGrant;
         entitlement.AccessEndsAt = expiresAt;
+        entitlement.ExternalIdentityObjectId = null;
         entitlement.CurrentPeriodStart = now;
         entitlement.CurrentPeriodEnd = expiresAt;
         entitlement.StripeStatus = null;
@@ -81,6 +82,7 @@ switch (command)
         entitlement.Plan = "free";
         entitlement.EntitlementSource = null;
         entitlement.AccessEndsAt = null;
+        entitlement.ExternalIdentityObjectId = null;
         entitlement.CurrentPeriodStart = null;
         entitlement.CurrentPeriodEnd = null;
         entitlement.GraceEndsAt = null;

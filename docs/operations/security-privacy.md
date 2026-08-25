@@ -15,9 +15,12 @@ the original payload.
   absent unless a future `stripe` release is explicitly approved.
 - Azure Maps browser access uses short-lived Entra-backed tokens.
 - Every cloud query is scoped to the authenticated user. Effective Pro access
-  also requires a matching commerce mode, entitlement source, and valid expiry.
-  Private-beta grants expire; the production release channel cannot run
-  `beta_grants`; and Stripe routes remain unavailable outside `stripe` mode.
+  also requires a matching commerce mode and entitlement source. Private-beta
+  invited grants require a valid expiry. The owner-only developer entitlement
+  requires the beta channel, `beta_grants`, and exact matching signed/configured
+  External ID email and immutable object ID; browser headers and display names
+  are not trusted. Production cannot run `beta_grants`, and Stripe routes remain
+  unavailable outside `stripe` mode.
 - Account export omits Stripe customer/subscription IDs. Account deletion
   cancels an active subscription before removing application data only in
   `stripe` mode; otherwise it performs application cleanup directly when no

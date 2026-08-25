@@ -197,6 +197,7 @@ public sealed class EntitlementDocument
     public DateTimeOffset? GraceEndsAt { get; set; }
     public string? EntitlementSource { get; set; }
     public DateTimeOffset? AccessEndsAt { get; set; }
+    public string? ExternalIdentityObjectId { get; set; }
 
     public bool HasStripeProAccess(DateTimeOffset now)
     {
