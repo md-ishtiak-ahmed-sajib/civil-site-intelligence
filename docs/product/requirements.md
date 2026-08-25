@@ -88,7 +88,7 @@ Status meanings in this document:
 | Interactive and static maps | ✅ Implemented | The report supports Azure Maps layers when configured and a coordinate fallback. The server can store a report-specific 800×450 basemap for production PDF and offline use, but capture is best-effort and does not reproduce interactive layers or the radius ring. |
 | PDF, CSV, and GeoJSON | ✅ Implemented | PDF is available to both plans; Free PDFs are watermarked. CSV and GeoJSON require Pro. |
 | Offline saved reports | ✅ Implemented | Completed or partial reports and required evidence files can be saved in IndexedDB; new reports and live refreshes are unavailable offline. |
-| Free and Pro entitlements | ✅ Implemented | Effective access is controlled by an explicit commerce mode. Development uses Local Pro, private beta can use expiring payment-free grants, the first Store release is Free-only, and Stripe Checkout/portal/webhooks remain implemented but inactive until a later legally supported release. |
+| Free and Pro entitlements | ✅ Implemented | Effective access is controlled by an explicit commerce mode. Development uses Local Pro. Private beta can use expiring payment-free grants or one configured owner-only Beta Developer entitlement bound to signed External ID email/object-ID claims. The first Store release is Free-only, and Stripe Checkout/portal/webhooks remain implemented but inactive until a later legally supported release. |
 | Branding | ✅ Implemented | Pro users can add a validated PNG or JPEG company logo for reports. |
 | Account export and deletion | ✅ Implemented | Users can export account data and request cloud/local cleanup. Production deletion and Stripe failure/retry scenarios still require deployed verification. |
 | Accessibility and themes | 🚧 Partially implemented | Keyboard focus, status text and icons, dark mode, forced colors, and reduced motion are implemented. The required manual screen-reader, high-contrast, keyboard, and 200% zoom release review is not signed off. |
@@ -151,7 +151,10 @@ temporarily unavailable.
 ### Access, optional billing, and account deletion
 
 - Local Development uses an explicit Local Pro entitlement. The private beta
-  can use an expiring `beta_grant`; neither path collects payment.
+  can use an expiring `beta_grant` or a configured owner-only
+  `beta_developer` entitlement; neither path collects payment. The developer
+  entitlement uses normal Pro quotas and is revoked by configuration mismatch,
+  configuration disablement, account deletion, or retirement of the beta.
 - The first Store release uses `disabled` commerce and exposes only Free access.
 - In a separately approved future `stripe` release, Checkout creates the Pro
   subscription, the customer portal manages it, and signed webhooks are the
@@ -189,8 +192,9 @@ temporarily unavailable.
 13. Require deliberate approval when a pinned local-source schema changes.
 14. Keep provider and billing credentials on the server.
 15. Require an explicit deployed commerce mode. Restrict `beta_grants` to the
-    beta release channel, expire each grant, and make Stripe endpoints
-    unavailable outside `stripe` mode.
+    beta release channel. Expire invited grants; bind any non-expiring owner
+    developer entitlement to the configured exact signed External ID email and
+    object ID. Make Stripe endpoints unavailable outside `stripe` mode.
 16. Launch the first Microsoft Store submission in `disabled` commerce mode as
     a Free-only product; a paid release requires separate legal and operational
     approval.

@@ -34,6 +34,11 @@ on:
         required: true
         default: false
         type: boolean
+      enable_beta_developer_access:
+        description: Enable the protected owner-only developer entitlement in beta
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -80,6 +85,8 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
           AIRNOW_KEY: ${{ secrets.AIRNOW_API_KEY }}
           NREL_KEY: ${{ secrets.NREL_API_KEY }}
+          BETA_DEVELOPER_EMAIL: ${{ secrets.BETA_DEVELOPER_EMAIL }}
+          BETA_DEVELOPER_OBJECT_ID: ${{ secrets.BETA_DEVELOPER_OBJECT_ID }}
           STRIPE_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE: ${{ vars.STRIPE_PRO_PRICE_ID }}
@@ -92,6 +99,14 @@ jobs:
             $proMissing = 'RELEASE_OPS_IMAGE','AIRNOW_KEY','NREL_KEY' | Where-Object { -not (Get-Item "env:$_").Value }
             if ($proMissing) { throw "Beta Pro inputs are missing: $($proMissing -join ', ')." }
             if ('${{ inputs.environment }}' -ne 'beta') { throw 'beta_grants is allowed only in the beta environment.' }
+          }
+          if ([System.Convert]::ToBoolean('${{ inputs.enable_beta_developer_access }}')) {
+            if ('${{ inputs.environment }}' -ne 'beta' -or '${{ inputs.billing_mode }}' -ne 'beta_grants') { throw 'Owner developer access is allowed only in beta_grants on the beta environment.' }
+            $developerMissing = 'BETA_DEVELOPER_EMAIL','BETA_DEVELOPER_OBJECT_ID' | Where-Object { -not (Get-Item "env:$_").Value }
+            if ($developerMissing) { throw "Owner developer-access inputs are missing: $($developerMissing -join ', ')." }
+            $developerObjectId = [guid]::Empty
+            if (-not [guid]::TryParse($env:BETA_DEVELOPER_OBJECT_ID, [ref]$developerObjectId)) { throw 'The protected beta developer object ID is not a GUID.' }
+            try { [void][System.Net.Mail.MailAddress]::new($env:BETA_DEVELOPER_EMAIL) } catch { throw 'The protected beta developer email is invalid.' }
           }
           if ('${{ inputs.billing_mode }}' -eq 'stripe') {
             $stripeMissing = 'STRIPE_KEY','STRIPE_WEBHOOK','STRIPE_PRICE','AIRNOW_KEY','NREL_KEY' | Where-Object { -not (Get-Item "env:$_").Value }
@@ -107,6 +122,8 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
           AIRNOW_KEY: ${{ secrets.AIRNOW_API_KEY }}
           NREL_KEY: ${{ secrets.NREL_API_KEY }}
+          BETA_DEVELOPER_EMAIL: ${{ secrets.BETA_DEVELOPER_EMAIL }}
+          BETA_DEVELOPER_OBJECT_ID: ${{ secrets.BETA_DEVELOPER_OBJECT_ID }}
           STRIPE_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         run: |
@@ -134,6 +151,9 @@ jobs:
             releaseOpsImage = '${{ vars.RELEASE_OPS_IMAGE }}'
             airNowApiKey = $env:AIRNOW_KEY
             nrelApiKey = $env:NREL_KEY
+            enableBetaDeveloperAccess = [System.Convert]::ToBoolean('${{ inputs.enable_beta_developer_access }}')
+            betaDeveloperEmail = $env:BETA_DEVELOPER_EMAIL
+            betaDeveloperObjectId = $env:BETA_DEVELOPER_OBJECT_ID
             stripeSecretKey = $env:STRIPE_KEY
             stripeWebhookSecret = $env:STRIPE_WEBHOOK
             stripeProPriceId = '${{ vars.STRIPE_PRO_PRICE_ID }}'

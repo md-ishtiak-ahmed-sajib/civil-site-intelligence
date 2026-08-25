@@ -18,6 +18,7 @@ public static class ProductionConfigurationValidator
             missing.Add("Billing:Mode=disabled|beta_grants|stripe");
         if (billingMode == CommerceModes.BetaGrants && releaseChannel != "beta")
             missing.Add("Billing:Mode=beta_grants is restricted to App:ReleaseChannel=beta");
+        ValidateBetaDeveloperAccess(configuration, billingMode, releaseChannel, missing);
         Require(configuration.GetConnectionString("Postgres"), "ConnectionStrings:Postgres", missing);
         RequireHttps(configuration["Storage:ServiceUri"], "Storage:ServiceUri", missing);
         Require(configuration["ServiceBus:FullyQualifiedNamespace"], "ServiceBus:FullyQualifiedNamespace", missing);
@@ -43,5 +44,20 @@ public static class ProductionConfigurationValidator
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
             missing.Add($"{name} (HTTPS)");
+    }
+
+    private static void ValidateBetaDeveloperAccess(
+        IConfiguration configuration,
+        string? billingMode,
+        string? releaseChannel,
+        ICollection<string> missing)
+    {
+        if (!configuration.GetValue("BetaDeveloperAccess:Enabled", false)) return;
+        if (billingMode != CommerceModes.BetaGrants || releaseChannel != "beta")
+            missing.Add("BetaDeveloperAccess:Enabled is restricted to beta_grants on App:ReleaseChannel=beta");
+        if (!System.Net.Mail.MailAddress.TryCreate(configuration["BetaDeveloperAccess:Email"], out _))
+            missing.Add("BetaDeveloperAccess:Email (valid email address)");
+        if (!Guid.TryParse(configuration["BetaDeveloperAccess:ObjectId"], out _))
+            missing.Add("BetaDeveloperAccess:ObjectId (External ID object GUID)");
     }
 }

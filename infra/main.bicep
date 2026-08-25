@@ -39,6 +39,14 @@ param stripeProPriceId string = ''
 param airNowApiKey string = ''
 @secure()
 param nrelApiKey string = ''
+@description('Enable permanent owner-only Pro access in the private beta. Never enable this in production.')
+param enableBetaDeveloperAccess bool = false
+@secure()
+@description('Exact verified email claim for the beta developer account.')
+param betaDeveloperEmail string = ''
+@secure()
+@description('Immutable External ID object ID for the beta developer account.')
+param betaDeveloperObjectId string = ''
 @description('NWS-compliant product/contact User-Agent, for example CivilSiteIntelligence/1.0 (+https://app.example/support).')
 param nwsUserAgent string
 @description('Optional Azure Container Registry name in this resource group. When supplied, managed identities receive AcrPull.')
@@ -60,6 +68,7 @@ param nbiApproveSchema bool = false
 
 var resourcePrefix = '${appName}-${environmentName}'
 var tags = { product: 'Civil Site Intelligence', environment: environmentName }
+var betaDeveloperAccessActive = enableBetaDeveloperAccess && environmentName == 'beta' && billingMode == 'beta_grants'
 
 resource apiIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${resourcePrefix}-api-id'
@@ -290,6 +299,18 @@ resource nrelKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (bill
   properties: { value: nrelApiKey }
 }
 
+resource betaDeveloperEmailSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (betaDeveloperAccessActive) {
+  parent: keyVault
+  name: 'beta-developer-email'
+  properties: { value: betaDeveloperEmail }
+}
+
+resource betaDeveloperObjectIdSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (betaDeveloperAccessActive) {
+  parent: keyVault
+  name: 'beta-developer-object-id'
+  properties: { value: betaDeveloperObjectId }
+}
+
 resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   name: '${resourcePrefix}-pg'
   location: workloadLocation
@@ -405,6 +426,10 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         billingMode != 'disabled' ? [
           { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
           { name: 'nrel-api-key', keyVaultUrl: nrelKeySecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
+        ] : [],
+        betaDeveloperAccessActive ? [
+          { name: 'beta-developer-email', keyVaultUrl: betaDeveloperEmailSecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
+          { name: 'beta-developer-object-id', keyVaultUrl: betaDeveloperObjectIdSecret!.properties.secretUriWithVersion, identity: apiIdentity.id }
         ] : [])
     }
     template: {
@@ -441,6 +466,11 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           billingMode != 'disabled' ? [
             { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }
             { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }
+          ] : [],
+          betaDeveloperAccessActive ? [
+            { name: 'BetaDeveloperAccess__Enabled', value: 'true' }
+            { name: 'BetaDeveloperAccess__Email', secretRef: 'beta-developer-email' }
+            { name: 'BetaDeveloperAccess__ObjectId', secretRef: 'beta-developer-object-id' }
           ] : [])
         resources: { cpu: json('0.5'), memory: '1Gi' }
         probes: [
@@ -469,6 +499,10 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
         billingMode != 'disabled' ? [
           { name: 'airnow-api-key', keyVaultUrl: airNowKeySecret!.properties.secretUriWithVersion, identity: workerIdentity.id }
           { name: 'nrel-api-key', keyVaultUrl: nrelKeySecret!.properties.secretUriWithVersion, identity: workerIdentity.id }
+        ] : [],
+        betaDeveloperAccessActive ? [
+          { name: 'beta-developer-email', keyVaultUrl: betaDeveloperEmailSecret!.properties.secretUriWithVersion, identity: workerIdentity.id }
+          { name: 'beta-developer-object-id', keyVaultUrl: betaDeveloperObjectIdSecret!.properties.secretUriWithVersion, identity: workerIdentity.id }
         ] : [])
     }
     template: {
@@ -492,6 +526,10 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
         ], billingMode != 'disabled' ? [
           { name: 'Providers__AirNowApiKey', secretRef: 'airnow-api-key' }
           { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }
+        ] : [], betaDeveloperAccessActive ? [
+          { name: 'BetaDeveloperAccess__Enabled', value: 'true' }
+          { name: 'BetaDeveloperAccess__Email', secretRef: 'beta-developer-email' }
+          { name: 'BetaDeveloperAccess__ObjectId', secretRef: 'beta-developer-object-id' }
         ] : [])
         resources: { cpu: json('0.5'), memory: '1Gi' }
       }]

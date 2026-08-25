@@ -105,10 +105,13 @@ the implementation status for the authoritative release state.
   making it partial by themselves.
 - Pro providers are not called for users without effective Pro access; they
   return `not_entitled`. Commerce modes are explicit: Development-only local
-  access, expiring `beta_grants`, Free-only `disabled`, or `stripe`.
-- `beta_grants` is valid only on the beta release channel. The public Store
-  launch remains `disabled` unless a later commerce release is separately
-  approved. Stripe endpoints must stay inactive outside `stripe` mode.
+  access, beta-only grants, Free-only `disabled`, or `stripe`.
+- `beta_grants` is valid only on the beta release channel. It can recognize an
+  expiring invited grant or a configured owner-only `beta_developer` entitlement
+  bound to exact signed External ID email and object-ID claims. Production,
+  `disabled`, and `stripe` modes must ignore that developer entitlement. The
+  public Store launch remains `disabled` unless separately approved. Stripe
+  endpoints must stay inactive outside `stripe` mode.
 - A run consumes quota only after at least one provider returns usable data.
 - PDF, CSV, GeoJSON, interactive, and offline views preserve the same report
   observations, units, versions, artifact references, and evidence checksums.

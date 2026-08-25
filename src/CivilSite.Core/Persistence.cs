@@ -37,8 +37,10 @@ public sealed class CivilSiteDbContext(DbContextOptions<CivilSiteDbContext> opti
         modelBuilder.Entity<EntitlementEntity>(entity =>
         {
             entity.HasKey(item => item.UserId);
+            entity.HasIndex(item => item.ExternalIdentityObjectId).IsUnique();
             entity.Property(item => item.StripeStatus).HasMaxLength(40);
             entity.Property(item => item.EntitlementSource).HasMaxLength(40);
+            entity.Property(item => item.ExternalIdentityObjectId).HasMaxLength(64);
         });
         modelBuilder.Entity<WebhookEventEntity>(entity =>
         {
@@ -211,6 +213,7 @@ public static class DatabaseBootstrapper
             await EnsureSqliteColumnAsync(database, "Entitlements", "GraceEndsAt", "TEXT NULL", cancellationToken);
             await EnsureSqliteColumnAsync(database, "Entitlements", "EntitlementSource", "TEXT NULL", cancellationToken);
             await EnsureSqliteColumnAsync(database, "Entitlements", "AccessEndsAt", "TEXT NULL", cancellationToken);
+            await EnsureSqliteColumnAsync(database, "Entitlements", "ExternalIdentityObjectId", "TEXT NULL", cancellationToken);
             await EnsureSqliteColumnAsync(database, "ProviderCacheEntries", "StaleUntil", "TEXT NULL", cancellationToken);
             await EnsureSqliteColumnAsync(database, "WebhookEvents", "Type", "TEXT NOT NULL DEFAULT 'legacy'", cancellationToken);
             await EnsureSqliteColumnAsync(database, "WebhookEvents", "EventCreatedAt", "TEXT NOT NULL DEFAULT '0001-01-01T00:00:00+00:00'", cancellationToken);
@@ -291,6 +294,7 @@ public sealed class EntitlementEntity
     public DateTimeOffset? GraceEndsAt { get; set; }
     public string? EntitlementSource { get; set; }
     public DateTimeOffset? AccessEndsAt { get; set; }
+    public string? ExternalIdentityObjectId { get; set; }
 }
 
 public sealed class WebhookEventEntity
@@ -670,6 +674,7 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
         entity.GraceEndsAt = entitlement.GraceEndsAt;
         entity.EntitlementSource = entitlement.EntitlementSource;
         entity.AccessEndsAt = entitlement.AccessEndsAt;
+        entity.ExternalIdentityObjectId = entitlement.ExternalIdentityObjectId;
         await database.SaveChangesAsync(cancellationToken);
     }
 
@@ -725,6 +730,7 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
             entitlement.GraceEndsAt = update.GraceEndsAt;
             entitlement.EntitlementSource = EntitlementSources.Stripe;
             entitlement.AccessEndsAt = null;
+            entitlement.ExternalIdentityObjectId = null;
         }
         else if (outOfOrder)
         {
@@ -797,7 +803,8 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
         LastStripeEventCreatedAt = entity.LastStripeEventCreatedAt,
         GraceEndsAt = entity.GraceEndsAt,
         EntitlementSource = entity.EntitlementSource,
-        AccessEndsAt = entity.AccessEndsAt
+        AccessEndsAt = entity.AccessEndsAt,
+        ExternalIdentityObjectId = entity.ExternalIdentityObjectId
     };
 
     private static JsonSerializerOptions CreateJsonOptions()

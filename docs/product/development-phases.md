@@ -103,6 +103,9 @@ contain production URLs, retention, legal, source, or professional approvals.
   beta, a billing-disabled Free Store release, and isolated dormant Stripe
   capability. A restricted beta job grants or revokes access without storing
   user identifiers in its logs.
+- Added repository support for a non-expiring, owner-only Beta Developer Pro
+  entitlement. It uses normal Pro quotas and requires exact signed/configured
+  External ID email and immutable object-ID claims in beta `beta_grants` mode.
 
 ## Current Phase
 
@@ -165,8 +168,8 @@ work is release-critical:
 - The Free-tier PWA and digest-pinned API/worker/PDF application stack are
   deployed and an initial authenticated Free-report smoke test passed.
   Production resources/OIDC remain intentionally absent.
-- FHWA/FDOT imports, optional AirNow/NREL Beta Pro inputs, full monitoring-alert
-  validation, and production configuration are not complete.
+- FHWA/FDOT imports, the protected owner object ID, AirNow/NREL Beta Pro inputs,
+  full monitoring-alert validation, and production configuration are not complete.
 - The 18-site, manual accessibility, deployed load/security/failure, and restore
   records are incomplete.
 - Source contracts and civil/environmental interpretations are not signed off.

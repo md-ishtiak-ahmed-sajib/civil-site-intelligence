@@ -1,7 +1,9 @@
 using CivilSite.Api;
 using CivilSite.Core;
+using Microsoft.Data.Sqlite;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System.Security.Claims;
@@ -100,6 +102,63 @@ public sealed class SecurityAndEntitlementTests
     }
 
     [Fact]
+    public async Task BetaDeveloperAccess_RequiresMatchingSignedEmailAndObjectIdAndUsesCalendarQuota()
+    {
+        const string ownerEmail = "owner@example.test";
+        const string ownerObjectId = "6ee81882-cb74-4c94-8eac-d19649944761";
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var databaseOptions = new DbContextOptionsBuilder<CivilSiteDbContext>().UseSqlite(connection).Options;
+        await using (var database = new CivilSiteDbContext(databaseOptions))
+            await database.Database.EnsureCreatedAsync();
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["App:ReleaseChannel"] = "beta",
+            ["Billing:Mode"] = "beta_grants",
+            ["BetaDeveloperAccess:Enabled"] = "true",
+            ["BetaDeveloperAccess:Email"] = ownerEmail,
+            ["BetaDeveloperAccess:ObjectId"] = ownerObjectId
+        }).Build();
+        var provisioner = new BetaDeveloperEntitlementProvisioner(configuration, new TestContextFactory(databaseOptions));
+
+        await provisioner.EnsureAsync(CreatePrincipal("owner-subject", ownerObjectId, ownerEmail), default);
+        await provisioner.EnsureAsync(CreatePrincipal("owner-subject", ownerObjectId, ownerEmail), default);
+        await provisioner.EnsureAsync(CreatePrincipal("wrong-object", Guid.NewGuid().ToString(), ownerEmail), default);
+        await provisioner.EnsureAsync(CreatePrincipal("wrong-email", ownerObjectId, "different@example.test"), default);
+        await provisioner.EnsureAsync(CreatePrincipal("wrong-scope", ownerObjectId, ownerEmail, "openid"), default);
+
+        var now = new DateTimeOffset(2026, 8, 25, 12, 0, 0, TimeSpan.Zero);
+        var policy = new CommercePolicy(CommerceModes.BetaGrants, false, "beta", ownerObjectId);
+        await using var verification = new CivilSiteDbContext(databaseOptions);
+        var repository = new EfReportRepository(verification);
+        var owner = await repository.GetEntitlementAsync("owner-subject", default);
+        Assert.Equal("pro", owner.Plan);
+        Assert.Equal(EntitlementSources.BetaDeveloper, owner.EntitlementSource);
+        Assert.Equal(ownerObjectId, owner.ExternalIdentityObjectId);
+        Assert.Null(owner.AccessEndsAt);
+        Assert.True(policy.HasProAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.BetaGrants, false, "beta", null).HasProAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.BetaGrants, false, "production", ownerObjectId).HasProAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.BetaGrants, false, "beta", Guid.NewGuid().ToString()).HasProAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.Disabled, false, "beta", ownerObjectId).HasProAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.Stripe, false, "beta", ownerObjectId).HasProAccess(owner, now));
+        Assert.Equal("free", (await repository.GetEntitlementAsync("wrong-object", default)).Plan);
+        Assert.Equal("free", (await repository.GetEntitlementAsync("wrong-email", default)).Plan);
+        Assert.Equal("free", (await repository.GetEntitlementAsync("wrong-scope", default)).Plan);
+
+        var usage = await new QuotaService(repository, new FixedClock(now), policy).GetUsageAsync("owner-subject", default);
+        Assert.Equal("pro", usage.Plan);
+        Assert.Equal(25, usage.ReportLimit);
+        Assert.Equal(100, usage.ProjectLimit);
+        Assert.Equal(new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero), usage.PeriodStart);
+        Assert.Equal(new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero), usage.PeriodEnd);
+
+        await repository.DeleteAccountAsync("owner-subject", default);
+        Assert.False(policy.HasProAccess(await repository.GetEntitlementAsync("owner-subject", default), now));
+    }
+
+    [Fact]
     public void ProductionApiConfiguration_FailsClosedAndAcceptsCompleteSettings()
     {
         var incomplete = CreateProductionBuilder([]);
@@ -157,7 +216,16 @@ public sealed class SecurityAndEntitlementTests
         beta.Configuration["Billing:Mode"] = "beta_grants";
         beta.Configuration["Providers:AirNowApiKey"] = "airnow-test";
         beta.Configuration["Providers:NrelApiKey"] = "nrel-test";
+        beta.Configuration["BetaDeveloperAccess:Enabled"] = "true";
+        beta.Configuration["BetaDeveloperAccess:Email"] = "owner@example.test";
+        beta.Configuration["BetaDeveloperAccess:ObjectId"] = "6ee81882-cb74-4c94-8eac-d19649944761";
         ProductionConfigurationValidator.Validate(beta);
+
+        beta.Configuration["BetaDeveloperAccess:ObjectId"] = "not-a-guid";
+        Assert.Contains("External ID object GUID",
+            Assert.Throws<InvalidOperationException>(() => ProductionConfigurationValidator.Validate(beta)).Message,
+            StringComparison.Ordinal);
+        beta.Configuration["BetaDeveloperAccess:ObjectId"] = "6ee81882-cb74-4c94-8eac-d19649944761";
 
         beta.Configuration["Providers:NrelApiKey"] = null;
         Assert.Contains("Providers:NrelApiKey",
@@ -213,5 +281,27 @@ public sealed class SecurityAndEntitlementTests
         });
         builder.Configuration.AddInMemoryCollection(settings);
         return builder;
+    }
+
+    private static ClaimsPrincipal CreatePrincipal(string subject, string objectId, string email, string scope = "access_as_user") =>
+        new(new ClaimsIdentity([
+            new Claim("sub", subject),
+            new Claim("oid", objectId),
+            new Claim("scp", scope),
+            new Claim("emails", JsonSerializer.Serialize(new[] { email }))
+        ], "test"));
+
+    private sealed class TestContextFactory(DbContextOptions<CivilSiteDbContext> options)
+        : IDbContextFactory<CivilSiteDbContext>
+    {
+        public CivilSiteDbContext CreateDbContext() => new(options);
+
+        public Task<CivilSiteDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(CreateDbContext());
+    }
+
+    private sealed class FixedClock(DateTimeOffset value) : IClock
+    {
+        public DateTimeOffset UtcNow => value;
     }
 }
