@@ -6,7 +6,7 @@ a Windows PC. For production packaging and publishing, use the
 
 The recommended local setup uses SQLite, the built-in development sign-in, the worker inside the API, and the built-in PDF generator. The local `demo-user` receives an explicit **Local Pro test** entitlement, so every Pro module is attempted. Deployed releases reject that entitlement. The current private beta and first Store release are Free-only with billing disabled; expiring beta grants require a separate reviewed beta deployment.
 
-You do not need Azure, Stripe, Docker, PostgreSQL, AirNow, or NREL credentials to start the app. A module that needs a missing key or imported dataset will explain the exact requirement on the **Data sources** page instead of showing a false result.
+You do not need Azure, Stripe, Docker, PostgreSQL, AirNow, or NLR credentials to start the app. A module that needs a missing key or imported dataset will explain the exact requirement on the **Data sources** page instead of showing a false result.
 
 Civil Site Intelligence provides preliminary site screening only. It is not a survey, engineering design, flood determination, regulatory decision, or professional advice.
 
@@ -112,7 +112,7 @@ The app must reject the location with HTTP 422 before creating a report or consu
 
 Open **Data sources** in the app first. The **Source readiness** section separates six cases: ready, plan required, configuration required, dataset required, approval required, and network degraded. It never sends provider keys to the browser.
 
-AirNow and NREL require free developer keys. Set them only in Terminal 1 before starting the API; do not save real keys in Git:
+AirNow and the NLR Developer Network require free developer keys. Set them only in Terminal 1 before starting the API; do not save real keys in Git. The `NrelApiKey` variable name is retained for backward compatibility:
 
 ```powershell
 $env:Providers__AirNowApiKey = "YOUR_AIRNOW_KEY"

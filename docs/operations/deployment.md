@@ -67,7 +67,7 @@ The template provisions the service boundary. Complete these controlled post-dep
    the Container Apps environment resolves Blob through the dedicated private
    endpoint and private DNS zone.
 3. Bicep always creates the PostgreSQL Key Vault secret. It creates AirNow and
-   NREL secrets only when Pro modules can run, and Stripe secrets only in
+   NLR secrets only when Pro modules can run, and Stripe secrets only in
    `stripe` mode. NOAA climate normals use the official no-auth interface.
    Supply secure parameters from the protected deployment environment; do not
    commit them or put secret values in ordinary GitHub variables.
@@ -86,7 +86,7 @@ The template provisions the service boundary. Complete these controlled post-dep
    only the Civil Site Intelligence Web application. Do not broaden that policy
    without separate approval.
 6. Keep the initial beta at `billingMode=disabled`. Use
-   `billingMode=beta_grants` only in beta after AirNow/NREL readiness and a
+   `billingMode=beta_grants` only in beta after AirNow/NLR readiness and a
    separate reviewed deployment. Invited testers use the manual
    release-operations job with `grant --user-id <Entra subject> --expires-at
    <ISO-8601 UTC>`; those grants must expire within 30 days. The owner-only
@@ -123,7 +123,7 @@ Report creation writes the immutable snapshot and dispatch record atomically. Th
 | `Proxy__KnownNetwork` | API | Trusted Container Apps ingress subnet for forwarded HTTPS/client headers |
 | `Stripe__SecretKey` / `WebhookSecret` / `ProPriceId` | API | Required only in a future approved `stripe` release |
 | `Providers__NwsUserAgent` | API, worker | Monitored product/contact identity required by NWS |
-| `Providers__AirNowApiKey` / `NrelApiKey` | API, worker | Required from Key Vault only when Pro modules are enabled |
+| `Providers__AirNowApiKey` / `NrelApiKey` | API, worker | Required from Key Vault only when Pro modules are enabled. The legacy `NrelApiKey` configuration name is retained for compatibility with the current NLR Developer Network. |
 | `SourceMonitoring__Enabled` / `IntervalHours` | Worker | Weekly local/NLCD/NOAA contract checks |
 
 GitHub environment variables use `ENTRA_API_AUTHORITY` for the API and
@@ -152,7 +152,7 @@ a future `stripe` release.
 ## Launch blockers tracked in this beta
 
 - Obtain, approve, and import the current FHWA and FDOT datasets. Resolve the
-  owner's immutable External ID object ID and obtain AirNow/NREL keys before
+  owner's immutable External ID object ID and obtain AirNow/NLR keys before
   the reviewed owner-only Beta Pro deployment.
 - Complete the 18-site, manual accessibility, load, failure, cross-user,
   restore, deletion, checksum-parity, source-approval, and seven-day beta soak

@@ -254,7 +254,7 @@ readiness dependency for the application itself.
 | U.S. EPA | ECHO environment records and AirNow observations/forecast |
 | U.S. Census Bureau | Jurisdiction context and U.S.-eligibility resolution |
 | NOAA/NWS | Current conditions, alerts, forecasts, and climate normals |
-| U.S. DOE NREL | Reference solar-resource context |
+| U.S. DOE NLR | Reference solar-resource context through PVWatts v8 |
 | USFWS NWI | Mapped wetland/deepwater context |
 | FHWA and allowlisted state/local publishers | Imported transportation data and pinned Local Context pilot packs; release approval remains external |
 

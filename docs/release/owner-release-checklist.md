@@ -103,7 +103,7 @@ public build configuration and must never contain secrets.
   deployed beta.
 - [ ] The private beta deploys the restricted release-operations image/job,
   grants only expiring tester access, and records grant approval outside Git.
-- [ ] Resolve and record the owner's immutable External ID object ID in the
+- [x] Resolve and record the owner's immutable External ID object ID in the
   protected `beta` environment; enable owner developer access only with the
   exact protected email/object ID and `beta_grants` mode. Do not place either
   value in source, logs, reports, or client bundles.
@@ -144,7 +144,8 @@ main using digest-pinned images. External ID MFA and delegated API access,
 health/readiness, exact-origin access, migration, queue processing, Houston
 partial report, static map/offline save, PDF, and Toronto rejection are
 verified. Repository-side owner Beta Pro is implemented but not live. The owner
-object ID, AirNow/NREL credentials, reviewed beta rollout, FHWA/FDOT imports,
+identity binding is protected and ready; AirNow/NLR credentials, reviewed beta
+rollout, FHWA/FDOT imports,
 the full validation matrix, and production remain open.`
 
 ## 4. Public-source credentials, imports, and approvals
@@ -154,7 +155,7 @@ remain unavailable until deliberately reviewed; monitoring must never approve a
 replacement automatically.
 
 - [ ] Obtain the EPA AirNow production API key and store it in Key Vault.
-- [ ] Obtain the NREL production API key and store it in Key Vault.
+- [ ] Obtain the NLR Developer Network production API key and store it in Key Vault. The protected configuration key remains `NREL_API_KEY` for backward compatibility.
 - [ ] Download the current official FHWA NBI/SNBI release, record its source URL,
   year, SHA-256, and terms, upload it to private Blob Storage, and approve its
   first schema deliberately.

@@ -1,19 +1,22 @@
 # Civil Site Intelligence implementation status
 
-Last repository audit: **August 25, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+Last repository audit: **August 26, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
 
 ## Implemented in the repository
 
 - React/Fluent PWA, ASP.NET Core API, separate worker, Playwright PDF renderer, SQLite development, PostgreSQL/PostGIS production persistence, Service Bus jobs, non-public owner-scoped artifacts, exports, offline reports, Bicep, and the versioned 15-module registry.
 - U.S.-eligibility resolution before queueing or quota use; Azure Maps U.S.-restricted search; six explicit module statuses; partial reports; immutable snapshots; Free/Pro quotas; and source-specific attention flags.
-- Core providers for FEMA, USDA NRCS, USGS terrain/water, EPA ECHO, and imported FHWA NBI/SNBI; national context providers for Census, NWS, NOAA climate, USGS seismicity, U.S.-filtered AirNow, NREL, NWI, and Annual NLCD.
+- Core providers for FEMA, USDA NRCS, USGS terrain/water, EPA ECHO, and imported FHWA NBI/SNBI; national context providers for Census, NWS, NOAA climate, USGS seismicity, U.S.-filtered AirNow, NLR PVWatts, NWI, and Annual NLCD.
+- The solar adapter and source metadata use the current NLR Developer Network
+  host. The existing `Nrel*` option and secret names remain backward compatible
+  after the former NREL developer domain was retired in May 2026.
 - Versioned local-source contracts for NYC, Chicago, pinned Washington, DC, Texas, California, and Florida. Safe-field allowlists, schema checksums, source-year checks, approval states, four-request concurrency, and 100-record truncation prevent silent source replacement.
 - Annual NLCD CONUS Collection 1.2/2025 observations and radius-bounded PNG evidence, with honest legacy/outside-coverage behavior elsewhere.
 - NWS cache separation: location metadata 24 hours, alerts 2 minutes, and forecast/station/observation requests 10 minutes while preserving the original upstream retrieval time.
 - Weekly FDOT RCI/AADT staging and atomic activation; containerized FHWA import from a non-public Blob object; both require deliberate first-schema approval and preserve source version/checksum/original fields.
 - Owner-scoped evidence and static-report-map downloads. When Azure Maps capture succeeds, the same checksum-verified 800×450 report basemap is reused by the production PDF and selected offline copy. It is not a reproduction of the interactive radius or source layers.
 - IndexedDB evidence storage and cleanup for offline-copy removal, logout, and successful account deletion. Offline reports are explicitly historical and do not load the interactive Azure Maps SDK.
-- Production fail-closed validation for release channel, commerce mode, authentication, PostgreSQL, Service Bus, Blob, Maps, renderer, telemetry, applicable provider configuration, HTTPS origin, and trusted proxy network. Stripe settings are required only in `stripe` mode, AirNow/NREL only when Pro modules can run, and production rejects `beta_grants`. Production API/worker replicas do not migrate automatically.
+- Production fail-closed validation for release channel, commerce mode, authentication, PostgreSQL, Service Bus, Blob, Maps, renderer, telemetry, applicable provider configuration, HTTPS origin, and trusted proxy network. Stripe settings are required only in `stripe` mode, AirNow/NLR only when Pro modules can run, and production rejects `beta_grants`. Production API/worker replicas do not migrate automatically.
 - Dedicated non-root migration, NBI, FDOT, API, worker, PDF, and restricted release-operations container images. EF migrations now record PostGIS, hardened billing, entitlement source, and access expiry; CI tests empty and prior-version PostGIS upgrades.
 - The private PDF renderer uses a digest-pinned Debian 13/Node base and a SHA-256-pinned current Chrome Headless Shell. Runtime npm/Corepack tooling is removed, the browser's complete bundled license remains in the image, and CI separately gates fixable High/Critical findings while retaining the full scan inventory.
 - Forwarded-header trust, HSTS/HTTPS redirection, exact-origin CORS/CSP, generic correlated production errors, telemetry redaction, HTTPS/allowlisted-host source-link validation, upload pixel limits, partitioned rate limits, and liveness/readiness checks.
@@ -43,7 +46,7 @@ Last repository audit: **August 25, 2026**. The application remains a U.S.-only 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **53 passed**, including owner-only developer
+- Deterministic .NET tests: **54 passed**, including owner-only developer
   entitlement claim/mode/quota checks.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
 - Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
@@ -54,6 +57,8 @@ Last repository audit: **August 25, 2026**. The application remains a U.S.-only 
 - Playwright Chromium release tests: **4 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
 - OpenAPI JSON and TypeScript generation: deterministic and current.
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
+- A live PVWatts v8 probe against the current NLR host returned versioned
+  Houston station metadata plus the expected monthly and annual resource fields.
 - Azure CLI and Bicep are installed; all three Bicep templates compile locally without diagnostics. The Azure trial subscription is signed in and active, required resource providers are registered, `rg-csi-beta-eus2` exists, and the USD $100 beta budget with 50%, 80%, and 100% alerts is deployed. The portal showed USD $199.78 credit remaining with a September 21, 2026 expiry; pay-as-you-go remains disabled.
 - Pull request #2 passed all 13 CI/security checks and was merged to `main`. Its infrastructure change makes `publicWebOrigin` optional and derives exact-origin CORS from the generated Static Web Apps hostname when omitted.
 - A Basic beta ACR exists with admin login disabled. All seven images were built
@@ -121,8 +126,9 @@ Last repository audit: **August 25, 2026**. The application remains a U.S.-only 
   validation, protected Bicep/GitHub workflow inputs, and Account-page labeling.
   Local policy/provisioning tests pass, including wrong email/object ID/scope,
   release-channel/mode isolation, normal Pro quotas, and calendar-month reset.
-  It is not deployed: the live beta remains `disabled` until the owner object ID
-  and AirNow/NREL credentials are available and a reviewed rollout is completed.
+  It is not deployed: the protected owner identity binding is now ready, but
+  the live beta remains `disabled` until AirNow/NLR credentials are available
+  and a reviewed rollout is completed.
 
 ## Repository-controlled validation still required
 

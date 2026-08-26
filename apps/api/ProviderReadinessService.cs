@@ -42,7 +42,7 @@ public sealed class ProviderReadinessService(
             if (provider.Module == "solar_resource" && string.IsNullOrWhiteSpace(configuration["Providers:NrelApiKey"]))
             {
                 readiness.Add(new(provider.Module, provider.Title, ProviderReadinessState.ConfigurationRequired,
-                    "An NREL developer API key is not configured.", "Add Providers__NrelApiKey, then restart the API."));
+                    "An NLR Developer Network API key is not configured.", "Add Providers__NrelApiKey, then restart the API."));
                 continue;
             }
             if (provider.Module == "conditions" && string.IsNullOrWhiteSpace(configuration["Providers:NwsUserAgent"]))

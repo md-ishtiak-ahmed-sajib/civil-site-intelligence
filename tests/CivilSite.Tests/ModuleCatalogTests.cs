@@ -15,4 +15,11 @@ public sealed class ModuleCatalogTests
         Assert.All(["climate", "seismicity", "air_quality", "solar_resource", "wetlands", "land_cover", "local_context"],
             key => Assert.Equal(PlanLevel.Pro, ModuleCatalog.Get(key).RequiredPlan));
     }
+
+    [Fact]
+    public void SolarProvider_UsesCurrentNlrDeveloperNetworkDomain()
+    {
+        Assert.Equal("developer.nlr.gov", new Uri(new ProviderOptions().NrelPvWattsUrl).Host);
+        Assert.Equal("developer.nlr.gov", new Uri(ModuleCatalog.Get("solar_resource").SourceUrl).Host);
+    }
 }

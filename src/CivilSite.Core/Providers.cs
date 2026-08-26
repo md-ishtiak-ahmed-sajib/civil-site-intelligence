@@ -24,7 +24,9 @@ public sealed class ProviderOptions
     public string UsgsEarthquakeUrl { get; set; } = "https://earthquake.usgs.gov/fdsnws/event/1";
     public string AirNowApiUrl { get; set; } = "https://www.airnowapi.org/aq";
     public string? AirNowApiKey { get; set; }
-    public string NrelPvWattsUrl { get; set; } = "https://developer.nrel.gov/api/pvwatts/v8.json";
+    // Keep the Nrel* configuration names for backward compatibility. The lab
+    // moved its Developer Network to developer.nlr.gov in May 2026.
+    public string NrelPvWattsUrl { get; set; } = "https://developer.nlr.gov/api/pvwatts/v8.json";
     public string? NrelApiKey { get; set; }
     public string NwiWetlandsQueryUrl { get; set; } = "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0/query";
     public string NwiStatusQueryUrl { get; set; } = "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands_Status/MapServer/0/query";
