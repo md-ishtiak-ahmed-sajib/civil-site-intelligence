@@ -61,6 +61,10 @@ param customWebDomain string = ''
 param customApiDomain string = ''
 @description('Private HTTPS Blob URL for the approved FHWA NBI/SNBI import file.')
 param nbiImportBlobUri string = ''
+@description('Optional official FHWA ZIP URL. The NBI job downloads only from the allowlisted FHWA HTTPS host and stages the extracted file privately.')
+param nbiSourceZipUrl string = ''
+@description('Private HTTPS Blob URL used to stage the extracted official FHWA file when nbiSourceZipUrl is supplied.')
+param nbiStagingBlobUri string = ''
 @description('Approved FHWA dataset year used by the NBI import.')
 param nbiDatasetYear string = ''
 @description('Set true only for the first manually reviewed FHWA schema or an explicitly approved schema change.')
@@ -69,6 +73,10 @@ param nbiApproveSchema bool = false
 var resourcePrefix = '${appName}-${environmentName}'
 var tags = { product: 'Civil Site Intelligence', environment: environmentName }
 var betaDeveloperAccessActive = enableBetaDeveloperAccess && environmentName == 'beta' && billingMode == 'beta_grants'
+var nbiImportConfigured = !empty(nbiDatasetYear) && (!empty(nbiImportBlobUri) || (!empty(nbiSourceZipUrl) && !empty(nbiStagingBlobUri)))
+var nbiImportArgs = !empty(nbiImportBlobUri)
+  ? ['--blob-uri', nbiImportBlobUri, '--year', nbiDatasetYear]
+  : ['--source-zip-url', nbiSourceZipUrl, '--stage-blob-uri', nbiStagingBlobUri, '--year', nbiDatasetYear]
 
 resource apiIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${resourcePrefix}-api-id'
@@ -707,7 +715,7 @@ resource releaseOps 'Microsoft.App/jobs@2024-03-01' = if (billingMode == 'beta_g
   dependsOn: [workerKeyVaultAccess, workerAcrPull]
 }
 
-resource nbiImport 'Microsoft.App/jobs@2024-03-01' = if (!empty(nbiImportBlobUri) && !empty(nbiDatasetYear)) {
+resource nbiImport 'Microsoft.App/jobs@2024-03-01' = if (nbiImportConfigured) {
   name: '${resourcePrefix}-nbi-import'
   location: workloadLocation
   tags: tags
@@ -726,7 +734,7 @@ resource nbiImport 'Microsoft.App/jobs@2024-03-01' = if (!empty(nbiImportBlobUri
       containers: [{
         name: 'nbi-import'
         image: nbiIngestImage
-        args: concat(['--blob-uri', nbiImportBlobUri, '--year', nbiDatasetYear], nbiApproveSchema ? ['--approve-schema'] : [])
+        args: concat(nbiImportArgs, nbiApproveSchema ? ['--approve-schema'] : [])
         env: [
           { name: 'AZURE_CLIENT_ID', value: workerIdentity.properties.clientId }
           { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
@@ -889,5 +897,5 @@ output serviceBusQueue string = reportQueue.name
 output pdfRendererHost string = pdfRenderer.properties.configuration.ingress.fqdn
 output operationsWorkbookName string = operationsWorkbook.properties.displayName
 output migrationJobName string = migrationJob.name
-output nbiImportJobName string = empty(nbiImportBlobUri) || empty(nbiDatasetYear) ? '' : nbiImport!.name
+output nbiImportJobName string = !nbiImportConfigured ? '' : nbiImport!.name
 output releaseOpsJobName string = billingMode == 'beta_grants' ? releaseOps!.name : ''

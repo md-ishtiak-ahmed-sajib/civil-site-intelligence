@@ -47,23 +47,41 @@ public sealed class ReportProcessorTests
     }
 
     [Fact]
-    public async Task RetryModuleAsync_ReplacesOnlyRequestedModuleWithoutNewQuotaCharge()
+    public async Task RetryModuleAsync_CreatesDerivedSnapshotWithoutChangingOriginalOrChargingQuota()
     {
         var repository = new MemoryRepository();
         var report = CreateReport();
-        report.Modules["terrain"] = new ModuleResult("terrain", ModuleStatus.Available, "Existing terrain", [], [], [], [], false, 1);
+        var artifactBytes = new byte[] { 9, 8, 7, 6 };
+        var artifactSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(artifactBytes)).ToLowerInvariant();
+        var artifact = new EvidenceArtifactReference("terrain-map", "map", "image/png", artifactSha,
+            [-96, 29, -95, 30], "v1", "https://example.test/map", DateTimeOffset.UnixEpoch);
+        var evidence = new Evidence("terrain", "Terrain", "https://example.test", DateTimeOffset.UnixEpoch,
+            new string('a', 64), null, "Test", "Test", Artifacts: [artifact]);
+        report.Modules["terrain"] = new ModuleResult("terrain", ModuleStatus.Available, "Existing terrain", [], [evidence], [], [], false, 1);
         report.Modules["flood"] = ModuleResult.Unavailable("flood", ModuleStatus.TemporarilyUnavailable, "Unavailable", "timeout", true);
         report.Status = ReportStatus.Partial;
         report.QuotaCredited = true;
         await repository.CreateReportAsync(report, default);
         var flood = new StubProvider("flood", new ModuleResult("flood", ModuleStatus.Available, "Flood source recovered", [], [], [], [], true, 5));
+        var artifacts = new MemoryArtifactStore();
+        await artifacts.SaveAsync(report.UserId, ArtifactKeys.Evidence(report.Id, artifact.Id), artifactBytes, artifact.ContentType, default);
 
-        var updated = await new ReportProcessor(repository, [flood], new SystemClock(), TestCommerce).RetryModuleAsync(report.Id, "flood", default);
+        var updated = await new ReportProcessor(repository, [flood], new SystemClock(), TestCommerce, artifactStore: artifacts).RetryModuleAsync(report.Id, "flood", "retry-1", default);
 
+        Assert.NotEqual(report.Id, updated.Id);
+        Assert.Equal(report.Id, updated.DerivedFromReportId);
+        Assert.Equal("module_retry:flood", updated.SnapshotReason);
         Assert.Equal(ModuleStatus.Available, updated.Modules["flood"].Status);
         Assert.Equal("Existing terrain", updated.Modules["terrain"].Summary);
-        Assert.True(updated.QuotaCredited);
+        Assert.False(updated.QuotaCredited);
         Assert.Equal(ReportStatus.Complete, updated.Status);
+        Assert.Equal(artifactBytes, (await artifacts.GetAsync(report.UserId, ArtifactKeys.Evidence(updated.Id, artifact.Id), default))?.Content);
+        var original = await repository.GetReportForProcessingAsync(report.Id, default);
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, original!.Modules["flood"].Status);
+        Assert.Equal(ReportStatus.Partial, original.Status);
+
+        var replay = await new ReportProcessor(repository, [flood], new SystemClock(), TestCommerce, artifactStore: artifacts).RetryModuleAsync(report.Id, "flood", "retry-1", default);
+        Assert.Equal(updated.Id, replay.Id);
     }
 
     [Fact]
@@ -202,7 +220,7 @@ public sealed class ReportProcessorTests
     private sealed class MemoryRepository : IReportRepository
     {
         private readonly Dictionary<string, ReportDocument> _reports = [];
-        public Task<ReportDocument> CreateReportAsync(ReportDocument report, CancellationToken cancellationToken) { _reports[report.Id] = report; return Task.FromResult(report); }
+        public Task<ReportDocument> CreateReportAsync(ReportDocument report, CancellationToken cancellationToken, bool enqueue = true) { _reports[report.Id] = report; return Task.FromResult(report); }
         public Task<ReportDocument?> GetReportAsync(string userId, string reportId, CancellationToken cancellationToken) => Task.FromResult(_reports.GetValueOrDefault(reportId));
         public Task<ReportDocument?> GetReportForProcessingAsync(string reportId, CancellationToken cancellationToken) => Task.FromResult(_reports.GetValueOrDefault(reportId));
         public Task<IReadOnlyList<ReportDocument>> ListReportsAsync(string userId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ReportDocument>>(_reports.Values.ToArray());

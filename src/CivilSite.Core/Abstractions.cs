@@ -57,7 +57,7 @@ public sealed record CensusGeography(
 
 public interface IReportRepository
 {
-    Task<ReportDocument> CreateReportAsync(ReportDocument report, CancellationToken cancellationToken);
+    Task<ReportDocument> CreateReportAsync(ReportDocument report, CancellationToken cancellationToken, bool enqueue = true);
     Task<ReportDocument?> GetReportAsync(string userId, string reportId, CancellationToken cancellationToken);
     Task<ReportDocument?> GetReportForProcessingAsync(string reportId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ReportDocument>> ListReportsAsync(string userId, CancellationToken cancellationToken);

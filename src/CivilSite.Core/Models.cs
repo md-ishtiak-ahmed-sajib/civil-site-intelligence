@@ -172,6 +172,8 @@ public sealed class ReportDocument
     public Dictionary<string, ModuleResult> Modules { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public bool QuotaCredited { get; set; }
     public string? FailureReason { get; set; }
+    public string? DerivedFromReportId { get; init; }
+    public string? SnapshotReason { get; init; }
 }
 
 public sealed class ProjectDocument

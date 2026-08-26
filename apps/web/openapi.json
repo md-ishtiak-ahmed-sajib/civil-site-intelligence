@@ -1637,6 +1637,18 @@
               "null",
               "string"
             ]
+          },
+          "derivedFromReportId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "snapshotReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

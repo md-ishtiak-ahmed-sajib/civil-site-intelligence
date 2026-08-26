@@ -6,6 +6,10 @@ const report = {
   createdAt: '2026-08-17T12:00:00Z', updatedAt: '2026-08-17T12:00:00Z',
   site: { latitude: 29.7604, longitude: -95.3698, radiusMiles: 1, normalizedAddress: 'Houston, Texas', capturedAt: '2026-08-17T12:00:00Z' },
   modules: {
+    climate: {
+      moduleKey: 'climate', status: 'not_entitled', summary: 'Climate is available on the Pro plan.', retryable: false,
+      upstreamLatencyMs: 0, contextRadiusMiles: 50, flags: [], warnings: [], observations: [], evidence: [],
+    },
     land_cover: {
       moduleKey: 'land_cover', status: 'available', summary: 'Annual NLCD 2025 land cover is available.', retryable: true,
       upstreamLatencyMs: 100, contextRadiusMiles: 1, flags: [], warnings: [], observations: [],
@@ -16,14 +20,21 @@ const report = {
 
 let reportStatus: 'complete' | 'partial' = 'complete'
 let pdfEnabled = false
+const derivedReportId = 'derived-report-release-test'
 
 test.beforeEach(async ({ page }) => {
   reportStatus = 'complete'
   pdfEnabled = false
   await page.route('**/api/v1/**', async route => {
     const url = new URL(route.request().url())
-    if (url.pathname === '/api/v1/providers') return route.fulfill({ json: [{ module: 'land_cover', title: 'Land Cover', group: 'context', sortOrder: 14, provider: 'USGS', sourceUrl: 'https://www.mrlc.gov/', requiredPlan: 'pro', coverage: 'U.S.', freshness: 'Annual', contextRadiusMiles: null, description: 'Land cover', disclaimer: 'Preliminary screening only.' }] })
+    if (url.pathname === '/api/v1/providers') return route.fulfill({ json: [
+      { module: 'climate', title: 'Climate', group: 'context', sortOrder: 9, provider: 'NOAA', sourceUrl: 'https://www.ncei.noaa.gov/', requiredPlan: 'pro', coverage: 'U.S.', freshness: 'Normals', contextRadiusMiles: 50, description: 'Climate context', disclaimer: 'Preliminary screening only.' },
+      { module: 'land_cover', title: 'Land Cover', group: 'context', sortOrder: 14, provider: 'USGS', sourceUrl: 'https://www.mrlc.gov/', requiredPlan: 'pro', coverage: 'U.S.', freshness: 'Annual', contextRadiusMiles: null, description: 'Land cover', disclaimer: 'Preliminary screening only.' },
+    ] })
+    if (url.pathname === '/api/v1/usage') return route.fulfill({ json: { plan: 'pro', reportsUsed: 1, reportLimit: 25, projectsUsed: 1, projectLimit: 100, commerceMode: 'beta_grants', entitlementSource: 'beta_developer' } })
     if (url.pathname === `/api/v1/reports/${report.id}`) return route.fulfill({ json: { ...report, status: reportStatus } })
+    if (url.pathname === `/api/v1/reports/${derivedReportId}`) return route.fulfill({ json: { ...report, id: derivedReportId, derivedFromReportId: report.id, snapshotReason: 'module_retry:climate', modules: { ...report.modules, climate: { ...report.modules.climate, status: 'available', summary: 'Climate source completed in this derived snapshot.' } } } })
+    if (url.pathname === `/api/v1/reports/${report.id}/modules/climate/retry` && route.request().method() === 'POST') return route.fulfill({ json: { ...report, id: derivedReportId, derivedFromReportId: report.id, snapshotReason: 'module_retry:climate' } })
     if (url.pathname === `/api/v1/reports/${report.id}/map`) return route.fulfill({
       contentType: 'image/png',
       headers: { 'X-Artifact-Sha256': '4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6', 'X-Snapshot-Id': report.id },
@@ -103,4 +114,29 @@ test('a partial report remains readable and its PDF can be downloaded', async ({
   await page.getByRole('button', { name: 'PDF' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('civil-site-report-r.pdf')
+})
+
+test('historical entitlement is explained and source retry navigates to a derived snapshot', async ({ page }) => {
+  await page.goto(`/app/report/${report.id}`)
+  await page.getByRole('button', { name: 'Climate', exact: true }).click()
+  await expect(page.getByText('Not included in this snapshot', { exact: true })).toBeVisible()
+  await expect(page.getByText(/before your current Pro access/i)).toBeVisible()
+  await page.getByRole('button', { name: 'Run source in new snapshot' }).click()
+  await expect(page).toHaveURL(new RegExp(`/app/report/${derivedReportId}$`))
+  await expect(page.getByText(/derived from REPORT-R/i)).toBeVisible()
+})
+
+test('responsive navigation keeps accessible names and exposes grouped report sections', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 })
+  await page.goto(`/app/report/${report.id}`)
+  await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Report section' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Report section' }).selectOption('land_cover')
+  await expect(page.getByRole('heading', { name: 'Land Cover' })).toBeVisible()
+  const compactAccessibility = await new AxeBuilder({ page }).analyze()
+  expect(compactAccessibility.violations.filter(violation => violation.impact === 'critical')).toEqual([])
+
+  await page.setViewportSize({ width: 760, height: 900 })
+  await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Report section' })).toBeVisible()
 })

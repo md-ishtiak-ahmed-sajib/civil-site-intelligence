@@ -393,14 +393,17 @@ public sealed class EfReportRepository(CivilSiteDbContext database) : IReportRep
 {
     private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
 
-    public async Task<ReportDocument> CreateReportAsync(ReportDocument report, CancellationToken cancellationToken)
+    public async Task<ReportDocument> CreateReportAsync(ReportDocument report, CancellationToken cancellationToken, bool enqueue = true)
     {
         database.Reports.Add(ToEntity(report));
-        database.ReportDispatches.Add(new ReportDispatchEntity
+        if (enqueue)
         {
-            ReportId = report.Id,
-            CreatedAt = report.CreatedAt
-        });
+            database.ReportDispatches.Add(new ReportDispatchEntity
+            {
+                ReportId = report.Id,
+                CreatedAt = report.CreatedAt
+            });
+        }
         try
         {
             await database.SaveChangesAsync(cancellationToken);

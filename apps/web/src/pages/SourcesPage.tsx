@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Database24Regular, Open24Regular, ShieldCheckmark24Regular } from '@fluentui/react-icons'
 import { api } from '../api'
 import { safeExternalUrl } from '../urlSafety'
+import { OperationNotice } from '../components/OperationNotice'
 
 export function SourcesPage() {
   const providers = useQuery({ queryKey: ['providers'], queryFn: api.getProviders })
@@ -15,7 +16,8 @@ export function SourcesPage() {
       {readiness.isError && <p className="module-warning">Readiness could not be loaded. The report modules still run independently.</p>}
       <div className="readiness-grid">{readiness.data?.map(item => <article key={item.module}><div><strong>{item.title}</strong><span className={`readiness-state ${item.state}`}>{stateLabel(item.state)}</span></div><p>{item.summary}</p>{item.action && <small>{item.action}</small>}</article>)}</div>
     </section>
-    <section className="source-list">{providers.data?.sort((a, b) => a.sortOrder - b.sortOrder).map((source, index) => { const sourceUrl = safeExternalUrl(source.sourceUrl); return <article key={source.module}><span className="source-index">{String(index + 1).padStart(2, '0')}</span><div><span className="section-kicker">{source.group.toUpperCase()} · {source.requiredPlan.toUpperCase()}</span><h2>{source.title} · {source.provider}</h2><p>{source.description}</p><small><strong>Coverage:</strong> {source.coverage} · <strong>Freshness:</strong> {source.freshness}{source.contextRadiusMiles ? ` · ${source.contextRadiusMiles} mi context` : ''}</small><p className="source-disclaimer">{source.disclaimer}</p></div>{sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer" aria-label={`Open ${source.provider}`}><Open24Regular /></a>}</article> })}</section>
+    <OperationNotice error={providers.error} />
+    <section className="source-list">{providers.data?.toSorted((a, b) => a.sortOrder - b.sortOrder).map((source, index) => { const sourceUrl = safeExternalUrl(source.sourceUrl); return <article key={source.module}><span className="source-index">{String(index + 1).padStart(2, '0')}</span><div><span className="section-kicker">{source.group.toUpperCase()} · {source.requiredPlan.toUpperCase()}</span><h2>{source.title} · {source.provider}</h2><p>{source.description}</p><small><strong>Coverage:</strong> {source.coverage} · <strong>Freshness:</strong> {source.freshness}{source.contextRadiusMiles ? ` · ${source.contextRadiusMiles} mi context` : ''}</small><p className="source-disclaimer">{source.disclaimer}</p></div>{sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer" aria-label={`Open ${source.provider}`}><Open24Regular /></a>}</article> })}</section>
     <div className="screening-note large"><ShieldCheckmark24Regular/><div><strong>Professional limitation</strong><p>Government and public datasets can be incomplete, generalized, delayed, or revised. Civil Site Intelligence is a preliminary screening aid and does not replace field investigation, surveys, code review, jurisdictional determinations, or professional judgment.</p></div></div>
   </div>
 }

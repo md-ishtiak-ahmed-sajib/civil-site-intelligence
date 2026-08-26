@@ -356,7 +356,8 @@ api.MapPost("/reports/{reportId}/modules/{moduleKey}/retry", async (string repor
     {
         return Results.NotFound();
     }
-    return Results.Ok(await processor.RetryModuleAsync(reportId, moduleKey, token));
+    return Results.Ok(await processor.RetryModuleAsync(
+        reportId, moduleKey, context.Request.Headers["Idempotency-Key"].FirstOrDefault(), token));
 }).Produces<ReportDocument>().Produces(StatusCodes.Status404NotFound).RequireRateLimiting("report-write");
 
 api.MapGet("/reports/{reportId}/pdf", async (string reportId, HttpContext context, IReportRepository repository, ReportPdfService pdfs, IClock clock, CommercePolicy commerce, CancellationToken token) =>

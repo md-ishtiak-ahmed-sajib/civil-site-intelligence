@@ -148,6 +148,11 @@ jobs:
             migrationImage = '${{ vars.MIGRATION_IMAGE }}'
             fdotIngestImage = '${{ vars.FDOT_IMAGE }}'
             nbiIngestImage = '${{ vars.NBI_IMAGE }}'
+            nbiImportBlobUri = '${{ vars.NBI_IMPORT_BLOB_URI }}'
+            nbiSourceZipUrl = '${{ vars.NBI_SOURCE_ZIP_URL }}'
+            nbiStagingBlobUri = '${{ vars.NBI_STAGING_BLOB_URI }}'
+            nbiDatasetYear = '${{ vars.NBI_DATASET_YEAR }}'
+            nbiApproveSchema = $false
             releaseOpsImage = '${{ vars.RELEASE_OPS_IMAGE }}'
             airNowApiKey = $env:AIRNOW_KEY
             nrelApiKey = $env:NREL_KEY
