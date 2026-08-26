@@ -29,7 +29,7 @@ the original payload.
   produces a retryable failure and retains enough state for safe retry.
 - Logout/account deletion must clear IndexedDB offline snapshots on every device where the user performs the action. Remote device caches cannot be erased by the service and this must be disclosed.
 - Evidence stores retrieval time, source URL, coverage, effective date where present, units, response checksum, and provider disclaimer.
-- AirNow, NREL, and other enabled-provider credentials stay in Key Vault and are
+- AirNow, NLR, and other enabled-provider credentials stay in Key Vault and are
   exposed to Container Apps only as managed-identity secret references. Their
   secrets are required only when Pro modules can run. NOAA 1991–2020 normals
   use the official no-auth Common Access service. The NWS User-Agent must

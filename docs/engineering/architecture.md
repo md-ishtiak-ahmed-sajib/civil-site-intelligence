@@ -233,7 +233,7 @@ ASP.NET Core uses normal hierarchical configuration, including
 `APPLICATIONINSIGHTS_CONNECTION_STRING`. Production startup validators require
 the applicable settings, reject `beta_grants` outside the beta channel, validate
 the configured developer identity when enabled, and require Stripe or
-AirNow/NREL secrets only for modes that can invoke them.
+AirNow/NLR secrets only for modes that can invoke them.
 Provider and Stripe secret values belong in Key Vault-backed workload
 configuration.
 
@@ -358,7 +358,7 @@ missing.
 - **Stripe:** implemented optional subscription checkout, portal, and
   entitlement events. It is inactive in the private beta and first Free-only
   Store release, and requires a separately approved `stripe` deployment mode.
-- **U.S. providers:** FEMA, Census, NOAA/NWS, USDA NRCS, USGS, EPA, NREL, USFWS,
+- **U.S. providers:** FEMA, Census, NOAA/NWS, USDA NRCS, USGS, EPA, NLR, USFWS,
   FHWA, and allowlisted state/local publishers defined by the module and source
   contract registries. Repository allowlisting does not replace release-time
   source/legal approval.

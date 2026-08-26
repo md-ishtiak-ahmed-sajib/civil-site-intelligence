@@ -57,7 +57,7 @@ contain production URLs, retention, legal, source, or professional approvals.
 
 - Expanded the module catalog to 15 Core, Context, and Local modules.
 - Added Census/NWS Free context plus NOAA climate, USGS seismicity, EPA AirNow,
-  NREL solar, USFWS wetlands, and USGS/MRLC land-cover Pro adapters.
+  NLR PVWatts solar, USFWS wetlands, and USGS/MRLC land-cover Pro adapters.
 - Added versioned official Local Context packs for NYC, Chicago, Washington,
   DC, Texas, California, and Florida.
 - Added local source-contract field allowlists, schema checks, pinned DC layers,
@@ -168,7 +168,7 @@ work is release-critical:
 - The Free-tier PWA and digest-pinned API/worker/PDF application stack are
   deployed and an initial authenticated Free-report smoke test passed.
   Production resources/OIDC remain intentionally absent.
-- FHWA/FDOT imports, the protected owner object ID, AirNow/NREL Beta Pro inputs,
+- FHWA/FDOT imports, AirNow/NLR Beta Pro inputs,
   full monitoring-alert validation, and production configuration are not complete.
 - The 18-site, manual accessibility, deployed load/security/failure, and restore
   records are incomplete.

@@ -13,8 +13,14 @@ statement here becomes stale.
   production, `disabled`, and `stripe` modes.
 - Added nullable entitlement object-ID persistence and an EF migration,
   fail-closed API/worker validation, protected Bicep/workflow inputs, Account
-  page labeling, and policy/provisioning/migration tests. The protected beta
-  environment now contains the owner email, but the object ID is not yet set.
+  page labeling, and policy/provisioning/migration tests. The exact owner email
+  and immutable External ID object ID are now present only as protected beta
+  environment secrets.
+- Updated the solar adapter and source metadata from the retired
+  `developer.nrel.gov` host to the official `developer.nlr.gov` PVWatts v8
+  service while retaining the existing `Nrel*` configuration names for
+  backward compatibility. A live public `DEMO_KEY` probe returned the expected
+  12-month Houston resource series.
 - Merged the External ID authority/scope changes after all CI and security
   checks passed, deployed the PWA, and verified owner password/email-code MFA
   sign-in against the live beta API.
@@ -46,8 +52,10 @@ are provisioned, and a Houston report processed successfully.
 This is a disposable private beta, not production. Transportation remains
 unavailable until an approved FHWA import is loaded. Pro modules intentionally
 return `not_entitled` because the live deployment still uses disabled billing.
-Owner-only Beta Developer Pro exists only in the current repository branch and
-is not live. Partner Center contains an incomplete private draft; nothing has
+Owner-only Beta Developer Pro is implemented and its protected owner identity
+binding is ready, but it is not live because the required AirNow/NLR provider
+keys and reviewed `beta_grants` rollout remain incomplete. Partner Center
+contains an incomplete private draft; nothing has
 been submitted or published.
 
 The Azure portal showed USD $199.78 trial credit remaining, expiring September
@@ -56,9 +64,9 @@ without explicit financial approval.
 
 ## Current Work
 
-- Resolve the owner's immutable External ID object ID without exposing it, and
-  obtain AirNow/NREL keys through their official registration processes. Then
-  review and deploy the owner-only `beta_grants` configuration.
+- Obtain AirNow/NLR keys through their official registration processes, store
+  them only as protected beta secrets, then review and deploy the owner-only
+  `beta_grants` configuration.
 - Obtain, checksum, approve, and import the current official FHWA and FDOT
   datasets.
 - Run the remaining 18-site, accessibility, load, provider-failure,
@@ -72,9 +80,8 @@ without explicit financial approval.
 
 ## Next Task
 
-Resolve the owner's External ID object ID and store it with the AirNow/NREL keys
-in protected beta configuration, then run the reviewed Beta Developer Pro
-deployment.
+Obtain and protect the AirNow/NLR keys, then run the reviewed Beta Developer Pro
+deployment using images rebuilt from the approved NLR-domain transition.
 
 ## Important Changes
 
@@ -101,6 +108,9 @@ deployment.
   ID audience; the SPA uses the friendly CIAM authority and allowlists the GUID
   issuer host. API/SPA registrations have no credentials, and the API accepts
   only tokens carrying delegated `access_as_user`.
+- Provider endpoint decision: PVWatts v8 now uses `developer.nlr.gov`; the
+  previous NREL domain was retired in May 2026. Existing `Nrel*` configuration
+  names remain stable to avoid breaking protected deployment configuration.
 - Beta MFA decision: Security Defaults is disabled only in the beta External ID
   tenant and is replaced by the enabled `CSI Beta - Require MFA` Conditional
   Access policy for all users of only Civil Site Intelligence Web.
@@ -120,8 +130,9 @@ deployment.
 - ACR Tasks is disabled for this trial subscription (`TasksOperationsNotAllowed`).
   The verified fallback is local Docker build plus authenticated push to ACR.
 - FHWA and FDOT imports are not loaded; Transportation therefore reports a
-  retryable dataset-required status. AirNow/NREL keys and the protected owner
-  object ID are absent, so the live Beta Pro deployment remains disabled.
+  retryable dataset-required status. AirNow/NLR keys are absent, so the live
+  Beta Pro deployment remains disabled even though the protected owner identity
+  binding is now ready.
 - Source-monitor network timeouts remain isolated and expected when official
   endpoints are slow. Log-query alerts are still disabled pending deliberate
   KQL validation.
@@ -147,4 +158,4 @@ deployment.
 - [Microsoft Store release guide](microsoft-store-release.md)
 - [AI-agent instructions](../../AGENTS.md)
 
-Last reviewed: 2026-08-25
+Last reviewed: 2026-08-26

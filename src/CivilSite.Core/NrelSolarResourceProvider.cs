@@ -17,8 +17,8 @@ public sealed class NrelSolarResourceProvider(HttpClient client, ProviderOptions
         if (string.IsNullOrWhiteSpace(options.NrelApiKey))
         {
             return ModuleResult.Unavailable(ModuleKey, ModuleStatus.TemporarilyUnavailable,
-                "NREL solar resource is not configured.",
-                "A production NREL API key must be stored server-side before this module can run.", true) with
+                "NLR solar resource is not configured.",
+                "A production NLR Developer Network API key must be stored server-side before this module can run.", true) with
             {
                 DiagnosticCode = "configuration_required"
             };
@@ -46,7 +46,7 @@ public sealed class NrelSolarResourceProvider(HttpClient client, ProviderOptions
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"NREL PVWatts returned HTTP {(int)response.StatusCode}.");
+            throw new HttpRequestException($"NLR PVWatts returned HTTP {(int)response.StatusCode}.");
         }
 
         using var document = JsonDocument.Parse(content);
@@ -55,7 +55,7 @@ public sealed class NrelSolarResourceProvider(HttpClient client, ProviderOptions
             || monthly.ValueKind != JsonValueKind.Array)
         {
             return ModuleResult.Unavailable(ModuleKey, ModuleStatus.NoData,
-                "NREL returned no solar-resource series for this point.",
+                "NLR returned no solar-resource series for this point.",
                 "The absence of modeled resource output is not a solar-suitability conclusion.");
         }
 
@@ -81,7 +81,7 @@ public sealed class NrelSolarResourceProvider(HttpClient client, ProviderOptions
             var stationLongitude = Number(station, "lon");
             var distance = Number(station, "distance");
             observations.Add(new Observation("resource_source", "Weather resource source",
-                ProviderSupport.String(station, "weather_data_source") ?? "NREL model source",
+                ProviderSupport.String(station, "weather_data_source") ?? "NLR model source",
                 Latitude: stationLatitude, Longitude: stationLongitude,
                 DistanceMiles: distance.HasValue ? distance.Value / 1609.344 : null,
                 SourceRecordId: ProviderSupport.String(station, "location")));
@@ -90,9 +90,9 @@ public sealed class NrelSolarResourceProvider(HttpClient client, ProviderOptions
         return new ModuleResult(
             ModuleKey,
             ModuleStatus.Available,
-            "NREL returned reference plane-of-array solar resource for the selected point.",
+            "NLR returned reference plane-of-array solar resource for the selected point.",
             observations,
-            [ProviderSupport.EvidenceFor("nrel-pvwatts-v8", "U.S. DOE NREL PVWatts v8", publicUrl, content,
+            [ProviderSupport.EvidenceFor("nrel-pvwatts-v8", "U.S. DOE NLR PVWatts v8", publicUrl, content,
                 "PVWatts resource model at the site coordinate using the documented reference geometry",
                 disclaimer: ModuleCatalog.Get(ModuleKey).Disclaimer)],
             [],

@@ -82,7 +82,7 @@ project locations for cross-context behavioral advertising.
 When a report is requested, the Service may send the selected coordinates,
 radius or context radius, address query, and minimum technical request metadata
 to applicable authoritative sources. These can include the U.S. Census Bureau,
-FEMA, NOAA/NWS/NCEI, USDA NRCS, USGS, EPA ECHO and AirNow, NREL, USFWS/NWI,
+FEMA, NOAA/NWS/NCEI, USDA NRCS, USGS, EPA ECHO and AirNow, NLR, USFWS/NWI,
 FHWA-derived storage, and approved state or local government portals. Data.gov
 is used only for metadata discovery where described in the report.
 
