@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -17,13 +18,71 @@ Uri? parsedBlobUri = null;
 var hasBlob = arguments.TryGetValue("blob-uri", out var blobUri)
     && Uri.TryCreate(blobUri, UriKind.Absolute, out parsedBlobUri)
     && parsedBlobUri.Scheme == Uri.UriSchemeHttps;
-if (hasFile == hasBlob || !arguments.TryGetValue("year", out var datasetYear)
+Uri? parsedSourceZipUri = null;
+var hasSourceZip = arguments.TryGetValue("source-zip-url", out var sourceZipUrl)
+    && Uri.TryCreate(sourceZipUrl, UriKind.Absolute, out parsedSourceZipUri)
+    && IsApprovedFhwaSource(parsedSourceZipUri);
+Uri? parsedStagingBlobUri = null;
+var hasStagingBlob = arguments.TryGetValue("stage-blob-uri", out var stagingBlobUri)
+    && Uri.TryCreate(stagingBlobUri, UriKind.Absolute, out parsedStagingBlobUri)
+    && IsAzureBlobUri(parsedStagingBlobUri);
+if ((hasFile ? 1 : 0) + (hasBlob ? 1 : 0) + (hasSourceZip ? 1 : 0) != 1
+    || (hasSourceZip && !hasStagingBlob)
+    || !arguments.TryGetValue("year", out var datasetYear)
     || datasetYear.Length != 4 || !datasetYear.All(char.IsAsciiDigit))
 {
-    Console.Error.WriteLine("Usage: NBI ingest (--file <FHWA.csv> | --blob-uri <private-blob-https-url>) --year <YYYY> [--database <path>] [--connection <postgres>] [--delimiter <,|tab>]");
+    Console.Error.WriteLine("Usage: NBI ingest (--file <FHWA.csv> | --blob-uri <private-blob-https-url> | --source-zip-url <official-fhwa-zip> --stage-blob-uri <private-blob-https-url>) --year <YYYY> [--database <path>] [--connection <postgres>] [--delimiter <,|tab>]");
     return 2;
 }
 var approveSchema = args.Contains("--approve-schema", StringComparer.OrdinalIgnoreCase);
+
+string? temporaryDirectory = null;
+Uri? evidenceBlobUri = hasBlob ? parsedBlobUri : null;
+var sourceEndpoint = hasBlob
+    ? parsedBlobUri!.GetLeftPart(UriPartial.Path)
+    : hasSourceZip
+        ? parsedSourceZipUri!.GetLeftPart(UriPartial.Path)
+        : "https://www.fhwa.dot.gov/bridge/nbi.cfm";
+if (hasSourceZip)
+{
+    temporaryDirectory = Path.Combine(Path.GetTempPath(), $"civil-site-nbi-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(temporaryDirectory);
+    var zipPath = Path.Combine(temporaryDirectory, "fhwa-nbi.zip");
+    var extractedPath = Path.Combine(temporaryDirectory, "fhwa-nbi-delimited.txt");
+
+    using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+    using var response = await http.GetAsync(parsedSourceZipUri, HttpCompletionOption.ResponseHeadersRead);
+    response.EnsureSuccessStatusCode();
+    if (response.RequestMessage?.RequestUri is not { } finalUri || !IsApprovedFhwaSource(finalUri))
+        throw new InvalidOperationException("The FHWA download redirected outside the approved official host and path.");
+    await using (var download = await response.Content.ReadAsStreamAsync())
+    await using (var destination = File.Create(zipPath))
+        await download.CopyToAsync(destination);
+
+    await using (var zipInput = File.OpenRead(zipPath))
+    {
+        var zipChecksum = Convert.ToHexString(await SHA256.HashDataAsync(zipInput)).ToLowerInvariant();
+        Console.WriteLine($"Downloaded official FHWA archive SHA-256 {zipChecksum}.");
+    }
+
+    using (var archive = ZipFile.OpenRead(zipPath))
+    {
+        var dataEntries = archive.Entries
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Name)
+                && (entry.Name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)
+                    || entry.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        if (dataEntries.Length != 1)
+            throw new InvalidDataException("The official FHWA archive must contain exactly one delimited text data file.");
+        dataEntries[0].ExtractToFile(extractedPath);
+    }
+
+    var stagingClient = new BlobClient(parsedStagingBlobUri!, new DefaultAzureCredential());
+    await stagingClient.UploadAsync(extractedPath, overwrite: true);
+    evidenceBlobUri = parsedStagingBlobUri;
+    inputPath = extractedPath;
+    Console.WriteLine($"Staged the approved FHWA data file in private Blob Storage at {parsedStagingBlobUri!.GetLeftPart(UriPartial.Path)}.");
+}
 
 var options = new DbContextOptionsBuilder<CivilSiteDbContext>();
 var connection = arguments.GetValueOrDefault("connection") ?? Environment.GetEnvironmentVariable("ConnectionStrings__Postgres");
@@ -47,7 +106,9 @@ else await DatabaseBootstrapper.InitializeAsync(database);
 
 await using var input = hasFile
     ? File.OpenRead(inputPath!)
-    : await new BlobClient(parsedBlobUri!, new DefaultAzureCredential()).OpenReadAsync(cancellationToken: default);
+    : hasSourceZip
+        ? File.OpenRead(inputPath!)
+        : await new BlobClient(parsedBlobUri!, new DefaultAzureCredential()).OpenReadAsync(cancellationToken: default);
 using var sourceHash = SHA256.Create();
 using var hashingInput = new CryptoStream(input, sourceHash, CryptoStreamMode.Read);
 using var parser = new TextFieldParser(hashingInput)
@@ -63,10 +124,13 @@ var requiredAliases = new[]
 {
     new[] { "BID01", "STRUCTURE_NUMBER_008", "STRUCTURE_NUMBER", "STRUCTURE_NUMBER_008_1" },
     new[] { "BF05", "LAT_016", "LATITUDE" },
-    new[] { "BF06", "LONG_017", "LONGITUDE" }
+    new[] { "BF06", "LONG_017", "LONGITUDE" },
+    new[] { "BL01", "STATE_CODE_001", "STATE" },
+    new[] { "SUBMITTED_BY" },
+    new[] { "FED_AGENCY" }
 };
 if (requiredAliases.Any(group => !group.Any(normalizedHeaders.Contains)))
-    throw new InvalidOperationException("The FHWA schema is missing a required bridge identifier, latitude, or longitude field.");
+    throw new InvalidOperationException("The FHWA schema is missing a required bridge identifier, coordinate, or state-code field.");
 var schemaChecksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
     string.Join('|', normalizedHeaders.Order(StringComparer.OrdinalIgnoreCase))))).ToLowerInvariant();
 var contract = await database.SourceContractChecks.FindAsync("fhwa_nbi_annual");
@@ -74,7 +138,7 @@ if (contract is null)
 {
     contract = new SourceContractCheckEntity
     {
-        SourceKey = "fhwa_nbi_annual", Endpoint = hasBlob ? parsedBlobUri!.GetLeftPart(UriPartial.Path) : "https://www.fhwa.dot.gov/bridge/nbi.cfm",
+        SourceKey = "fhwa_nbi_annual", Endpoint = sourceEndpoint,
         DatasetVersion = datasetYear, SchemaChecksum = schemaChecksum,
         Status = approveSchema ? "approved" : "pending_approval",
         Message = approveSchema ? "The FHWA NBI/SNBI schema was explicitly approved." : "The first FHWA NBI/SNBI schema requires manual approval.",
@@ -107,6 +171,7 @@ else if (!string.Equals(contract.Status, "approved", StringComparison.OrdinalIgn
 }
 var imported = 0;
 var skipped = 0;
+var seenBridgeIds = new HashSet<string>(StringComparer.Ordinal);
 await using var transaction = await database.Database.BeginTransactionAsync();
 await database.NbiBridges.Where(bridge => bridge.DatasetYear == datasetYear).ExecuteDeleteAsync();
 
@@ -122,22 +187,31 @@ while (!parser.EndOfData)
     var structureNumber = Value(row, "BID01", "STRUCTURE_NUMBER_008", "STRUCTURE_NUMBER", "STRUCTURE_NUMBER_008_1");
     var latitude = Coordinate(Value(row, "BF05", "LAT_016", "LATITUDE"), false);
     var longitude = Coordinate(Value(row, "BF06", "LONG_017", "LONGITUDE"), true);
-    if (string.IsNullOrWhiteSpace(structureNumber) || !latitude.HasValue || !longitude.HasValue)
+    var ownerState = Value(row, "BL01", "STATE_CODE_001", "STATE");
+    var submittedBy = Value(row, "SUBMITTED_BY");
+    var federalAgency = Value(row, "FED_AGENCY");
+    if (string.IsNullOrWhiteSpace(structureNumber) || string.IsNullOrWhiteSpace(ownerState)
+        || string.IsNullOrWhiteSpace(submittedBy) || string.IsNullOrWhiteSpace(federalAgency)
+        || !latitude.HasValue || !longitude.HasValue)
     {
         skipped++;
         continue;
     }
 
+    var bridgeId = $"{datasetYear}:{ownerState}:{structureNumber}:{submittedBy}:{federalAgency}";
+    if (!seenBridgeIds.Add(bridgeId))
+        throw new InvalidDataException($"The FHWA source contains duplicate composite bridge key {bridgeId}.");
+
     database.NbiBridges.Add(new NbiBridgeEntity
     {
-        Id = $"{datasetYear}:{structureNumber}",
+        Id = bridgeId,
         DatasetYear = datasetYear,
         StructureNumber = structureNumber,
         FacilityCarried = Value(row, "BF03", "FACILITY_CARRIED_007", "FACILITY_CARRIED"),
         FeatureIntersected = Value(row, "BF02", "FEATURES_DESC_006A", "FEATURES_INTERSECTED"),
         Latitude = latitude.Value,
         Longitude = longitude.Value,
-        OwnerState = Value(row, "BL01", "STATE_CODE_001", "STATE"),
+        OwnerState = ownerState,
         DeckCondition = Value(row, "BC01", "DECK_COND_058", "DECK_CONDITION_RATING"),
         SuperstructureCondition = Value(row, "BC02", "SUPERSTRUCTURE_COND_059", "SUPERSTRUCTURE_CONDITION_RATING"),
         SubstructureCondition = Value(row, "BC03", "SUBSTRUCTURE_COND_060", "SUBSTRUCTURE_CONDITION_RATING"),
@@ -163,7 +237,7 @@ if (sourceVersion is null)
     {
         Provider = "fhwa-nbi", Dataset = "national-bridge-inventory", Version = datasetYear,
         EffectiveDate = datasetYear, ResponseSha256 = checksum,
-        BlobUri = hasBlob ? parsedBlobUri!.GetLeftPart(UriPartial.Path) : null,
+        BlobUri = evidenceBlobUri?.GetLeftPart(UriPartial.Path),
         ImportedAt = DateTimeOffset.UtcNow
     };
     database.SourceDatasetVersions.Add(sourceVersion);
@@ -173,7 +247,7 @@ else
     sourceVersion.Version = datasetYear;
     sourceVersion.EffectiveDate = datasetYear;
     sourceVersion.ResponseSha256 = checksum;
-    sourceVersion.BlobUri = hasBlob ? parsedBlobUri!.GetLeftPart(UriPartial.Path) : null;
+    sourceVersion.BlobUri = evidenceBlobUri?.GetLeftPart(UriPartial.Path);
     sourceVersion.ImportedAt = DateTimeOffset.UtcNow;
 }
 await database.SaveChangesAsync();
@@ -184,7 +258,17 @@ contract.CheckedAt = DateTimeOffset.UtcNow;
 await database.SaveChangesAsync();
 await transaction.CommitAsync();
 Console.WriteLine($"FHWA {datasetYear} ingestion complete: {imported:N0} imported, {skipped:N0} skipped, SHA-256 {checksum}.");
+if (temporaryDirectory is not null)
+    Directory.Delete(temporaryDirectory, recursive: true);
 return 0;
+
+static bool IsApprovedFhwaSource(Uri uri) => uri.Scheme == Uri.UriSchemeHttps
+    && uri.Host.Equals("www.fhwa.dot.gov", StringComparison.OrdinalIgnoreCase)
+    && uri.AbsolutePath.StartsWith("/bridge/nbi/", StringComparison.OrdinalIgnoreCase);
+
+static bool IsAzureBlobUri(Uri uri) => uri.Scheme == Uri.UriSchemeHttps
+    && uri.Host.EndsWith(".blob.core.windows.net", StringComparison.OrdinalIgnoreCase)
+    && string.IsNullOrEmpty(uri.Query);
 
 static string? Value(IReadOnlyDictionary<string, string> row, params string[] aliases)
 {

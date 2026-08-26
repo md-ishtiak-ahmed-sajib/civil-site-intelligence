@@ -36,7 +36,7 @@ function releaseConfiguration(mode: string, validateBuild: boolean): Plugin {
   const staticWebAppConfig = {
     navigationFallback: { rewrite: '/index.html', exclude: ['/api/*', '/*.{css,scss,js,png,gif,ico,jpg,svg,webp,woff,woff2}'] },
     globalHeaders: {
-      'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob: https://*.atlas.microsoft.com; style-src 'self' 'unsafe-inline' https://atlas.microsoft.com; script-src 'self'; connect-src 'self' ${apiOrigin} ${authorityOrigin} https://*.atlas.microsoft.com https://login.microsoftonline.com; frame-src ${authorityOrigin} https://login.microsoftonline.com; worker-src 'self' blob:; frame-ancestors 'none'`,
+      'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob: https://atlas.microsoft.com https://*.atlas.microsoft.com; style-src 'self' 'unsafe-inline' https://atlas.microsoft.com; script-src 'self'; connect-src 'self' ${apiOrigin} ${authorityOrigin} https://atlas.microsoft.com https://*.atlas.microsoft.com https://login.microsoftonline.com; frame-src ${authorityOrigin} https://login.microsoftonline.com; worker-src 'self' blob:; frame-ancestors 'none'`,
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
       'Permissions-Policy': 'geolocation=()',

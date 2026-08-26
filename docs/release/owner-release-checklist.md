@@ -139,13 +139,12 @@ The production PWA must be built with:
 - `VITE_PRIVACY_URL`, `VITE_TERMS_URL`, and `VITE_SUPPORT_URL`
 - `VITE_ENABLE_DEMO_AUTH=false`
 
-Evidence: `In progress — the Free-only beta stack is deployed from reviewed
+Evidence: `In progress — the private beta stack is deployed from reviewed
 main using digest-pinned images. External ID MFA and delegated API access,
 health/readiness, exact-origin access, migration, queue processing, Houston
 partial report, static map/offline save, PDF, and Toronto rejection are
-verified. Repository-side owner Beta Pro is implemented but not live. The owner
-identity binding is protected and ready; AirNow/NLR credentials, reviewed beta
-rollout, FHWA/FDOT imports,
+verified. Owner-only Developer Beta Pro and protected AirNow/NLR configuration
+are live; Stripe is disabled. FDOT is imported, while FHWA activation,
 the full validation matrix, and production remain open.`
 
 ## 4. Public-source credentials, imports, and approvals
@@ -154,22 +153,23 @@ Follow the [source-contract register](../operations/source-contracts.md). A dete
 remain unavailable until deliberately reviewed; monitoring must never approve a
 replacement automatically.
 
-- [ ] Obtain the EPA AirNow production API key and store it in Key Vault.
-- [ ] Obtain the NLR Developer Network production API key and store it in Key Vault. The protected configuration key remains `NREL_API_KEY` for backward compatibility.
+- [x] Obtain the EPA AirNow API key and store it only through protected beta configuration/Key Vault.
+- [x] Obtain the NLR Developer Network API key and store it only through protected beta configuration/Key Vault. The protected configuration key remains `NREL_API_KEY` for backward compatibility.
 - [ ] Download the current official FHWA NBI/SNBI release, record its source URL,
   year, SHA-256, and terms, upload it to private Blob Storage, and approve its
   first schema deliberately.
-- [ ] Download the current official FDOT RCI/AADT release, record its source URL,
+- [x] Review the current official FDOT RCI/AADT source, record its source URL,
   effective date, SHA-256, and terms, and approve its first schema deliberately.
 - [ ] Review and approve every enabled local-source endpoint, safe-field mapping,
   geometry, year, attribution, redistribution condition, and schema checksum.
-- [ ] Import FHWA and FDOT data before beta reports are allowed.
+- [ ] Import FHWA before Transportation is considered beta-ready. FDOT is active;
+  keep future weekly releases fail-closed on schema change.
 - [ ] Enable weekly source monitoring in alert-only mode and test schema-change
   alerts.
 - [ ] Complete commercial-use, attribution, redistribution, disclaimer, privacy,
   and rate-limit review for every enabled provider.
 
-Evidence: `Blocked — credentials, official files, and qualified source review required`
+Evidence: `Partial — protected AirNow/NLR configuration is deployed. FDOT version 2026-08-26 imported 102,422 records after deliberate schema approval, and the scheduled job was restored without approval authority. FHWA 2025 is downloaded, checksummed, and locally proven but still needs private Azure staging/activation. Qualified source/legal review remains open.`
 
 ## 5. Release-candidate validation
 

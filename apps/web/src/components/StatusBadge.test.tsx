@@ -19,4 +19,9 @@ describe('StatusBadge', () => {
     render(<StatusBadge status="not_entitled" />)
     expect(screen.getByText('Pro plan required')).toBeInTheDocument()
   })
+
+  it('supports snapshot-specific status copy without changing the status', () => {
+    render(<StatusBadge status="not_entitled" label="Not included in this snapshot" />)
+    expect(screen.getByText('Not included in this snapshot')).toBeInTheDocument()
+  })
 })

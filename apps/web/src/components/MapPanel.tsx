@@ -28,7 +28,8 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
   const modulePolygonLayersRef = useRef(new Map<string, import('azure-maps-control').layer.PolygonLayer>())
   const onLocationChangeRef = useRef(onLocationChange)
   const currentValuesRef = useRef({ latitude, longitude, radiusMiles, radiusOpacity: 0.2 })
-  const [mapReady, setMapReady] = useState(false)
+  const [mapStatus, setMapStatus] = useState<'loading' | 'ready' | 'temporarily_unavailable' | 'retrying'>('loading')
+  const [mapAttempt, setMapAttempt] = useState(0)
   const [layersOpen, setLayersOpen] = useState(false)
   const [radiusVisible, setRadiusVisible] = useState(true)
   const [radiusOpacity, setRadiusOpacity] = useState(0.2)
@@ -41,7 +42,25 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
   useEffect(() => {
     if (historicalSnapshot || !clientId || !mapHost.current || mapRef.current) return
     let disposed = false
+    let failed = false
     let createdMap: import('azure-maps-control').Map | null = null
+    setMapStatus(mapAttempt > 0 ? 'retrying' : 'loading')
+    const clearMapReferences = () => {
+      mapRef.current = null
+      radiusSourceRef.current = null
+      radiusLayerRef.current = null
+      markerRef.current = null
+    }
+    const markUnavailable = () => {
+      if (disposed || failed) return
+      failed = true
+      window.clearTimeout(initializationTimeout)
+      createdMap?.dispose()
+      createdMap = null
+      clearMapReferences()
+      setMapStatus('temporarily_unavailable')
+    }
+    const initializationTimeout = window.setTimeout(markUnavailable, 12_000)
     const moduleSources = moduleSourcesRef.current
     const modulePointLayers = modulePointLayersRef.current
     const moduleLineLayers = moduleLineLayersRef.current
@@ -55,12 +74,17 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
           authType: atlas.AuthenticationType.anonymous,
           clientId,
           getToken: (resolve: (token: string) => void, reject: (error: Error) => void) => {
-            api.getMapToken().then(data => resolve(data.token)).catch(reject)
+            api.getMapToken().then(data => resolve(data.token)).catch(error => {
+              markUnavailable()
+              reject(error instanceof Error ? error : new Error('Map authorization failed.'))
+            })
           },
         },
       })
       createdMap = map
       map.events.add('ready', () => {
+        if (disposed || failed) return
+        window.clearTimeout(initializationTimeout)
         const radiusSource = new atlas.source.DataSource('screening-radius')
         map.sources.add(radiusSource)
         radiusSource.add(new atlas.data.Polygon([atlas.math.getRegularPolygonPath([initial.longitude, initial.latitude], initial.radiusMiles, 72, 'miles')]))
@@ -73,31 +97,32 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
         radiusSourceRef.current = radiusSource
         radiusLayerRef.current = radiusLayer
         markerRef.current = marker
-        setMapReady(true)
+        setMapStatus('ready')
       })
+      map.events.add('error', markUnavailable)
       if (interactive) {
         map.events.add('click', event => { if (event.position) onLocationChangeRef.current?.(event.position[1], event.position[0]) })
       }
       mapRef.current = map
-    })
-    return () => { disposed = true; createdMap?.dispose(); mapRef.current = null; radiusSourceRef.current = null; radiusLayerRef.current = null; moduleSources.clear(); modulePointLayers.clear(); moduleLineLayers.clear(); modulePolygonLayers.clear() }
-  }, [clientId, historicalSnapshot, interactive])
+    }).catch(markUnavailable)
+    return () => { disposed = true; window.clearTimeout(initializationTimeout); createdMap?.dispose(); clearMapReferences(); moduleSources.clear(); modulePointLayers.clear(); moduleLineLayers.clear(); modulePolygonLayers.clear() }
+  }, [clientId, historicalSnapshot, interactive, mapAttempt])
 
   useEffect(() => {
-    if (!mapReady || !mapRef.current) return
+    if (mapStatus !== 'ready' || !mapRef.current) return
     mapRef.current.setCamera({ center: [longitude, latitude] })
     markerRef.current?.setOptions({ position: [longitude, latitude] })
     void import('azure-maps-control').then(atlas => radiusSourceRef.current?.setShapes([
       new atlas.data.Polygon([atlas.math.getRegularPolygonPath([longitude, latitude], radiusMiles, 72, 'miles')]),
     ]))
-  }, [latitude, longitude, radiusMiles, mapReady])
+  }, [latitude, longitude, radiusMiles, mapStatus])
 
   useEffect(() => {
     radiusLayerRef.current?.setOptions({ visible: radiusVisible, fillOpacity: radiusOpacity })
   }, [radiusOpacity, radiusVisible])
 
   useEffect(() => {
-    if (!mapReady || !mapRef.current || !modules) return
+    if (mapStatus !== 'ready' || !mapRef.current || !modules) return
     let cancelled = false
     void import('azure-maps-control').then(atlas => {
       if (cancelled || !mapRef.current) return
@@ -158,7 +183,7 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
       }
     })
     return () => { cancelled = true }
-  }, [mapReady, moduleOpacity, moduleVisibility, modules])
+  }, [mapStatus, moduleOpacity, moduleVisibility, modules])
 
   useEffect(() => {
     for (const [key, layer] of modulePointLayersRef.current) layer.setOptions({ visible: moduleVisibility[key] !== false, opacity: moduleOpacity })
@@ -166,14 +191,23 @@ export function MapPanel({ latitude, longitude, radiusMiles, interactive, onLoca
     for (const [key, layer] of modulePolygonLayersRef.current) layer.setOptions({ visible: moduleVisibility[key] !== false, fillOpacity: moduleOpacity * 0.35 })
   }, [moduleOpacity, moduleVisibility])
 
-  return <div className="map-panel">
-    {historicalSnapshot && staticMapUrl
-      ? <img className="static-report-map" src={staticMapUrl} alt={`Historical site map centered at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`} />
-      : clientId ? <div ref={mapHost} className="azure-map" aria-label="Site map" /> : <FallbackMap latitude={latitude} longitude={longitude} />}
-    <div className="map-tools">{!historicalSnapshot && <button type="button" aria-expanded={layersOpen} onClick={() => setLayersOpen(value => !value)}><Layer24Regular /> Layers</button>}<span>{radiusMiles} mi radius</span></div>
+  const liveMapUnavailable = !historicalSnapshot && (!clientId || mapStatus === 'temporarily_unavailable')
+  const mapBusy = !historicalSnapshot && Boolean(clientId) && (mapStatus === 'loading' || mapStatus === 'retrying')
+
+  return <div className="map-panel" aria-busy={mapBusy}>
+    {historicalSnapshot
+      ? staticMapUrl
+        ? <img className="static-report-map" src={staticMapUrl} alt={`Historical site map centered at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`} />
+        : <FallbackMap latitude={latitude} longitude={longitude} />
+      : liveMapUnavailable
+        ? <FallbackMap latitude={latitude} longitude={longitude} />
+        : <div ref={mapHost} className="azure-map" aria-label="Interactive site map" />}
+    {mapBusy && <div className="map-loading" role="status" aria-live="polite"><span />{mapStatus === 'retrying' ? 'Retrying map…' : 'Loading map…'}</div>}
+    <div className="map-tools">{!historicalSnapshot && mapStatus === 'ready' && <button type="button" aria-expanded={layersOpen} onClick={() => setLayersOpen(value => !value)}><Layer24Regular /> Layers</button>}<span>{radiusMiles} mi radius</span></div>
     {!historicalSnapshot && layersOpen && <div className="layer-panel"><label><input type="checkbox" checked={radiusVisible} onChange={event => setRadiusVisible(event.target.checked)}/> Screening radius</label>{modules && Object.entries(modules).map(([key, module]) => { const count = module.observations.filter(item => item.geometry || item.latitude != null && item.longitude != null).length; return count > 0 && <label key={key}><input type="checkbox" checked={moduleVisibility[key] !== false} onChange={event => setModuleVisibility(value => ({ ...value, [key]: event.target.checked }))}/><i className="layer-swatch" style={{ background: moduleColors[key] ?? '#3b7562' }}/>{key.replaceAll('_', ' ')} ({count})</label> })}<label><span>Radius opacity</span><input aria-label="Screening radius opacity" type="range" min="0.05" max="0.7" step="0.05" value={radiusOpacity} onChange={event => setRadiusOpacity(Number(event.target.value))}/></label>{modules && <label><span>Observation opacity</span><input aria-label="Observation layer opacity" type="range" min="0.2" max="1" step="0.1" value={moduleOpacity} onChange={event => setModuleOpacity(Number(event.target.value))}/></label>}</div>}
     {historicalSnapshot && <div className="map-config-note"><Warning20Regular /> Historical map saved with this report snapshot</div>}
     {!historicalSnapshot && !clientId && <div className="map-config-note"><Warning20Regular /> Add Azure Maps configuration for live basemap</div>}
+    {!historicalSnapshot && clientId && mapStatus === 'temporarily_unavailable' && <div className="map-failure" role="alert"><Warning20Regular /><span><strong>Map temporarily unavailable</strong> The selected coordinates and radius are still shown.</span><button type="button" onClick={() => { setMapStatus('retrying'); setMapAttempt(value => value + 1) }}>Retry map</button></div>}
   </div>
 }
 

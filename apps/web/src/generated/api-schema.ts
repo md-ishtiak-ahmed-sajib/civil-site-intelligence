@@ -1329,6 +1329,8 @@ export interface components {
             };
             quotaCredited?: boolean;
             failureReason?: null | string;
+            derivedFromReportId?: null | string;
+            snapshotReason?: null | string;
         };
         /** @enum {unknown} */
         ReportStatus: "queued" | "running" | "partial" | "complete" | "failed";

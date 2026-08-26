@@ -57,23 +57,52 @@ public sealed class ReportProcessor(
         ReportOutcomes.Add(1, new KeyValuePair<string, object?>("status", report.Status.ToString()));
     }
 
-    public async Task<ReportDocument> RetryModuleAsync(string reportId, string moduleKey, CancellationToken cancellationToken)
+    public async Task<ReportDocument> RetryModuleAsync(
+        string reportId,
+        string moduleKey,
+        string? idempotencyKey,
+        CancellationToken cancellationToken)
     {
-        var report = await repository.GetReportForProcessingAsync(reportId, cancellationToken)
+        var sourceReport = await repository.GetReportForProcessingAsync(reportId, cancellationToken)
             ?? throw new KeyNotFoundException("Report not found.");
         var provider = _providers.SingleOrDefault(item => string.Equals(item.ModuleKey, moduleKey, StringComparison.OrdinalIgnoreCase))
             ?? throw new KeyNotFoundException("Report module not found.");
-        var entitlement = await repository.GetEntitlementAsync(report.UserId, cancellationToken);
+        var derivedId = CreateDerivedReportId(sourceReport.UserId, sourceReport.Id, provider.ModuleKey, idempotencyKey);
+        var existing = await repository.GetReportForProcessingAsync(derivedId, cancellationToken);
+        if (existing is not null)
+        {
+            if (!string.Equals(existing.UserId, sourceReport.UserId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Idempotency key collision.");
+            return existing;
+        }
+
+        var now = clock.UtcNow;
+        var derivedReport = new ReportDocument
+        {
+            Id = derivedId,
+            UserId = sourceReport.UserId,
+            ProjectId = sourceReport.ProjectId,
+            Site = sourceReport.Site,
+            Status = ReportStatus.Running,
+            CreatedAt = now,
+            UpdatedAt = now,
+            QuotaCredited = false,
+            DerivedFromReportId = sourceReport.Id,
+            SnapshotReason = $"module_retry:{provider.ModuleKey}",
+            Modules = new Dictionary<string, ModuleResult>(sourceReport.Modules, StringComparer.OrdinalIgnoreCase)
+        };
+
+        await CopyUnchangedArtifactsAsync(sourceReport, derivedReport, provider.ModuleKey, cancellationToken);
+        var entitlement = await repository.GetEntitlementAsync(sourceReport.UserId, cancellationToken);
         using var retryConcurrency = new SemaphoreSlim(1, 1);
-        report.Modules[provider.ModuleKey] = await PersistArtifactsAsync(report, await RunProviderAsync(
-            provider, report.Site, entitlement, retryConcurrency, cancellationToken, cancellationToken), cancellationToken);
-        FinalizeReport(report);
-        report.UpdatedAt = clock.UtcNow;
-        await repository.SaveReportAsync(report, cancellationToken);
-        return report;
+        derivedReport.Modules[provider.ModuleKey] = await PersistArtifactsAsync(derivedReport, await RunProviderAsync(
+            provider, derivedReport.Site, entitlement, retryConcurrency, cancellationToken, cancellationToken), cancellationToken);
+        FinalizeReport(derivedReport, creditQuota: false);
+        derivedReport.UpdatedAt = clock.UtcNow;
+        return await repository.CreateReportAsync(derivedReport, cancellationToken, enqueue: false);
     }
 
-    private static void FinalizeReport(ReportDocument report)
+    private static void FinalizeReport(ReportDocument report, bool creditQuota = true)
     {
         var availableCount = report.Modules.Values.Count(module => module.Status == ModuleStatus.Available);
         var degradedCount = report.Modules.Values.Count(module => module.Status is ModuleStatus.Failed or ModuleStatus.TemporarilyUnavailable);
@@ -86,9 +115,48 @@ public sealed class ReportProcessor(
         else
         {
             report.Status = degradedCount > 0 ? ReportStatus.Partial : ReportStatus.Complete;
-            report.QuotaCredited = true;
+            report.QuotaCredited = creditQuota;
             report.FailureReason = null;
         }
+    }
+
+    private async Task CopyUnchangedArtifactsAsync(
+        ReportDocument source,
+        ReportDocument target,
+        string retriedModule,
+        CancellationToken cancellationToken)
+    {
+        var references = source.Modules
+            .Where(item => !string.Equals(item.Key, retriedModule, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(item => item.Value.Evidence)
+            .SelectMany(item => item.Artifacts ?? [])
+            .GroupBy(item => item.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToArray();
+        if (references.Length == 0) return;
+        if (artifactStore is null)
+            throw new InvalidOperationException("Evidence storage is required to derive this report snapshot.");
+
+        foreach (var reference in references)
+        {
+            var stored = await artifactStore.GetAsync(source.UserId, ArtifactKeys.Evidence(source.Id, reference.Id), cancellationToken)
+                ?? throw new InvalidDataException($"Evidence artifact {reference.Id} is missing from the source snapshot.");
+            var actualSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stored.Content)).ToLowerInvariant();
+            if (!string.Equals(actualSha256, reference.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Evidence artifact {reference.Id} failed its integrity check.");
+            await artifactStore.SaveAsync(target.UserId, ArtifactKeys.Evidence(target.Id, reference.Id),
+                stored.Content, stored.ContentType, cancellationToken);
+        }
+    }
+
+    private static string CreateDerivedReportId(string userId, string sourceReportId, string moduleKey, string? idempotencyKey)
+    {
+        if (string.IsNullOrWhiteSpace(idempotencyKey)) return Guid.NewGuid().ToString("n");
+        var normalized = idempotencyKey.Trim();
+        if (normalized.Length > 128) throw new ArgumentException("Idempotency-Key cannot exceed 128 characters.");
+        var input = $"{userId}\nderived-report\n{sourceReportId}\n{moduleKey}\n{normalized}";
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(input)))
+            .ToLowerInvariant()[..32];
     }
 
     private static async Task<ModuleResult> SafeGetAsync(

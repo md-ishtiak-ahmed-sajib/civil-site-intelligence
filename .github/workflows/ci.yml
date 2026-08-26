@@ -49,6 +49,10 @@ jobs:
           if (Select-String -Path "apps/web/dist/sw.js" -Pattern "atlas-" -Quiet) {
             throw "Azure Maps assets must not be service-worker precached."
           }
+          $staticConfig = Get-Content "apps/web/dist/staticwebapp.config.json" -Raw
+          if ($staticConfig -notmatch "https://atlas\.microsoft\.com" -or $staticConfig -notmatch "https://\*\.atlas\.microsoft\.com") {
+            throw "The deployed CSP must allow both the Azure Maps apex host and its service subdomains."
+          }
       - run: az bicep build --file infra/main.bicep --stdout > $null
       - run: az bicep build --file infra/bootstrap.bicep --stdout > $null
       - run: az bicep build --file infra/budget.bicep --stdout > $null

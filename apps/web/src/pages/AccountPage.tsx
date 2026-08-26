@@ -5,6 +5,7 @@ import { ArrowDownload24Regular, Checkmark20Regular, CreditCardPerson24Regular, 
 import { api } from '../api'
 import { getCurrentAccount, isAuthenticationConfigured, signOut } from '../auth'
 import { offlineReports } from '../offline'
+import { OperationNotice } from '../components/OperationNotice'
 
 type CommerceMode = 'disabled' | 'beta_grants' | 'stripe'
 
@@ -24,6 +25,7 @@ export function AccountPage() {
   const deleteAccount = useMutation({ mutationFn: api.deleteAccount, onSuccess: async () => { await offlineReports.clear(); window.location.assign('/') } })
   const uploadLogo = useMutation({ mutationFn: api.uploadLogo, onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['branding'] }); await queryClient.invalidateQueries({ queryKey: ['branding-logo'] }) } })
   const deleteLogo = useMutation({ mutationFn: api.deleteLogo, onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['branding'] }); queryClient.removeQueries({ queryKey: ['branding-logo'] }) } })
+  const exportAccount = useMutation({ mutationFn: api.exportAccount })
   const data = usage.data
   const account = getCurrentAccount()
   const privacyUrl = (import.meta.env.VITE_PRIVACY_URL as string | undefined) ?? '/privacy'
@@ -56,10 +58,10 @@ export function AccountPage() {
       </article>
     </section>
     <section className="pricing-panel"><div><span className="section-kicker">PROFESSIONAL PLAN</span><h2>Civil Site Intelligence Pro</h2><p>For consultants producing client-ready evidence packages.</p></div>
-      <div className="feature-list"><span><Checkmark20Regular />25 report runs per access period</span><span><Checkmark20Regular />Unwatermarked PDF reports</span><span><Checkmark20Regular />CSV and GeoJSON exports</span><span><Checkmark20Regular />Custom company branding</span><span><Checkmark20Regular />100 saved projects</span></div>
+      <div className="feature-list"><span><Checkmark20Regular />25 report runs per calendar month during beta</span><span><Checkmark20Regular />Unwatermarked PDF reports</span><span><Checkmark20Regular />CSV and GeoJSON exports</span><span><Checkmark20Regular />Custom company branding</span><span><Checkmark20Regular />100 saved projects</span></div>
       <div className="price">
         {commerceMode === 'stripe' && <><strong>$19<small>/month</small></strong>{data?.plan === 'pro' ? <Button onClick={() => portal.mutate()} icon={<CreditCardPerson24Regular />}>Manage billing</Button> : <Button appearance="primary" onClick={() => checkout.mutate()} disabled={checkout.isPending}>Upgrade with Stripe</Button>}<small>No automatic overage charges</small></>}
-        {commerceMode === 'beta_grants' && <><strong>Beta<small>invite</small></strong><Button disabled>{betaAccess || betaDeveloperAccess || developmentAccess ? 'Access enabled' : 'Invitation required'}</Button><small>No payment is collected during beta.</small></>}
+        {commerceMode === 'beta_grants' && <><strong>Private beta<small>access</small></strong><Button disabled>{betaAccess || betaDeveloperAccess || developmentAccess ? 'Access enabled' : 'Invitation required'}</Button><small>No payment is collected during beta.</small></>}
         {commerceMode === 'disabled' && <><strong>Not offered<small>in this release</small></strong><Button disabled>Free release</Button><small>Paid subscriptions are disabled.</small></>}
       </div>
     </section>
@@ -67,11 +69,12 @@ export function AccountPage() {
     <section className="settings-list">
       <article><ShieldLock24Regular /><div><strong>Privacy, terms, and support</strong><p>Provider keys remain server-side. Project locations should be treated as potentially sensitive client data.</p></div><div className="branding-actions"><Button as="a" href={privacyUrl} target="_blank" rel="noreferrer" disabled={!privacyUrl}>Privacy</Button><Button as="a" href={termsUrl} target="_blank" rel="noreferrer" disabled={!termsUrl}>Terms</Button><Button as="a" href={supportUrl} target="_blank" rel="noreferrer" disabled={!supportUrl}>Support</Button></div></article>
       {data?.plan === 'pro' && <article><Image24Regular /><div><strong>Company logo</strong><p>PNG or JPEG, up to 2 MB. The logo appears in Pro printable reports and rendered PDFs.</p>{logo.data && <img className="branding-preview" src={logo.data} alt="Current company logo" />}</div><div className="branding-actions"><input ref={logoInput} className="visually-hidden" type="file" accept="image/png,image/jpeg" onChange={event => { const file = event.target.files?.[0]; if (file) uploadLogo.mutate(file); event.target.value = '' }} /><Button disabled={uploadLogo.isPending} onClick={() => logoInput.current?.click()}>{branding.data?.hasLogo ? 'Replace logo' : 'Upload logo'}</Button>{branding.data?.hasLogo && <Button disabled={deleteLogo.isPending} onClick={() => deleteLogo.mutate()}>Remove</Button>}</div></article>}
-      <article><ArrowDownload24Regular /><div><strong>Export account data</strong><p>Download projects, report snapshots, evidence, and account-plan metadata as JSON.</p></div><Button onClick={() => void api.exportAccount()}>Export my data</Button></article>
+      <article><ArrowDownload24Regular /><div><strong>Export account data</strong><p>Download projects, report snapshots, evidence, and account-plan metadata as JSON.</p></div><Button disabled={exportAccount.isPending} onClick={() => exportAccount.mutate()}>Export my data</Button></article>
       <article><Delete24Regular /><div><strong>Offline copies on this device</strong><p>Clear IndexedDB copies without deleting cloud reports.</p></div><Button onClick={() => void offlineReports.clear()}>Clear offline data</Button></article>
       <article><Delete24Regular /><div><strong>Delete account data</strong><p>Permanently removes cloud projects, report snapshots, entitlement metadata, stored exports, branding, and offline copies.{deleteBillingText}</p></div><Button disabled={deleteAccount.isPending} onClick={() => { if (confirmDeletion()) deleteAccount.mutate() }}>Delete account</Button></article>
     </section>
     {(uploadLogo.error || deleteLogo.error) && <p className="form-error">Company branding could not be updated. Confirm the file is a PNG or JPEG no larger than 2 MB.</p>}
+    <OperationNotice error={usage.error ?? branding.error ?? exportAccount.error} />
     {deleteAccount.error && <p className="form-error">Account data could not be deleted. Please try again or contact support.</p>}
   </div>
 }

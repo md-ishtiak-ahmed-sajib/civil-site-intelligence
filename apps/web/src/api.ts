@@ -13,15 +13,23 @@ contractClient.use({ onRequest: async ({ request }) => {
 } })
 export class ApiError extends Error {
   readonly status: number
-  constructor(message: string, status: number) { super(message); this.status = status }
+  readonly correlationId?: string
+  constructor(message: string, status: number, correlationId?: string) { super(message); this.status = status; this.correlationId = correlationId }
+}
+
+interface ApiProblem { detail?: string; title?: string; correlationId?: string }
+
+async function apiErrorFromResponse(response: Response, fallbackMessage: string) {
+  const problem = await response.json().catch(() => undefined) as ApiProblem | undefined
+  return new ApiError(problem?.detail ?? problem?.title ?? fallbackMessage, response.status, problem?.correlationId)
 }
 
 interface ContractResult { data?: unknown; error?: unknown; response: Response }
 async function unwrap<T>(operation: Promise<unknown>): Promise<T> {
   const result = await operation as ContractResult
   if (!result.response.ok) {
-    const problem = result.error as { detail?: string; title?: string } | undefined
-    throw new ApiError(problem?.detail ?? problem?.title ?? 'The request could not be completed.', result.response.status)
+    const problem = result.error as ApiProblem | undefined
+    throw new ApiError(problem?.detail ?? problem?.title ?? 'The request could not be completed.', result.response.status, problem?.correlationId)
   }
   return result.data as T
 }
@@ -35,7 +43,7 @@ export const api = {
   getReport: (id: string) => unwrap<ReportDocument>(contractClient.GET('/api/v1/reports/{reportId}', { params: { path: { reportId: id } } })),
   createReport: (input: CreateReportInput) => unwrap<ReportDocument>(contractClient.POST('/api/v1/reports', { body: { ...input, projectId: input.projectId ?? null }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
   refreshReport: (id: string) => unwrap<ReportDocument>(contractClient.POST('/api/v1/reports/{reportId}/refresh', { params: { path: { reportId: id } }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
-  retryModule: (id: string, moduleKey: string) => unwrap<ReportDocument>(contractClient.POST('/api/v1/reports/{reportId}/modules/{moduleKey}/retry', { params: { path: { reportId: id, moduleKey } } })),
+  retryModule: (id: string, moduleKey: string) => unwrap<ReportDocument>(contractClient.POST('/api/v1/reports/{reportId}/modules/{moduleKey}/retry', { params: { path: { reportId: id, moduleKey } }, headers: { 'Idempotency-Key': crypto.randomUUID() } })),
   getUsage: () => unwrap<UsageSummary>(contractClient.GET('/api/v1/usage')),
   deleteAccount: () => unwrap<void>(contractClient.DELETE('/api/v1/account')),
   getProviders: () => unwrap<ProviderInfo[]>(contractClient.GET('/api/v1/providers')),
@@ -113,7 +121,7 @@ export const api = {
   },
   download: async (path: string, fallbackName: string) => {
     const response = await fetch(`${apiBase}${path}`, { headers: await getApiHeaders() })
-    if (!response.ok) throw new ApiError('The export could not be downloaded.', response.status)
+    if (!response.ok) throw await apiErrorFromResponse(response, 'The export could not be downloaded.')
     const blob = await response.blob()
     const anchor = document.createElement('a')
     anchor.href = URL.createObjectURL(blob)

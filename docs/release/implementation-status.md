@@ -1,6 +1,6 @@
 # Civil Site Intelligence implementation status
 
-Last repository audit: **August 26, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+Last repository audit: **August 27, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
 
 ## Implemented in the repository
 
@@ -49,12 +49,12 @@ Last repository audit: **August 26, 2026**. The application remains a U.S.-only 
 - Deterministic .NET tests: **54 passed**, including owner-only developer
   entitlement claim/mode/quota checks.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
-- Frontend/PDF lint: passed. Frontend unit tests: **5 passed**.
+- Frontend/PDF lint: passed. Frontend unit tests: **6 passed**.
 - Local and fail-closed production PWA builds: passed.
 - The External ID production build used the beta SPA authority, GUID issuer
   host, exact redirect URI, delegated scope, and demo authentication disabled.
 - The previous local desktop Lighthouse preflight recorded **100 performance, 100 accessibility, and 100 best practices**. The current release bundle and production HTTPS deployment must be measured again.
-- Playwright Chromium release tests: **4 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report, and PDF download.
+- Playwright Chromium release tests: **6 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report/PDF, responsive accessible navigation, and historical-entitlement derived retry behavior.
 - OpenAPI JSON and TypeScript generation: deterministic and current.
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
 - A live PVWatts v8 probe against the current NLR host returned versioned
@@ -121,25 +121,38 @@ Last repository audit: **August 26, 2026**. The application remains a U.S.-only 
   context sharing during parallel provider execution. After the final rollout,
   telemetry contained no disposed-document or concurrent-context exception;
   upstream source-monitor timeouts remained isolated.
-- Owner-only Beta Developer Pro is implemented in the repository with a new
+- Owner-only Beta Developer Pro is deployed in the private beta with a new
   nullable entitlement object-ID field and EF migration, fail-closed API/worker
   validation, protected Bicep/GitHub workflow inputs, and Account-page labeling.
   Local policy/provisioning tests pass, including wrong email/object ID/scope,
   release-channel/mode isolation, normal Pro quotas, and calendar-month reset.
-  It is not deployed: the protected owner identity binding is now ready, but
-  the live beta remains `disabled` until AirNow/NLR credentials are available
-  and a reviewed rollout is completed.
+  Protected AirNow/NLR references are configured and the live beta uses
+  `beta_grants`; Stripe remains disabled. This entitlement is not part of the
+  planned Free-only Store production configuration.
+- The current FDOT roadway contract was deliberately reviewed and approved in
+  Azure. Version `2026-08-26` activated 102,422 records; approval arguments were
+  removed from the scheduled Monday job after the import.
+- The official FHWA 2025 file was downloaded and checksum-verified. A full local
+  approval import completed with 624,170 usable bridges and 23 skipped records.
+  This exposed and fixed the previous assumption that structure numbers were
+  nationally unique. Azure staging/import remains pending the reviewed NBI image.
+- Live inspection confirmed that the deployed CSP omits the Azure Maps apex host,
+  causing blank interactive maps. The remediation branch adds both apex/wildcard
+  origins, explicit loading/failure/retry states, immutable derived module
+  retries, operation errors, grouped responsive navigation, and snapshot lineage.
+  These changes are locally verified but not yet deployed.
 
 ## Repository-controlled validation still required
 
 These items need further deployed evidence or human review and therefore cannot
 be truthfully marked complete by the initial beta smoke test:
 
-1. Run and retain the full 18-site golden matrix with production provider credentials and current FHWA/FDOT imports.
-2. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
-3. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
-4. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
-5. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
+1. Deploy the reviewed remediation and NBI image, run the one-time approved FHWA import, and verify interactive maps plus a new Houston Developer Beta Pro report.
+2. Run and retain the full 18-site golden matrix with current FHWA/FDOT imports.
+3. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
+4. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
+5. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
+6. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
 
 ## Confirmed Azure preflight limitation
 

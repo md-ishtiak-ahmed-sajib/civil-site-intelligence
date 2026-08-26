@@ -23,4 +23,19 @@ The canonical runtime registry is `UsSourceContractCatalog.Version = us-source-c
 
 The FDOT importer follows the same rule. Its first reviewed run must use `--approve-schema`; scheduled weekly runs never use that flag and stop safely if the official schema changes.
 
+## Current beta import evidence
+
+- FDOT RCI version `2026-08-26` was deliberately approved and activated on
+  August 26, 2026 with 102,422 roadway records. The observed schema checksum is
+  `0a83d0e28336ae310345ef1e6d114adfffca3e3e16ceaf163fccf360278589ba`.
+  The scheduled job no longer carries `--approve-schema`.
+- FHWA 2025 was reviewed locally from the official nationwide ZIP. The archive
+  SHA-256 is `bee3b363a1f51095d0f9fb731f01a83bc30fb35243e1176955057c016e5f656e`;
+  the extracted data SHA-256 is
+  `b59233c65b78bab2f31c3ddda579d894d1b381164885eefa9179eeaf5f69a7f1`;
+  and the schema checksum is
+  `5717bb34ca635c4ba2c14a32e678e17399fd4b80abddf84b301399d3131c0001`.
+  Azure activation remains pending the reviewed NBI image and one-time approval
+  run.
+
 Provider approval evidence and reviewer names belong in the restricted release record, not in Git when they contain personal credentials or private correspondence.
