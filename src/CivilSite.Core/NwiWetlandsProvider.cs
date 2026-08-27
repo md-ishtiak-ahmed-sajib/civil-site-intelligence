@@ -22,9 +22,11 @@ public sealed class NwiWetlandsProvider(HttpClient client, ProviderOptions optio
         };
         var featureParameters = new Dictionary<string, string>(common)
         {
-            ["outFields"] = "ATTRIBUTE,WETLAND_TYPE,ACRES,GLOBALID",
+            ["outFields"] = "Wetlands.ATTRIBUTE,Wetlands.WETLAND_TYPE,Wetlands.ACRES,Wetlands.GLOBALID",
             ["returnGeometry"] = "true",
             ["outSR"] = "4326",
+            ["maxAllowableOffset"] = "0.0001",
+            ["geometryPrecision"] = "6",
             ["resultRecordCount"] = "100"
         };
         var countParameters = new Dictionary<string, string>(common) { ["returnCountOnly"] = "true" };
@@ -37,7 +39,7 @@ public sealed class NwiWetlandsProvider(HttpClient client, ProviderOptions optio
         var countResponse = await countTask;
         var totalCount = Count(countResponse.Content);
 
-        using var featureDocument = JsonDocument.Parse(featureResponse.Content);
+        using var featureDocument = ParseResponse(featureResponse.Content, "NWI feature");
         var features = featureDocument.RootElement.TryGetProperty("features", out var featureCollection)
             ? featureCollection.EnumerateArray().Take(100).ToArray()
             : [];
@@ -120,8 +122,21 @@ public sealed class NwiWetlandsProvider(HttpClient client, ProviderOptions optio
 
     private static int Count(string content)
     {
-        using var document = JsonDocument.Parse(content);
+        using var document = ParseResponse(content, "NWI count");
         return document.RootElement.TryGetProperty("count", out var value) && value.TryGetInt32(out var parsed) ? parsed : 0;
+    }
+
+    private static JsonDocument ParseResponse(string content, string responseName)
+    {
+        var document = JsonDocument.Parse(content);
+        if (!document.RootElement.TryGetProperty("error", out var error))
+        {
+            return document;
+        }
+
+        var message = ProviderSupport.String(error, "message") ?? "ArcGIS returned an error document.";
+        document.Dispose();
+        throw new JsonException($"{responseName} query failed: {message}");
     }
 
     private static double? Number(JsonElement element, string property) =>

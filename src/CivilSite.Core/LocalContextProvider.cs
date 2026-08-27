@@ -50,12 +50,23 @@ public sealed class LocalContextProvider(
             await concurrency.WaitAsync(cancellationToken);
             try
             {
-                return source.Kind switch
+                try
                 {
-                    "socrata" => await QuerySocrataAsync(source, site, cancellationToken),
-                    "imported" => await QueryImportedAsync(source, site, cancellationToken),
-                    _ => await QueryArcGisAsync(source, site, cancellationToken)
-                };
+                    return source.Kind switch
+                    {
+                        "socrata" => await QuerySocrataAsync(source, site, cancellationToken),
+                        "imported" => await QueryImportedAsync(source, site, cancellationToken),
+                        _ => await QueryArcGisAsync(source, site, cancellationToken)
+                    };
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    return Failed(source, exception);
+                }
             }
             finally
             {
@@ -98,7 +109,18 @@ public sealed class LocalContextProvider(
             await concurrency.WaitAsync(cancellationToken);
             try
             {
-                return await QueryDataGovAsync(geography, site, cancellationToken);
+                try
+                {
+                    return await QueryDataGovAsync(geography, site, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    return Failed(new LocalSource("data_gov_discovery", "Data.gov official dataset discovery", "catalog", options.DataGovApiUrl), exception);
+                }
             }
             finally
             {
@@ -225,6 +247,7 @@ public sealed class LocalContextProvider(
             using var document = JsonDocument.Parse(response.Content);
             using var countDocument = JsonDocument.Parse(countResponse.Content);
             if (document.RootElement.TryGetProperty("error", out _)) throw new JsonException("ArcGIS source returned an error document.");
+            if (countDocument.RootElement.TryGetProperty("error", out _)) throw new JsonException("ArcGIS count query returned an error document.");
             var total = countDocument.RootElement.TryGetProperty("count", out var countValue) && countValue.TryGetInt32(out var parsedCount)
                 ? parsedCount
                 : 0;

@@ -6,6 +6,53 @@ namespace CivilSite.Tests;
 
 public sealed class ProviderReliabilityTests
 {
+    [Theory]
+    [InlineData("31061094", false, 31.10303888888889)]
+    [InlineData("087341348", true, -87.570_411_111_111_11)]
+    [InlineData("157581438", true, -157.97066111111112)]
+    [InlineData("-95.3698", true, -95.3698)]
+    public void FhwaPackedCoordinates_AreParsedUsingTheOfficialDmsLayout(string value, bool longitude, double expected)
+    {
+        var actual = FhwaNbiCoordinateParser.Parse(value, longitude);
+
+        Assert.NotNull(actual);
+        Assert.Equal(expected, actual.Value, precision: 6);
+    }
+
+    [Theory]
+    [InlineData("18990000", false)]
+    [InlineData("18129999", false)]
+    [InlineData("91000000", false)]
+    public void FhwaPackedCoordinates_RejectInvalidMinutesOrSeconds(string value, bool longitude)
+    {
+        Assert.Null(FhwaNbiCoordinateParser.Parse(value, longitude));
+    }
+
+    [Fact]
+    public async Task Wetlands_UsesQualifiedFieldsAndParsesMappedFeatures()
+    {
+        var handler = new WetlandsHandler(errorFeatures: false);
+        using var client = new HttpClient(handler);
+        var provider = new NwiWetlandsProvider(client, new ProviderOptions());
+
+        var result = await provider.GetAsync(new SiteSnapshot(29.3, -94.79, 1, null, DateTimeOffset.UtcNow), default);
+
+        Assert.Equal(ModuleStatus.Available, result.Status);
+        Assert.Contains(result.Observations, item => item.Key == "wetland_1" && item.Value.Contains("Estuarine", StringComparison.Ordinal));
+        Assert.Contains(handler.Urls, url => url.Contains("Wetlands.ATTRIBUTE", StringComparison.Ordinal));
+        Assert.Contains(handler.Urls, url => url.Contains("maxAllowableOffset=0.0001", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Wetlands_RejectsArcGisErrorDocumentsInsteadOfReportingNoData()
+    {
+        using var client = new HttpClient(new WetlandsHandler(errorFeatures: true));
+        var provider = new NwiWetlandsProvider(client, new ProviderOptions());
+
+        await Assert.ThrowsAsync<System.Text.Json.JsonException>(() =>
+            provider.GetAsync(new SiteSnapshot(29.3, -94.79, 1, null, DateTimeOffset.UtcNow), default));
+    }
+
     [Fact]
     public async Task Terrain_KeepsCenterResultWhenOneSurroundingSampleFails_AndBoundsConcurrency()
     {
@@ -96,6 +143,35 @@ public sealed class ProviderReliabilityTests
             var json = request.RequestUri!.AbsolutePath.Contains("/28/query", StringComparison.Ordinal)
                 ? "{\"features\":[{\"attributes\":{\"FLD_ZONE\":\"X\",\"ZONE_SUBTY\":\"AREA OF MINIMAL FLOOD HAZARD\",\"SFHA_TF\":\"F\",\"STATIC_BFE\":-9999.0,\"LEN_UNIT\":\"Feet\",\"SOURCE_CIT\":\"48201C_STUDY1\"}}]}"
                 : "{\"error\":{\"message\":\"simulated panel outage\"}}";
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
+    private sealed class WetlandsHandler(bool errorFeatures) : HttpMessageHandler
+    {
+        public List<string> Urls { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.ToString();
+            Urls.Add(url);
+            string json;
+            if (url.Contains("returnCountOnly=true", StringComparison.OrdinalIgnoreCase))
+            {
+                json = "{\"count\":1}";
+            }
+            else if (errorFeatures)
+            {
+                json = "{\"error\":{\"code\":400,\"message\":\"Failed to execute query.\"}}";
+            }
+            else
+            {
+                json = "{\"features\":[{\"attributes\":{\"Wetlands.ATTRIBUTE\":\"M1UBL\",\"Wetlands.WETLAND_TYPE\":\"Estuarine and Marine Deepwater\",\"Wetlands.ACRES\":2.5,\"Wetlands.GLOBALID\":\"wetland-1\"},\"geometry\":{\"rings\":[[[-94.8,29.3],[-94.7,29.3],[-94.7,29.4],[-94.8,29.3]]]}}]}";
+            }
 
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
