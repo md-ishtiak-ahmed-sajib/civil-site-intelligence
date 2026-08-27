@@ -151,9 +151,11 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
   verified at 1120 and 780 px.
 - Live Edge checks also verified keyboard focus, dark-theme switching and
   restoration, no compact-layout horizontal overflow at a 960-pixel CSS
-  viewport, and no application-origin console warnings/errors. A small spacing
-  correction for “Private beta access” is locally verified on the current
-  review branch and is not yet deployed.
+  viewport, and no application-origin console warnings/errors. The reviewed
+  “Private beta access” spacing correction and nine-scenario Playwright/axe
+  suite are merged and deployed. The subsequent beta workflow completed both
+  infrastructure and web jobs successfully; API health/readiness and hosted
+  application/legal routes returned HTTP 200 after rollout.
 
 ## Repository-controlled validation still required
 

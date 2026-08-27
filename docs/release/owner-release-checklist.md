@@ -18,7 +18,8 @@ record.
   API/worker, PostgreSQL/PostGIS, Service Bus, private Blob access, Maps, PDF,
   telemetry, migration, report generation, offline save, and U.S. rejection
   have smoke-test evidence. The interactive-map remediation and FHWA/FDOT
-  imports are deployed; Stripe remains disabled**.
+  imports are deployed. The final validation PWA rollout completed successfully
+  and its health/legal routes were rechecked; Stripe remains disabled**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
 - Legal/privacy approval: **Blocked — qualified review not arranged**.
 - Store submission: **Draft prepared — certification remains blocked by the
