@@ -14,11 +14,11 @@ record.
 
 - Repository-controlled Free-beta foundation: **merged to `main` after all
   required pull-request, CI, container, and security checks passed**.
-- Azure deployment: **Disposable Free-only beta is running — owner sign-in,
+- Azure deployment: **Disposable owner-only Developer Beta Pro is running — owner sign-in,
   API/worker, PostgreSQL/PostGIS, Service Bus, private Blob access, Maps, PDF,
   telemetry, migration, report generation, offline save, and U.S. rejection
-  have smoke-test evidence. Owner-only Beta Developer Pro is implemented in the
-  repository but is not deployed**.
+  have smoke-test evidence. The interactive-map remediation and FHWA/FDOT
+  imports are deployed; Stripe remains disabled**.
 - Source and professional approval: **Blocked — reviewers not arranged**.
 - Legal/privacy approval: **Blocked — qualified review not arranged**.
 - Store submission: **Draft prepared — certification remains blocked by the
@@ -89,10 +89,9 @@ public build configuration and must never contain secrets.
   authentication disabled.
 - [x] Azure Maps API role assignment and browser configuration are configured
   in beta.
-- [x] Commerce decision recorded: the current deployed beta and first Store
-  release are Free-only with billing disabled. A separately reviewed beta may
-  use expiring invited grants and one owner-only developer entitlement. Stripe
-  is not a blocker and remains inactive pending a separately approved release.
+- [x] Commerce decision recorded: the current private beta uses `beta_grants`
+  for one owner-only developer entitlement; the first Store release remains
+  Free-only with billing disabled. Stripe is inactive.
 - [x] PostgreSQL/PostGIS, private Blob Storage, Service Bus, PDF renderer,
   Application Insights, Key Vault, managed identities, DNS, and certificates are
   configured in beta.
@@ -101,8 +100,9 @@ public build configuration and must never contain secrets.
 - [x] The trusted Container Apps proxy network is recorded and verified in beta.
 - [x] `Worker__RunInApi=false` and `Development__DemoPlan` is absent in the
   deployed beta.
-- [ ] The private beta deploys the restricted release-operations image/job,
-  grants only expiring tester access, and records grant approval outside Git.
+- [x] The private beta deploys the restricted release-operations image/job for
+  expiring tester grants and separately provisions the configured owner-bound
+  Developer Beta Pro entitlement. Grant approvals remain recorded outside Git.
 - [x] Resolve and record the owner's immutable External ID object ID in the
   protected `beta` environment; enable owner developer access only with the
   exact protected email/object ID and `beta_grants` mode. Do not place either
@@ -144,8 +144,9 @@ main using digest-pinned images. External ID MFA and delegated API access,
 health/readiness, exact-origin access, migration, queue processing, Houston
 partial report, static map/offline save, PDF, and Toronto rejection are
 verified. Owner-only Developer Beta Pro and protected AirNow/NLR configuration
-are live; Stripe is disabled. FDOT is imported, while FHWA activation,
-the full validation matrix, and production remain open.`
+are live; Stripe is disabled. FDOT and FHWA are imported, the interactive map
+renders in Edge, and the persistent NBI job has no schema-approval authority.
+The new-report validation matrix and production remain open.`
 
 ## 4. Public-source credentials, imports, and approvals
 
@@ -155,21 +156,25 @@ replacement automatically.
 
 - [x] Obtain the EPA AirNow API key and store it only through protected beta configuration/Key Vault.
 - [x] Obtain the NLR Developer Network API key and store it only through protected beta configuration/Key Vault. The protected configuration key remains `NREL_API_KEY` for backward compatibility.
-- [ ] Download the current official FHWA NBI/SNBI release, record its source URL,
+- [x] Download the current official FHWA NBI/SNBI release, record its source URL,
   year, SHA-256, and terms, upload it to private Blob Storage, and approve its
   first schema deliberately.
 - [x] Review the current official FDOT RCI/AADT source, record its source URL,
   effective date, SHA-256, and terms, and approve its first schema deliberately.
 - [ ] Review and approve every enabled local-source endpoint, safe-field mapping,
   geometry, year, attribution, redistribution condition, and schema checksum.
-- [ ] Import FHWA before Transportation is considered beta-ready. FDOT is active;
+- [x] Import FHWA before Transportation is considered beta-ready. FDOT is active;
   keep future weekly releases fail-closed on schema change.
 - [ ] Enable weekly source monitoring in alert-only mode and test schema-change
   alerts.
 - [ ] Complete commercial-use, attribution, redistribution, disclaimer, privacy,
   and rate-limit review for every enabled provider.
 
-Evidence: `Partial — protected AirNow/NLR configuration is deployed. FDOT version 2026-08-26 imported 102,422 records after deliberate schema approval, and the scheduled job was restored without approval authority. FHWA 2025 is downloaded, checksummed, and locally proven but still needs private Azure staging/activation. Qualified source/legal review remains open.`
+Evidence: `Partial — protected AirNow/NLR configuration is deployed. FDOT
+version 2026-08-26 imported 102,422 records. FHWA 2025 was staged privately and
+activated with 624,170 records and 23 skipped rows after deliberate schema
+approval. Both persistent import paths are fail-closed on future schema change.
+Qualified source/legal review remains open.`
 
 ## 5. Release-candidate validation
 
@@ -196,9 +201,12 @@ release commit and deployed image digests.
   least 90, PDF success at least 99%, and hard report failure below 2%.
 
 Evidence: `In progress — initial owner sign-in, Houston partial report, static
-map/offline save, PDF, Free quota accounting, and Toronto rejection passed.
-The 18-site, accessibility, load, failure, authorization, restore, deletion,
-and complete parity evidence remains required.`
+map/offline save, PDF, Free quota accounting, Toronto rejection, live keyboard
+focus/dark-theme/compact-layout checks, and nine Playwright/axe scenarios pass.
+Automated coverage includes map failure/retry, forced colors, reduced motion,
+offline evidence, and derived immutable retry. The 18-site, manual screen-reader
+and 200% zoom review, load, authorization, restore, deletion, and complete
+parity evidence remain required.`
 
 ## 6. Human approval
 

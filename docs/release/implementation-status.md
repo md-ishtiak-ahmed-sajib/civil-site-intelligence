@@ -41,7 +41,7 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
 - Unauthenticated `/privacy`, `/terms`, `/support`, and `/account-data` routes compile directly from the canonical legal/support Markdown. Draft and placeholder text still blocks production publication until qualified review is complete.
 - CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, seven non-root container builds, SBOMs, vulnerability scans, and provenance. A protected OIDC release workflow compiles Bicep, runs `what-if`, can deploy the application, and obtains the Static Web Apps upload token only during the job. Deployment images are represented by digest-pinned parameters.
 
-## Verified locally and in the Azure beta through August 25, 2026
+## Verified locally and in the Azure beta through August 27, 2026
 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
@@ -54,7 +54,11 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
 - The External ID production build used the beta SPA authority, GUID issuer
   host, exact redirect URI, delegated scope, and demo authentication disabled.
 - The previous local desktop Lighthouse preflight recorded **100 performance, 100 accessibility, and 100 best practices**. The current release bundle and production HTTPS deployment must be measured again.
-- Playwright Chromium release tests: **6 passed**, including public legal/support access, checksum-verified offline evidence/static map, Toronto rejection, partial report/PDF, responsive accessible navigation, and historical-entitlement derived retry behavior.
+- Playwright Chromium release tests: **9 passed**, including public legal/support
+  access, checksum-verified offline evidence/static map, Toronto rejection,
+  partial report/PDF, responsive accessible navigation, historical-entitlement
+  derived retry, map failure/fallback/retry, forced colors/reduced motion, and
+  Developer Beta wording.
 - OpenAPI JSON and TypeScript generation: deterministic and current.
 - JavaScript production audit and .NET transitive vulnerability audit: no known vulnerabilities reported by the configured registries.
 - A live PVWatts v8 probe against the current NLR host returned versioned
@@ -111,9 +115,10 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
 - The migration job completed successfully. The final API and worker revisions
   are healthy, `/health/live` and `/health/ready` return HTTP 200, and the
   Service Bus active and dead-letter counts are zero.
-- Owner sign-in produced one Houston report. Seven Free modules were available;
-  Transportation honestly reported that its annual FHWA dataset is not loaded;
-  Pro modules were `not_entitled`; the resulting partial report remained usable.
+- The initial pre-import owner sign-in produced one Houston report. Seven Free
+  modules were available; Transportation honestly reported that its annual FHWA
+  dataset was not loaded at that time; Pro modules were `not_entitled`; the
+  resulting immutable partial report remained usable.
   Static-map/offline saving and PDF generation returned HTTP 200. Toronto was
   rejected without quota use, leaving usage at one of two reports.
 - Live telemetry found and drove fixes for JWT scope mapping, a missing worker
@@ -132,22 +137,33 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
 - The current FDOT roadway contract was deliberately reviewed and approved in
   Azure. Version `2026-08-26` activated 102,422 records; approval arguments were
   removed from the scheduled Monday job after the import.
-- The official FHWA 2025 file was downloaded and checksum-verified. A full local
-  approval import completed with 624,170 usable bridges and 23 skipped records.
-  This exposed and fixed the previous assumption that structure numbers were
-  nationally unique. Azure staging/import remains pending the reviewed NBI image.
-- Live inspection confirmed that the deployed CSP omits the Azure Maps apex host,
-  causing blank interactive maps. The remediation branch adds both apex/wildcard
-  origins, explicit loading/failure/retry states, immutable derived module
-  retries, operation errors, grouped responsive navigation, and snapshot lineage.
-  These changes are locally verified but not yet deployed.
+- The official FHWA 2025 file was downloaded and checksum-verified. The Azure NBI
+  job staged it through managed identity, deliberately approved schema checksum
+  `5717bb34ca635c4ba2c14a32e678e17399fd4b80abddf84b301399d3131c0001`, and
+  activated 624,170 usable bridges with 23 skipped records. The persistent job
+  was restored without schema-approval authority.
+- The reviewed live-beta remediation is deployed from digest-pinned `main`
+  images. The CSP allowlists Azure Maps apex and wildcard origins; Edge renders
+  the Houston road basemap, marker context, controls, and attribution. Explicit
+  loading/failure/retry states, immutable derived module retries, operation
+  errors, grouped responsive navigation, snapshot lineage, and historical Pro
+  wording are live. Accessible navigation names and the grouped selector were
+  verified at 1120 and 780 px.
+- Live Edge checks also verified keyboard focus, dark-theme switching and
+  restoration, no compact-layout horizontal overflow at a 960-pixel CSS
+  viewport, and no application-origin console warnings/errors. A small spacing
+  correction for “Private beta access” is locally verified on the current
+  review branch and is not yet deployed.
 
 ## Repository-controlled validation still required
 
 These items need further deployed evidence or human review and therefore cannot
 be truthfully marked complete by the initial beta smoke test:
 
-1. Deploy the reviewed remediation and NBI image, run the one-time approved FHWA import, and verify interactive maps plus a new Houston Developer Beta Pro report.
+1. Generate and retain a new Houston Developer Beta Pro report to verify the
+   activated FHWA dataset and all entitled Pro providers. The existing Houston
+   snapshot remains immutable and retains its earlier Transportation and
+   entitlement statuses.
 2. Run and retain the full 18-site golden matrix with current FHWA/FDOT imports.
 3. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
 4. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
