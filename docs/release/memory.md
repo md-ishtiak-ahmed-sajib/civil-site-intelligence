@@ -51,6 +51,9 @@ statement here becomes stale.
   workflow run `33058831271`. Its infrastructure what-if/deployment and PWA
   build/deployment jobs passed. API liveness/readiness and all five hosted
   application/legal routes returned HTTP 200 after rollout.
+- Updated pinned workflow dependencies to the official Node 24 action releases:
+  `actions/checkout` 7.0.1, `actions/setup-node` 7.0.0, `azure/login` 3.0.2,
+  and `pnpm/action-setup` 6.0.10. Pins remain immutable commit SHAs.
 
 - Implemented owner-only Beta Developer Pro in the repository. The API
   provisions it idempotently only when signed External ID email, immutable
@@ -183,9 +186,6 @@ FHWA/FDOT datasets and current provider configuration.
   as configuration. Transportation can therefore display `Network degraded`
   until a new report exercises the activated FHWA dataset; the old report must
   not be rewritten.
-- GitHub warns that the pinned `actions/checkout` and `azure/login` revisions
-  target Node.js 20 and are being forced onto Node.js 24. Releases succeed, but
-  the pinned actions require a reviewed maintenance update.
 - Source-monitor network timeouts remain isolated and expected when official
   endpoints are slow. Log-query alerts are still disabled pending deliberate
   KQL validation.
