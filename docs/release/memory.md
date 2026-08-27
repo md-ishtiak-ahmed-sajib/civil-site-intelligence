@@ -45,8 +45,12 @@ statement here becomes stale.
 - Expanded Playwright/axe coverage to nine passing scenarios. The suite now
   asserts map-token failure fallback/retry, forced-colors plus reduced-motion
   behavior, compact navigation, offline evidence, immutable derived retry, and
-  Developer Beta wording. A locally verified spacing fix keeps “Private beta
-  access” readable; it is not live until this branch passes review and deploys.
+  Developer Beta wording. The reviewed spacing fix keeps “Private beta access”
+  readable in the deployed Account bundle.
+- Merged the final validation change to `main` and completed beta deployment
+  workflow run `33058831271`. Its infrastructure what-if/deployment and PWA
+  build/deployment jobs passed. API liveness/readiness and all five hosted
+  application/legal routes returned HTTP 200 after rollout.
 
 - Implemented owner-only Beta Developer Pro in the repository. The API
   provisions it idempotently only when signed External ID email, immutable
@@ -189,8 +193,6 @@ FHWA/FDOT datasets and current provider configuration.
   real screenshots, a package, and a protected certification account require a
   separately approved production release candidate. Partner Center already
   reports the IARC rating step complete.
-- The Account-page “Private beta access” spacing correction and added browser
-  regression coverage are locally verified but not yet deployed.
 - The trial credit expiry is a time limit. Do not upgrade billing without the
   publisher's explicit approval at that time.
 - Deployed 18-site, accessibility, load/security/failure, billing, deletion,
