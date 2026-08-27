@@ -101,7 +101,7 @@ test('development sign-in reaches report creation and shows a U.S.-only rejectio
   await page.getByLabel('Latitude').fill('43.6532')
   await page.getByLabel('Longitude').fill('-79.3832')
   await page.getByRole('button', { name: /generate site report/i }).click()
-  await expect(page.getByRole('alert')).toContainText('Civil Site Intelligence accepts only U.S. locations')
+  await expect(page.getByRole('alert').filter({ hasText: 'Civil Site Intelligence accepts only U.S. locations' })).toBeVisible()
   expect(createRequests).toBe(1)
 })
 
@@ -139,4 +139,33 @@ test('responsive navigation keeps accessible names and exposes grouped report se
   await page.setViewportSize({ width: 760, height: 900 })
   await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Report section' })).toBeVisible()
+})
+
+test('map authorization failure shows an accessible fallback and retry action', async ({ page }) => {
+  await page.goto(`/app/report/${report.id}`)
+  await expect(page.getByRole('alert')).toContainText('Map temporarily unavailable')
+  await expect(page.getByRole('img', { name: /map preview centered at 29\.76040, -95\.36980/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Retry map' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Retry map' }).click()
+  await expect(page.getByRole('alert')).toContainText('Map temporarily unavailable')
+})
+
+test('report remains accessible with forced colors and reduced motion', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active', reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 960, height: 720 })
+  await page.goto(`/app/report/${report.id}`)
+
+  await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Report section' })).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('Map temporarily unavailable')
+  const accessibility = await new AxeBuilder({ page }).analyze()
+  expect(accessibility.violations.filter(violation => violation.impact === 'critical')).toEqual([])
+})
+
+test('developer beta account labels do not imply payment or join words', async ({ page }) => {
+  await page.goto('/app/account')
+  await expect(page.getByRole('heading', { name: 'Developer Beta Pro' })).toBeVisible()
+  await expect(page.getByText('No payment is collected. This access is available only in the private beta and can be revoked.')).toBeVisible()
+  await expect(page.getByText('Private beta access', { exact: true })).toBeVisible()
 })

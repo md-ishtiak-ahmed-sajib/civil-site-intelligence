@@ -61,7 +61,7 @@ export function AccountPage() {
       <div className="feature-list"><span><Checkmark20Regular />25 report runs per calendar month during beta</span><span><Checkmark20Regular />Unwatermarked PDF reports</span><span><Checkmark20Regular />CSV and GeoJSON exports</span><span><Checkmark20Regular />Custom company branding</span><span><Checkmark20Regular />100 saved projects</span></div>
       <div className="price">
         {commerceMode === 'stripe' && <><strong>$19<small>/month</small></strong>{data?.plan === 'pro' ? <Button onClick={() => portal.mutate()} icon={<CreditCardPerson24Regular />}>Manage billing</Button> : <Button appearance="primary" onClick={() => checkout.mutate()} disabled={checkout.isPending}>Upgrade with Stripe</Button>}<small>No automatic overage charges</small></>}
-        {commerceMode === 'beta_grants' && <><strong>Private beta<small>access</small></strong><Button disabled>{betaAccess || betaDeveloperAccess || developmentAccess ? 'Access enabled' : 'Invitation required'}</Button><small>No payment is collected during beta.</small></>}
+        {commerceMode === 'beta_grants' && <><strong>Private beta <small>access</small></strong><Button disabled>{betaAccess || betaDeveloperAccess || developmentAccess ? 'Access enabled' : 'Invitation required'}</Button><small>No payment is collected during beta.</small></>}
         {commerceMode === 'disabled' && <><strong>Not offered<small>in this release</small></strong><Button disabled>Free release</Button><small>Paid subscriptions are disabled.</small></>}
       </div>
     </section>

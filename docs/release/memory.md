@@ -28,6 +28,25 @@ statement here becomes stale.
   A full local approval import exposed and corrected the old nationally-unique
   bridge-key assumption; the state/submitter/federal composite imported 624,170
   records and skipped 23 rows without usable required coordinates/identity.
+- Merged and deployed the reviewed live-beta remediation from `main` using
+  digest-pinned images. The live CSP now permits the Azure Maps apex host and
+  subdomains, the interactive Houston basemap renders in Edge, and the map
+  fallback, immutable retry, operation-error, historical-entitlement,
+  responsive-navigation, snapshot-lineage, and beta-wording fixes are live.
+- Ran the Azure migration job, staged the official FHWA file through managed
+  identity, deliberately approved schema checksum
+  `5717bb34ca635c4ba2c14a32e678e17399fd4b80abddf84b301399d3131c0001`, and
+  activated 624,170 bridges with 23 skipped rows. The persistent NBI job was
+  then restored without schema-approval authority.
+- Verified the deployed PWA and API after rollout: public/legal routes and API
+  liveness/readiness return HTTP 200, Developer Beta Pro is active, the old
+  Houston report explains historical Pro omissions, the map renders road tiles
+  and attribution, and navigation retains accessible names at 1120 and 780 px.
+- Expanded Playwright/axe coverage to nine passing scenarios. The suite now
+  asserts map-token failure fallback/retry, forced-colors plus reduced-motion
+  behavior, compact navigation, offline evidence, immutable derived retry, and
+  Developer Beta wording. A locally verified spacing fix keeps “Private beta
+  access” readable; it is not live until this branch passes review and deploys.
 
 - Implemented owner-only Beta Developer Pro in the repository. The API
   provisions it idempotently only when signed External ID email, immutable
@@ -74,12 +93,10 @@ are provisioned, and a Houston report processed successfully.
 
 This is a disposable private beta, not production. Owner-only Developer Beta Pro
 is live with normal Pro quotas and no payment collection. Older reports retain
-their historical `not_entitled` results. Transportation remains unavailable in
-those reports until the reviewed FHWA file is imported into Azure. FDOT data is
-active for Florida Local Context. The currently deployed PWA still has the
-confirmed Azure Maps CSP defect; the tested fix is not live until this branch is
-reviewed and deployed. Partner Center contains an incomplete private draft;
-nothing has been submitted or published.
+their historical statuses because snapshots are immutable. FHWA 2025 and FDOT
+version `2026-08-26` are active in Azure for new reports. The interactive-map
+CSP fix and responsive remediation are live. Partner Center contains an
+incomplete private draft; nothing has been submitted or published.
 
 The Azure portal showed USD $199.78 trial credit remaining, expiring September
 21, 2026. Pay-as-you-go is not enabled and must not be enabled during beta
@@ -87,10 +104,10 @@ without explicit financial approval.
 
 ## Current Work
 
-- Review and deploy the map, immutable-retry, accessibility, and operation-error
-  remediation from this branch using immutable image digests.
-- Stage the reviewed FHWA 2025 file through the managed-identity NBI job, approve
-  the observed schema once, import it, and restore the job without approval.
+- Generate a new Houston Developer Beta Pro snapshot and verify that
+  Transportation uses the activated FHWA dataset and every entitled Pro source
+  is invoked. This consumes a report run and transmits the selected site point,
+  so it remains an explicit user test action.
 - Run the remaining 18-site, accessibility, load, provider-failure,
   cross-user, restore, deletion, and checksum-parity validation against the
   deployed image digests.
@@ -102,16 +119,16 @@ without explicit financial approval.
 
 ## Next Task
 
-Open a reviewed pull request for the live-beta remediation, require current green
-checks, then deploy the PWA/API/worker/NBI images and run the FHWA import.
+Generate and review a new Houston Developer Beta Pro report against the activated
+FHWA/FDOT datasets and current provider configuration.
 
 ## Important Changes
 
 - Hosting decision: use Azure-generated `*.azurestaticapps.net` and
   `*.azurecontainerapps.io` HTTPS origins. A purchased custom domain is optional.
 - Commerce contract: `App__ReleaseChannel`, `Billing__Mode`, and
-  `VITE_BILLING_MODE` are mandatory release controls. The current live beta and
-  first Store release use `disabled`; a reviewed beta may use `beta_grants`.
+  `VITE_BILLING_MODE` are mandatory release controls. The current private beta
+  uses `beta_grants`; the first Store release remains `disabled`.
   Its owner-only `beta_developer` entitlement additionally requires protected
   `BetaDeveloperAccess__Enabled`, `Email`, and `ObjectId` values that match the
   signed token. Stripe remains dormant.
@@ -158,11 +175,13 @@ checks, then deploy the PWA/API/worker/NBI images and run the FHWA import.
 
 - ACR Tasks is disabled for this trial subscription (`TasksOperationsNotAllowed`).
   The verified fallback is local Docker build plus authenticated push to ACR.
-- The deployed PWA's CSP omits the Azure Maps apex host, so interactive basemaps
-  can appear blank. The branch fix is verified locally but not yet deployed.
-- FHWA is reviewed and locally proven but not yet loaded into the beta database;
-  Transportation therefore reports a retryable dataset-required status. FDOT
-  is loaded. Protected AirNow/NLR configuration and Developer Beta Pro are live.
+- Source readiness currently reflects the most recent historical report as well
+  as configuration. Transportation can therefore display `Network degraded`
+  until a new report exercises the activated FHWA dataset; the old report must
+  not be rewritten.
+- GitHub warns that the pinned `actions/checkout` and `azure/login` revisions
+  target Node.js 20 and are being forced onto Node.js 24. Releases succeed, but
+  the pinned actions require a reviewed maintenance update.
 - Source-monitor network timeouts remain isolated and expected when official
   endpoints are slow. Log-query alerts are still disabled pending deliberate
   KQL validation.
@@ -170,6 +189,8 @@ checks, then deploy the PWA/API/worker/NBI images and run the FHWA import.
   real screenshots, a package, and a protected certification account require a
   separately approved production release candidate. Partner Center already
   reports the IARC rating step complete.
+- The Account-page “Private beta access” spacing correction and added browser
+  regression coverage are locally verified but not yet deployed.
 - The trial credit expiry is a time limit. Do not upgrade billing without the
   publisher's explicit approval at that time.
 - Deployed 18-site, accessibility, load/security/failure, billing, deletion,
