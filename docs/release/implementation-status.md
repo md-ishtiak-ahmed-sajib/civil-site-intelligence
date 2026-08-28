@@ -1,6 +1,6 @@
 # Civil Site Intelligence implementation status
 
-Last repository audit: **August 28, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+Last repository audit: **August 29, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
 
 ## Implemented in the repository
 
@@ -29,6 +29,17 @@ Last repository audit: **August 28, 2026**. The application remains a U.S.-only 
   `beta_grants`. Stripe endpoints return unavailable outside `stripe` mode. A
   manual beta-only job grants/revokes invited access and logs only a one-way
   subject reference.
+- The current release branch adds a separate fail-closed owner-unlimited beta
+  option. `BetaDeveloperAccess__Unlimited` is effective only for the configured
+  `beta_developer` in beta `beta_grants`; invited grants, other identities,
+  production, `disabled`, and `stripe` retain normal limits. `UsageSummary`
+  exposes backward-compatible unlimited report/project indicators so the PWA
+  does not display false numeric limits. This source change is locally verified
+  but not yet deployed.
+- Restricted release operations can generate a database recovery manifest from
+  aggregate counts/version checksums and run a private Blob version-recovery
+  canary. Neither command creates a public endpoint or emits user identifiers;
+  deployed restore/recovery evidence remains open.
 - Route-loaded Azure Maps. The roughly 1.69 MB SDK is excluded from the service-worker precache; non-map and offline report views do not request it.
 - Development-only `demo-user` Pro testing invokes all Pro modules without
   weakening deployed commerce enforcement. The authenticated source-readiness
@@ -41,13 +52,14 @@ Last repository audit: **August 28, 2026**. The application remains a U.S.-only 
 - Unauthenticated `/privacy`, `/terms`, `/support`, and `/account-data` routes compile directly from the canonical legal/support Markdown. Draft and placeholder text still blocks production publication until qualified review is complete.
 - CI/security workflows for deterministic and browser tests, production PWA validation, EF/OpenAPI drift, PostGIS upgrades, dependency/secret/CodeQL checks, seven non-root container builds, SBOMs, vulnerability scans, and provenance. Workflow dependencies use immutable SHA pins for their official Node 24 releases. A protected OIDC release workflow compiles Bicep, runs `what-if`, can deploy the application, and obtains the Static Web Apps upload token only during the job. Deployment images are represented by digest-pinned parameters.
 
-## Verified locally and in the Azure beta through August 27, 2026
+## Verified locally and in the Azure beta through August 29, 2026
 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **64 passed**, including owner-only developer
-  entitlement claim/mode/quota checks.
+- Deterministic .NET tests: **66 passed**, including owner-only developer
+  entitlement claim/mode/quota isolation and non-sensitive recovery-manifest
+  checks.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
 - Frontend/PDF lint: passed. Frontend unit tests: **6 passed**.
 - Local and fail-closed production PWA builds: passed.
@@ -131,6 +143,8 @@ Last repository audit: **August 28, 2026**. The application remains a U.S.-only 
   validation, protected Bicep/GitHub workflow inputs, and Account-page labeling.
   Local policy/provisioning tests pass, including wrong email/object ID/scope,
   release-channel/mode isolation, normal Pro quotas, and calendar-month reset.
+  The live beta still uses those normal 25-report/100-project limits; the
+  separately verified unlimited-owner source change awaits review and rollout.
   Protected AirNow/NLR references are configured and the live beta uses
   `beta_grants`; Stripe remains disabled. This entitlement is not part of the
   planned Free-only Store production configuration.

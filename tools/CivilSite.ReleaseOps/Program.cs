@@ -1,5 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using Azure.Identity;
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using CivilSite.Core;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,20 +14,21 @@ if (Environment.GetEnvironmentVariable("App__ReleaseChannel") != "beta"
     return 2;
 }
 
-var connection = Environment.GetEnvironmentVariable("ConnectionStrings__Postgres");
-if (string.IsNullOrWhiteSpace(connection))
+var command = args.FirstOrDefault()?.ToLowerInvariant();
+if (command == "database-manifest")
+    return await WriteDatabaseManifestAsync();
+if (command == "blob-recovery-canary")
+    return await RunBlobRecoveryCanaryAsync();
+
+if (command is not ("grant" or "revoke" or "show") || args.Length < 3 || args[1] != "--user-id")
 {
-    Console.Error.WriteLine("ConnectionStrings__Postgres is required.");
+    Console.Error.WriteLine("Usage: grant --user-id <Entra subject> --expires-at <ISO-8601 UTC> | revoke --user-id <Entra subject> | show --user-id <Entra subject> | database-manifest | blob-recovery-canary");
     return 2;
 }
 
-if (args.Length < 3 || args[1] != "--user-id")
-{
-    Console.Error.WriteLine("Usage: grant --user-id <Entra subject> --expires-at <ISO-8601 UTC> | revoke --user-id <Entra subject> | show --user-id <Entra subject>");
-    return 2;
-}
+var connection = RequirePostgresConnection();
+if (connection is null) return 2;
 
-var command = args[0].ToLowerInvariant();
 var userId = args[2].Trim();
 if (userId.Length is < 3 or > 200)
 {
@@ -31,10 +36,7 @@ if (userId.Length is < 3 or > 200)
     return 2;
 }
 
-var options = new DbContextOptionsBuilder<CivilSiteDbContext>()
-    .UseNpgsql(connection, npgsql => npgsql.UseNetTopologySuite())
-    .Options;
-await using var database = new CivilSiteDbContext(options);
+await using var database = CreateDatabase(connection);
 var repository = new EfReportRepository(database);
 var entitlement = await repository.GetEntitlementAsync(userId, default);
 var subjectReference = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(userId))).ToLowerInvariant()[..12];
@@ -93,6 +95,86 @@ switch (command)
         Console.WriteLine($"Subject {subjectReference}: plan={entitlement.Plan}, source={entitlement.EntitlementSource ?? "none"}, accessEndsAt={entitlement.AccessEndsAt:O}.");
         return 0;
     default:
-        Console.Error.WriteLine("Command must be grant, revoke, or show.");
         return 2;
+}
+
+static async Task<int> WriteDatabaseManifestAsync()
+{
+    var connection = RequirePostgresConnection();
+    if (connection is null) return 2;
+
+    await using var database = CreateDatabase(connection);
+    var manifest = await ReleaseValidation.CreateDatabaseManifestAsync(database, default);
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        manifestSha256 = ReleaseValidation.Sha256(manifest),
+        manifest
+    }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+    return 0;
+}
+
+static async Task<int> RunBlobRecoveryCanaryAsync()
+{
+    var serviceUri = Environment.GetEnvironmentVariable("Storage__ServiceUri");
+    var containerName = Environment.GetEnvironmentVariable("Storage__Container") ?? "reports";
+    if (!Uri.TryCreate(serviceUri, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps)
+    {
+        Console.Error.WriteLine("Storage__ServiceUri must be a private HTTPS Blob service endpoint.");
+        return 2;
+    }
+    if (string.IsNullOrWhiteSpace(containerName))
+    {
+        Console.Error.WriteLine("Storage__Container is required.");
+        return 2;
+    }
+
+    var container = new BlobServiceClient(endpoint, new DefaultAzureCredential())
+        .GetBlobContainerClient(containerName);
+    var bytes = RandomNumberGenerator.GetBytes(32);
+    var expectedSha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+    var blob = container.GetBlobClient($"release-validation/recovery-canary-{Guid.NewGuid():n}.bin");
+    var upload = await blob.UploadAsync(BinaryData.FromBytes(bytes), new BlobUploadOptions
+    {
+        HttpHeaders = new BlobHttpHeaders { ContentType = "application/octet-stream" },
+        Metadata = new Dictionary<string, string> { ["purpose"] = "recovery-canary" }
+    });
+    var versionId = upload.Value.VersionId;
+    if (string.IsNullOrWhiteSpace(versionId))
+        throw new InvalidOperationException("Blob versioning did not return a version ID for the recovery canary.");
+
+    await blob.DeleteAsync(DeleteSnapshotsOption.IncludeSnapshots);
+    var version = blob.WithVersion(versionId);
+    var recoveredVersion = (await version.DownloadContentAsync()).Value.Content.ToArray();
+    if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(recoveredVersion), SHA256.HashData(bytes)))
+        throw new InvalidDataException("The retained Blob version failed its recovery checksum.");
+
+    await blob.UploadAsync(BinaryData.FromBytes(recoveredVersion), overwrite: true);
+    var restored = (await blob.DownloadContentAsync()).Value.Content.ToArray();
+    if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(restored), SHA256.HashData(bytes)))
+        throw new InvalidDataException("The restored Blob canary failed its checksum.");
+
+    await blob.DeleteAsync(DeleteSnapshotsOption.IncludeSnapshots);
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        status = "recovered",
+        sha256 = expectedSha256,
+        bytes = bytes.Length
+    }));
+    return 0;
+}
+
+static string? RequirePostgresConnection()
+{
+    var connection = Environment.GetEnvironmentVariable("ConnectionStrings__Postgres");
+    if (!string.IsNullOrWhiteSpace(connection)) return connection;
+    Console.Error.WriteLine("ConnectionStrings__Postgres is required.");
+    return null;
+}
+
+static CivilSiteDbContext CreateDatabase(string connection)
+{
+    var options = new DbContextOptionsBuilder<CivilSiteDbContext>()
+        .UseNpgsql(connection, npgsql => npgsql.UseNetTopologySuite())
+        .Options;
+    return new CivilSiteDbContext(options);
 }

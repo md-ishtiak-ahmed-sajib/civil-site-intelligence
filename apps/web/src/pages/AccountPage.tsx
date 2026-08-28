@@ -37,6 +37,8 @@ export function AccountPage() {
   const developmentAccess = data?.entitlementSource === 'development' && data.plan === 'pro'
   const betaAccess = data?.entitlementSource === 'beta_grant' && data.plan === 'pro'
   const betaDeveloperAccess = data?.entitlementSource === 'beta_developer' && data.plan === 'pro'
+  const reportsUnlimited = data?.reportsUnlimited === true
+  const projectsUnlimited = data?.projectsUnlimited === true
   const accessEndsAt = data?.accessEndsAt ? new Date(data.accessEndsAt).toLocaleString() : null
   const planTitle = developmentAccess ? 'Local Pro test' : betaDeveloperAccess ? 'Developer Beta Pro' : betaAccess ? 'Beta Pro access' : data?.plan === 'pro' ? 'Pro' : 'Free'
   const deleteBillingText = commerceMode === 'stripe' && data?.plan === 'pro'
@@ -54,11 +56,11 @@ export function AccountPage() {
         {betaDeveloperAccess && <p>No payment is collected. This access is available only in the private beta and can be revoked.</p>}
         {betaAccess && <p>Time-limited beta access{accessEndsAt ? ` ends ${accessEndsAt}` : ''}. No payment was taken.</p>}
         {commerceMode === 'stripe' && data?.plan === 'pro' && data.billingStatus === 'past_due' && data.graceEndsAt && <p className="module-warning">Payment is past due. Pro remains available until {new Date(data.graceEndsAt).toLocaleString()} while payment is recovered.</p>}
-        <strong>{data?.reportsUsed ?? 0} <small>of {data?.reportLimit ?? 2} reports used</small></strong><ProgressBar value={data ? data.reportsUsed / data.reportLimit : 0} /><span>Resets {data ? new Date(data.periodEnd).toLocaleDateString() : '—'}</span>
+        <strong>{data?.reportsUsed ?? 0} <small>{reportsUnlimited ? 'reports used · Unlimited allowance' : `of ${data?.reportLimit ?? 2} reports used`}</small></strong>{!reportsUnlimited && <ProgressBar value={data ? data.reportsUsed / data.reportLimit : 0} />}<span>{reportsUnlimited ? 'No application report quota in this private beta' : `Resets ${data ? new Date(data.periodEnd).toLocaleDateString() : '—'}`}</span>
       </article>
     </section>
     <section className="pricing-panel"><div><span className="section-kicker">PROFESSIONAL PLAN</span><h2>Civil Site Intelligence Pro</h2><p>For consultants producing client-ready evidence packages.</p></div>
-      <div className="feature-list"><span><Checkmark20Regular />25 report runs per calendar month during beta</span><span><Checkmark20Regular />Unwatermarked PDF reports</span><span><Checkmark20Regular />CSV and GeoJSON exports</span><span><Checkmark20Regular />Custom company branding</span><span><Checkmark20Regular />100 saved projects</span></div>
+      <div className="feature-list"><span><Checkmark20Regular />{reportsUnlimited ? 'Unlimited report runs in this private beta' : '25 report runs per calendar month during beta'}</span><span><Checkmark20Regular />Unwatermarked PDF reports</span><span><Checkmark20Regular />CSV and GeoJSON exports</span><span><Checkmark20Regular />Custom company branding</span><span><Checkmark20Regular />{projectsUnlimited ? 'Unlimited saved projects in this private beta' : '100 saved projects'}</span></div>
       <div className="price">
         {commerceMode === 'stripe' && <><strong>$19<small>/month</small></strong>{data?.plan === 'pro' ? <Button onClick={() => portal.mutate()} icon={<CreditCardPerson24Regular />}>Manage billing</Button> : <Button appearance="primary" onClick={() => checkout.mutate()} disabled={checkout.isPending}>Upgrade with Stripe</Button>}<small>No automatic overage charges</small></>}
         {commerceMode === 'beta_grants' && <><strong>Private beta <small>access</small></strong><Button disabled>{betaAccess || betaDeveloperAccess || developmentAccess ? 'Access enabled' : 'Invitation required'}</Button><small>No payment is collected during beta.</small></>}

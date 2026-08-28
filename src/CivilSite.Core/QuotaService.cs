@@ -7,6 +7,7 @@ public sealed class QuotaService(IReportRepository repository, IClock clock, Com
         var entitlement = await repository.GetEntitlementAsync(userId, cancellationToken);
         var now = clock.UtcNow;
         var isPro = commercePolicy.HasProAccess(entitlement, now);
+        var isUnlimitedBetaDeveloper = commercePolicy.HasUnlimitedBetaDeveloperAccess(entitlement, now);
         var periodStart = isPro && entitlement.CurrentPeriodStart.HasValue
             ? entitlement.CurrentPeriodStart.Value
             : new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
@@ -32,13 +33,15 @@ public sealed class QuotaService(IReportRepository repository, IClock clock, Com
             entitlement.EntitlementSource,
             entitlement.EntitlementSource == EntitlementSources.BetaGrant
                 ? entitlement.AccessEndsAt
-                : entitlement.GraceEndsAt ?? entitlement.CurrentPeriodEnd);
+                : entitlement.GraceEndsAt ?? entitlement.CurrentPeriodEnd,
+            isUnlimitedBetaDeveloper,
+            isUnlimitedBetaDeveloper);
     }
 
     public async Task EnsureReportAllowanceAsync(string userId, CancellationToken cancellationToken)
     {
         var usage = await GetUsageAsync(userId, cancellationToken);
-        if (usage.ReportsUsed >= usage.ReportLimit)
+        if (!usage.ReportsUnlimited && usage.ReportsUsed >= usage.ReportLimit)
         {
             throw new QuotaExceededException($"The {usage.Plan} plan includes {usage.ReportLimit} report runs in this period.");
         }
@@ -47,7 +50,7 @@ public sealed class QuotaService(IReportRepository repository, IClock clock, Com
     public async Task EnsureProjectAllowanceAsync(string userId, CancellationToken cancellationToken)
     {
         var usage = await GetUsageAsync(userId, cancellationToken);
-        if (usage.ProjectsUsed >= usage.ProjectLimit)
+        if (!usage.ProjectsUnlimited && usage.ProjectsUsed >= usage.ProjectLimit)
         {
             throw new ProjectLimitExceededException($"The {usage.Plan} plan includes {usage.ProjectLimit} saved projects.");
         }

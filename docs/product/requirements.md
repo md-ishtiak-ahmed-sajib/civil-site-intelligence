@@ -89,6 +89,7 @@ Status meanings in this document:
 | PDF, CSV, and GeoJSON | ✅ Implemented | PDF is available to both plans; Free PDFs are watermarked. CSV and GeoJSON require Pro. |
 | Offline saved reports | ✅ Implemented | Completed or partial reports and required evidence files can be saved in IndexedDB; new reports and live refreshes are unavailable offline. |
 | Free and Pro entitlements | ✅ Implemented | Effective access is controlled by an explicit commerce mode. Development uses Local Pro. Private beta can use expiring payment-free grants or one configured owner-only Beta Developer entitlement bound to signed External ID email/object-ID claims. The first Store release is Free-only, and Stripe Checkout/portal/webhooks remain implemented but inactive until a later legally supported release. |
+| Owner-unlimited private beta | 🚧 Partially implemented | Secure owner-only Beta Developer Pro is deployed with normal Pro limits. The release branch implements a separate fail-closed unlimited flag that applies only when the exact signed email and immutable object ID match protected beta configuration, but deployment remains pending. API rate limits, provider limits, Azure usage, other users, production, and Store behavior remain unchanged. |
 | Branding | ✅ Implemented | Pro users can add a validated PNG or JPEG company logo for reports. |
 | Account export and deletion | ✅ Implemented | Users can export account data and request cloud/local cleanup. Production deletion and Stripe failure/retry scenarios still require deployed verification. |
 | Accessibility and themes | 🚧 Partially implemented | Keyboard focus, status text and icons, dark mode, forced colors, and reduced motion are implemented. The required manual screen-reader, high-contrast, keyboard, and 200% zoom release review is not signed off. |
@@ -153,8 +154,11 @@ temporarily unavailable.
 - Local Development uses an explicit Local Pro entitlement. The private beta
   can use an expiring `beta_grant` or a configured owner-only
   `beta_developer` entitlement; neither path collects payment. The developer
-  entitlement uses normal Pro quotas and is revoked by configuration mismatch,
-  configuration disablement, account deletion, or retirement of the beta.
+  entitlement currently uses normal Pro quotas and is revoked by configuration
+  mismatch, configuration disablement, account deletion, or retirement of the
+  beta. The locally implemented, not-yet-deployed unlimited option allows only
+  that exact email/object-ID-bound beta developer to bypass application report
+  and project quotas; it does not remove rate limits or external constraints.
 - The first Store release uses `disabled` commerce and exposes only Free access.
 - In a separately approved future `stripe` release, Checkout creates the Pro
   subscription, the customer portal manages it, and signed webhooks are the
@@ -195,7 +199,10 @@ temporarily unavailable.
     beta release channel. Expire invited grants; bind any non-expiring owner
     developer entitlement to the configured exact signed External ID email and
     object ID. Make Stripe endpoints unavailable outside `stripe` mode.
-16. Launch the first Microsoft Store submission in `disabled` commerce mode as
+16. Support an explicit beta-only unlimited owner setting without granting the
+    exception to another email, object ID, invited grant, commerce mode, or
+    release channel. Preserve API/provider rate limits and usage monitoring.
+17. Launch the first Microsoft Store submission in `disabled` commerce mode as
     a Free-only product; a paid release requires separate legal and operational
     approval.
 
@@ -263,15 +270,16 @@ readiness dependency for the application itself.
 The implementation-status record documents local and CI verification of the
 application foundation. That evidence does not automatically cover later
 uncommitted documentation changes. The 15-module product, local development
-mode, contracts, tests, containers,
-infrastructure definitions, and operational runbooks are substantially
-implemented. It is not recorded as deployed to production or submitted to the
-Microsoft Store.
+mode, contracts, tests, containers, infrastructure definitions, and operational
+runbooks are substantially implemented. The private Azure beta has protected
+AirNow/NLR configuration and approved active FHWA/FDOT imports. It is not
+deployed to production or submitted to the Microsoft Store.
 
-Production remains blocked on owner-supplied Azure/configuration inputs,
-current dataset imports, deployed quality testing, source approvals, qualified
-legal/privacy review, civil/environmental interpretation review, Store
-certification, and the seven-day hidden-release soak. See
+The beta still requires deployment of the owner-unlimited change, a post-fix 18-site run,
+accessibility/security/failure/restore/deletion/parity evidence, monitoring and
+source-contract review, and qualified civil/environmental and legal/privacy
+review. Production remains blocked on separate authorization, final hosted
+legal material, Store certification, and the hidden-release soak. See
 [implementation status](../release/implementation-status.md) for the live record.
 
 ## Related Documentation

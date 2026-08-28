@@ -70,7 +70,10 @@ public static class ProductionConfigurationValidator
         string? releaseChannel,
         ICollection<string> missing)
     {
-        if (!configuration.GetValue("BetaDeveloperAccess:Enabled", false)) return;
+        var enabled = configuration.GetValue("BetaDeveloperAccess:Enabled", false);
+        if (configuration.GetValue("BetaDeveloperAccess:Unlimited", false) && !enabled)
+            missing.Add("BetaDeveloperAccess:Unlimited requires BetaDeveloperAccess:Enabled=true");
+        if (!enabled) return;
         if (billingMode != CommerceModes.BetaGrants || releaseChannel != "beta")
             missing.Add("BetaDeveloperAccess:Enabled is restricted to beta_grants on App:ReleaseChannel=beta");
         if (!System.Net.Mail.MailAddress.TryCreate(configuration["BetaDeveloperAccess:Email"], out _))
