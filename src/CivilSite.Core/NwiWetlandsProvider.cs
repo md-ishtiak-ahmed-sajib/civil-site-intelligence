@@ -43,6 +43,9 @@ public sealed class NwiWetlandsProvider(HttpClient client, ProviderOptions optio
         var features = featureDocument.RootElement.TryGetProperty("features", out var featureCollection)
             ? featureCollection.EnumerateArray().Take(100).ToArray()
             : [];
+        // The count and feature queries are separate live requests. If the source changes
+        // between them, never report fewer features than this snapshot actually stores.
+        var reportedCount = Math.Max(totalCount, features.Length);
         var coverageResponse = await QueryPointCountAsync(options.NwiStatusQueryUrl, site, cancellationToken);
         var pointWetlandResponse = await QueryPointCountAsync(options.NwiWetlandsQueryUrl, site, cancellationToken);
         if (features.Length == 0)
@@ -62,7 +65,7 @@ public sealed class NwiWetlandsProvider(HttpClient client, ProviderOptions optio
 
         var observations = new List<Observation>
         {
-            new("mapped_feature_count", "Mapped NWI features intersecting radius", totalCount.ToString(CultureInfo.InvariantCulture), ValueType: "number")
+            new("mapped_feature_count", "Mapped NWI features intersecting radius", reportedCount.ToString(CultureInfo.InvariantCulture), ValueType: "number")
         };
         foreach (var (feature, index) in features.Select((value, index) => (value, index)))
         {
@@ -93,10 +96,11 @@ public sealed class NwiWetlandsProvider(HttpClient client, ProviderOptions optio
             "NWI mapped boundaries use a biological wetland definition and do not establish federal, state, Tribal, or local jurisdiction."
         };
         if (totalCount > features.Length) warnings.Add($"The map/evidence includes the first {features.Length} of {totalCount} returned features.");
+        if (totalCount < features.Length) warnings.Add($"The live count response reported {totalCount}, while the feature response returned {features.Length}; this snapshot records all {features.Length} returned features.");
         var raw = new StringBuilder(featureResponse.Content).AppendLine().Append(countResponse.Content).AppendLine()
             .Append(coverageResponse.Content).AppendLine().Append(pointWetlandResponse.Content).ToString();
         return new ModuleResult(ModuleKey, ModuleStatus.Available,
-            $"NWI maps {totalCount} wetland/deepwater feature{(totalCount == 1 ? string.Empty : "s")} intersecting the screening radius.",
+            $"NWI maps {reportedCount} wetland/deepwater feature{(reportedCount == 1 ? string.Empty : "s")} intersecting the screening radius.",
             observations,
             [ProviderSupport.EvidenceFor("usfws-nwi", "USFWS National Wetlands Inventory", featureUrl, raw,
                 "NWI features intersecting the selected screening-radius envelope", disclaimer: ModuleCatalog.Get(ModuleKey).Disclaimer)],
