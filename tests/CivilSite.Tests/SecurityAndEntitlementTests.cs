@@ -102,7 +102,7 @@ public sealed class SecurityAndEntitlementTests
     }
 
     [Fact]
-    public async Task BetaDeveloperAccess_RequiresMatchingSignedEmailAndObjectIdAndUsesCalendarQuota()
+    public async Task BetaDeveloperAccess_RequiresMatchingSignedClaimsAndUnlimitedFlagIsBetaOnly()
     {
         const string ownerEmail = "owner@example.test";
         const string ownerObjectId = "6ee81882-cb74-4c94-8eac-d19649944761";
@@ -117,6 +117,7 @@ public sealed class SecurityAndEntitlementTests
             ["App:ReleaseChannel"] = "beta",
             ["Billing:Mode"] = "beta_grants",
             ["BetaDeveloperAccess:Enabled"] = "true",
+            ["BetaDeveloperAccess:Unlimited"] = "true",
             ["BetaDeveloperAccess:Email"] = ownerEmail,
             ["BetaDeveloperAccess:ObjectId"] = ownerObjectId
         }).Build();
@@ -151,8 +152,62 @@ public sealed class SecurityAndEntitlementTests
         Assert.Equal("pro", usage.Plan);
         Assert.Equal(25, usage.ReportLimit);
         Assert.Equal(100, usage.ProjectLimit);
+        Assert.False(usage.ReportsUnlimited);
+        Assert.False(usage.ProjectsUnlimited);
         Assert.Equal(new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero), usage.PeriodStart);
         Assert.Equal(new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero), usage.PeriodEnd);
+
+        var unlimitedPolicy = new CommercePolicy(CommerceModes.BetaGrants, false, "beta", ownerObjectId, true);
+        var unlimitedQuota = new QuotaService(repository, new FixedClock(now), unlimitedPolicy);
+        usage = await unlimitedQuota.GetUsageAsync("owner-subject", default);
+        Assert.True(usage.ReportsUnlimited);
+        Assert.True(usage.ProjectsUnlimited);
+        Assert.False(new CommercePolicy(CommerceModes.BetaGrants, false, "production", ownerObjectId, true)
+            .HasUnlimitedBetaDeveloperAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.Disabled, false, "beta", ownerObjectId, true)
+            .HasUnlimitedBetaDeveloperAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.Stripe, false, "beta", ownerObjectId, true)
+            .HasUnlimitedBetaDeveloperAccess(owner, now));
+        Assert.False(new CommercePolicy(CommerceModes.BetaGrants, false, "beta", ownerObjectId, true)
+            .HasUnlimitedBetaDeveloperAccess(new EntitlementDocument
+            {
+                UserId = "invited-user",
+                Plan = "pro",
+                EntitlementSource = EntitlementSources.BetaGrant,
+                AccessEndsAt = now.AddDays(7)
+            }, now));
+
+        for (var index = 0; index < 25; index++)
+        {
+            await repository.CreateReportAsync(new ReportDocument
+            {
+                Id = $"owner-report-{index}",
+                UserId = "owner-subject",
+                ProjectId = "quota-test",
+                Site = new SiteSnapshot(29.7604, -95.3698, 1, "Houston", now),
+                Status = ReportStatus.Complete,
+                CreatedAt = now,
+                UpdatedAt = now,
+                QuotaCredited = true
+            }, default, enqueue: false);
+        }
+        for (var index = 0; index < 100; index++)
+        {
+            await repository.CreateProjectAsync(new ProjectDocument
+            {
+                Id = $"owner-project-{index}",
+                UserId = "owner-subject",
+                Name = $"Project {index}",
+                CreatedAt = now,
+                UpdatedAt = now
+            }, default);
+        }
+
+        var normalQuota = new QuotaService(repository, new FixedClock(now), policy);
+        await Assert.ThrowsAsync<QuotaExceededException>(() => normalQuota.EnsureReportAllowanceAsync("owner-subject", default));
+        await Assert.ThrowsAsync<ProjectLimitExceededException>(() => normalQuota.EnsureProjectAllowanceAsync("owner-subject", default));
+        await unlimitedQuota.EnsureReportAllowanceAsync("owner-subject", default);
+        await unlimitedQuota.EnsureProjectAllowanceAsync("owner-subject", default);
 
         await repository.DeleteAccountAsync("owner-subject", default);
         Assert.False(policy.HasProAccess(await repository.GetEntitlementAsync("owner-subject", default), now));
@@ -217,9 +272,16 @@ public sealed class SecurityAndEntitlementTests
         beta.Configuration["Providers:AirNowApiKey"] = "airnow-test";
         beta.Configuration["Providers:NrelApiKey"] = "nrel-test";
         beta.Configuration["BetaDeveloperAccess:Enabled"] = "true";
+        beta.Configuration["BetaDeveloperAccess:Unlimited"] = "true";
         beta.Configuration["BetaDeveloperAccess:Email"] = "owner@example.test";
         beta.Configuration["BetaDeveloperAccess:ObjectId"] = "6ee81882-cb74-4c94-8eac-d19649944761";
         ProductionConfigurationValidator.Validate(beta);
+
+        beta.Configuration["BetaDeveloperAccess:Enabled"] = "false";
+        Assert.Contains("Unlimited requires BetaDeveloperAccess:Enabled=true",
+            Assert.Throws<InvalidOperationException>(() => ProductionConfigurationValidator.Validate(beta)).Message,
+            StringComparison.Ordinal);
+        beta.Configuration["BetaDeveloperAccess:Enabled"] = "true";
 
         beta.Configuration["BetaDeveloperAccess:ObjectId"] = "not-a-guid";
         Assert.Contains("External ID object GUID",

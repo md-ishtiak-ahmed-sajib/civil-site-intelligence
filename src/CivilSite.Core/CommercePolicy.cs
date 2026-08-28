@@ -24,7 +24,8 @@ public sealed class CommercePolicy
         string mode,
         bool allowDevelopmentEntitlements = false,
         string? releaseChannel = null,
-        string? betaDeveloperObjectId = null)
+        string? betaDeveloperObjectId = null,
+        bool betaDeveloperUnlimited = false)
     {
         if (!CommerceModes.IsSupported(mode))
             throw new ArgumentException("Billing mode must be disabled, beta_grants, or stripe.", nameof(mode));
@@ -33,12 +34,14 @@ public sealed class CommercePolicy
         AllowDevelopmentEntitlements = allowDevelopmentEntitlements;
         ReleaseChannel = releaseChannel;
         BetaDeveloperObjectId = betaDeveloperObjectId;
+        BetaDeveloperUnlimited = betaDeveloperUnlimited;
     }
 
     public string Mode { get; }
     public bool AllowDevelopmentEntitlements { get; }
     public string? ReleaseChannel { get; }
     public string? BetaDeveloperObjectId { get; }
+    public bool BetaDeveloperUnlimited { get; }
     public bool UsesStripe => Mode == CommerceModes.Stripe;
 
     public bool HasProAccess(EntitlementDocument entitlement, DateTimeOffset now)
@@ -69,4 +72,11 @@ public sealed class CommercePolicy
 
         return entitlement.HasStripeProAccess(now);
     }
+
+    public bool HasUnlimitedBetaDeveloperAccess(EntitlementDocument entitlement, DateTimeOffset now) =>
+        BetaDeveloperUnlimited
+        && Mode == CommerceModes.BetaGrants
+        && string.Equals(ReleaseChannel, "beta", StringComparison.Ordinal)
+        && string.Equals(entitlement.EntitlementSource, EntitlementSources.BetaDeveloper, StringComparison.OrdinalIgnoreCase)
+        && HasProAccess(entitlement, now);
 }

@@ -108,6 +108,9 @@ public build configuration and must never contain secrets.
   protected `beta` environment; enable owner developer access only with the
   exact protected email/object ID and `beta_grants` mode. Do not place either
   value in source, logs, reports, or client bundles.
+- [ ] Deploy `BetaDeveloperAccess__Unlimited=true` only with the existing
+  protected owner entitlement, verify the two unlimited usage flags, and prove
+  invited/Free/production identities retain their normal limits.
 - [ ] The production Store deployment omits the beta grant job and uses
   `Billing__Mode=disabled`.
 
@@ -115,8 +118,9 @@ The production API must pass startup validation for these configuration names:
 
 - `ConnectionStrings__Postgres`
 - `App__ReleaseChannel` and `Billing__Mode`
-- `BetaDeveloperAccess__Enabled`, `BetaDeveloperAccess__Email`, and
-  `BetaDeveloperAccess__ObjectId` only for an approved owner Beta Pro rollout
+- `BetaDeveloperAccess__Enabled`, `BetaDeveloperAccess__Email`,
+  `BetaDeveloperAccess__ObjectId`, and `BetaDeveloperAccess__Unlimited` only
+  for an approved owner Beta Pro rollout
 - `Authentication__Authority` and `Authentication__Audience`
 - `App__PublicUrl`
 - `AzureMaps__ClientId`
@@ -194,6 +198,9 @@ release commit and deployed image digests.
   `stripe` release.
 - [ ] Verify PostgreSQL restore, Blob recovery, account deletion, and offline
   cleanup.
+- [ ] Capture the restricted `database-manifest` before/after restore and the
+  successful `blob-recovery-canary` checksum output; neither record may contain
+  user identifiers or artifact paths.
 - [ ] Verify snapshot ID, units, source versions, and SHA-256 parity across the
   UI, static map, PDF, CSV, GeoJSON, evidence artifacts, and offline copy.
 - [ ] Complete keyboard, screen-reader, Windows high-contrast, dark-theme, and

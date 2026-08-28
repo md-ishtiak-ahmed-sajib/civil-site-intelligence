@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
       { module: 'climate', title: 'Climate', group: 'context', sortOrder: 9, provider: 'NOAA', sourceUrl: 'https://www.ncei.noaa.gov/', requiredPlan: 'pro', coverage: 'U.S.', freshness: 'Normals', contextRadiusMiles: 50, description: 'Climate context', disclaimer: 'Preliminary screening only.' },
       { module: 'land_cover', title: 'Land Cover', group: 'context', sortOrder: 14, provider: 'USGS', sourceUrl: 'https://www.mrlc.gov/', requiredPlan: 'pro', coverage: 'U.S.', freshness: 'Annual', contextRadiusMiles: null, description: 'Land cover', disclaimer: 'Preliminary screening only.' },
     ] })
-    if (url.pathname === '/api/v1/usage') return route.fulfill({ json: { plan: 'pro', reportsUsed: 1, reportLimit: 25, projectsUsed: 1, projectLimit: 100, commerceMode: 'beta_grants', entitlementSource: 'beta_developer' } })
+    if (url.pathname === '/api/v1/usage') return route.fulfill({ json: { plan: 'pro', reportsUsed: 1, reportLimit: 25, projectsUsed: 1, projectLimit: 100, commerceMode: 'beta_grants', entitlementSource: 'beta_developer', reportsUnlimited: true, projectsUnlimited: true } })
     if (url.pathname === `/api/v1/reports/${report.id}`) return route.fulfill({ json: { ...report, status: reportStatus } })
     if (url.pathname === `/api/v1/reports/${derivedReportId}`) return route.fulfill({ json: { ...report, id: derivedReportId, derivedFromReportId: report.id, snapshotReason: 'module_retry:climate', modules: { ...report.modules, climate: { ...report.modules.climate, status: 'available', summary: 'Climate source completed in this derived snapshot.' } } } })
     if (url.pathname === `/api/v1/reports/${report.id}/modules/climate/retry` && route.request().method() === 'POST') return route.fulfill({ json: { ...report, id: derivedReportId, derivedFromReportId: report.id, snapshotReason: 'module_retry:climate' } })
@@ -168,4 +168,6 @@ test('developer beta account labels do not imply payment or join words', async (
   await expect(page.getByRole('heading', { name: 'Developer Beta Pro' })).toBeVisible()
   await expect(page.getByText('No payment is collected. This access is available only in the private beta and can be revoked.')).toBeVisible()
   await expect(page.getByText('Private beta access', { exact: true })).toBeVisible()
+  await expect(page.getByText('reports used · Unlimited allowance', { exact: true })).toBeVisible()
+  await expect(page.getByText('Unlimited report runs in this private beta', { exact: true })).toBeVisible()
 })

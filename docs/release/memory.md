@@ -6,246 +6,127 @@ statement here becomes stale.
 
 ## Completed Since Last Update
 
-- Created and reviewed exactly 18 authorized beta reports for the documented
-  golden sites. Nine completed and nine were partial. All entitled national Pro
-  modules ran, confirming that owner-only Developer Beta Pro remains active.
-- Traced the all-site Transportation `no_data` result to the FHWA importer's
-  packed-longitude parser. Both FHWA latitude and longitude fields use the same
-  `1,000,000` degree factor; the old longitude factor placed bridges near
-  8–17 degrees west.
-- Traced the all-site Wetlands `no_data` result to obsolete unqualified NWI
-  fields and missing ArcGIS error-document detection.
-- Implemented, reviewed, and deployed FHWA parsing, qualified/generalized NWI
-  queries, ArcGIS error detection, and Local Context per-subsource failure
-  isolation.
-- Corrected the persistent FHWA import timeout for the beta database, rebuilt
-  the importer from merged `main`, and activated 623,173 usable 2025 bridge
-  records with 1,020 rows skipped for missing required identity/coordinates.
-  The import retained the approved schema and completed atomically.
-- Verified the correction with a quota-free immutable Transportation retry on
-  the historical Houston report. The derived snapshot has a different report
-  ID and returns 10 nearby 2025 FHWA bridge records; the original snapshot is
-  unchanged.
-- Verified the deployed NWI recovery with a quota-free immutable Wetlands retry.
-  Derived Houston snapshot `f0c6b9e0` reports Wetlands as `available`, preserves
-  nine mapped feature records plus authoritative evidence checksum
-  `097b2ef2f27643b8cedc15eb3e027948ad9906c0b36eb9a72f9e9ce8752e5c28`,
-  and leaves both ancestor snapshots unchanged.
-- The live NWI count request reported eight records while the parallel feature
-  request returned nine. A reviewed regression fix now prevents this source
-  race from undercounting stored feature details, records an explicit warning,
-  and is deployed in digest-pinned API/worker revision `0000006`. API live and
-  readiness checks remain healthy, and owner-only Developer Beta Pro remains
-  enabled.
-
-- Activated the reviewed private-beta `beta_grants` configuration. The owner is
-  provisioned as **Developer Beta Pro** from matching signed External ID claims,
-  while Stripe remains disabled. AirNow and NLR credentials are present only as
-  protected beta secrets/Key Vault references.
-- Diagnosed the live blank map as a Content Security Policy error: Azure Maps
-  requests its root `atlas.microsoft.com` host as well as subdomains. The
-  remediation branch now allowlists both, adds a 12-second failure fallback and
-  retry control, and removes the duplicate Static Web Apps configuration.
-- Implemented derived immutable module retries. A retry creates a new report ID,
-  preserves the original snapshot, checksum-verifies copied artifacts, remains
-  quota-free/idempotent, and records its source report and retry reason.
-- Added actionable operation notices, contextual historical-entitlement wording,
-  grouped responsive report navigation, retained compact-navigation accessible
-  names, snapshot lineage, corrected beta wording, and non-mutating provider
-  sorting.
-- Reviewed and activated the current FDOT RCI contract in Azure. The import
-  completed with 102,422 roadway records for version `2026-08-26`; the scheduled
-  job was restored without schema-approval authority.
-- Downloaded and checksum-verified the official FHWA 2025 national bridge file.
-  A full local approval import exposed and corrected the old nationally-unique
-  bridge-key assumption; the state/submitter/federal composite imported 624,170
-  records and skipped 23 rows without usable required coordinates/identity.
-- Merged and deployed the reviewed live-beta remediation from `main` using
-  digest-pinned images. The live CSP now permits the Azure Maps apex host and
-  subdomains, the interactive Houston basemap renders in Edge, and the map
-  fallback, immutable retry, operation-error, historical-entitlement,
-  responsive-navigation, snapshot-lineage, and beta-wording fixes are live.
-- Ran the Azure migration job, staged the official FHWA file through managed
-  identity, deliberately approved schema checksum
-  `5717bb34ca635c4ba2c14a32e678e17399fd4b80abddf84b301399d3131c0001`, and
-  activated 624,170 bridges with 23 skipped rows. The persistent NBI job was
-  then restored without schema-approval authority.
-- Verified the deployed PWA and API after rollout: public/legal routes and API
-  liveness/readiness return HTTP 200, Developer Beta Pro is active, the old
-  Houston report explains historical Pro omissions, the map renders road tiles
-  and attribution, and navigation retains accessible names at 1120 and 780 px.
-- Expanded Playwright/axe coverage to nine passing scenarios. The suite now
-  asserts map-token failure fallback/retry, forced-colors plus reduced-motion
-  behavior, compact navigation, offline evidence, immutable derived retry, and
-  Developer Beta wording. The reviewed spacing fix keeps “Private beta access”
-  readable in the deployed Account bundle.
-- Merged the final validation change to `main` and completed beta deployment
-  workflow run `33058831271`. Its infrastructure what-if/deployment and PWA
-  build/deployment jobs passed. API liveness/readiness and all five hosted
-  application/legal routes returned HTTP 200 after rollout.
-- Updated pinned workflow dependencies to the official Node 24 action releases:
-  `actions/checkout` 7.0.1, `actions/setup-node` 7.0.0, `azure/login` 3.0.2,
-  and `pnpm/action-setup` 6.0.10. Pins remain immutable commit SHAs.
-
-- Implemented owner-only Beta Developer Pro in the repository. The API
-  provisions it idempotently only when signed External ID email, immutable
-  object ID, issuer, audience, and `access_as_user` scope match protected beta
-  configuration. The entitlement uses normal Pro quotas and is ignored in
-  production, `disabled`, and `stripe` modes.
-- Added nullable entitlement object-ID persistence and an EF migration,
-  fail-closed API/worker validation, protected Bicep/workflow inputs, Account
-  page labeling, and policy/provisioning/migration tests. The exact owner email
-  and immutable External ID object ID are now present only as protected beta
-  environment secrets.
-- Updated the solar adapter and source metadata from the retired
-  `developer.nrel.gov` host to the official `developer.nlr.gov` PVWatts v8
-  service while retaining the existing `Nrel*` configuration names for
-  backward compatibility. A live public `DEMO_KEY` probe returned the expected
-  12-month Houston resource series.
-- Merged the External ID authority/scope changes after all CI and security
-  checks passed, deployed the PWA, and verified owner password/email-code MFA
-  sign-in against the live beta API.
-- With explicit approval, removed only six failed-attempt location-bound Azure
-  resources and recreated the workload network, PostgreSQL, private Blob
-  endpoint, Container Apps environment, and workloads in Central US. Shared
-  ACR, Maps, Static Web Apps, identity, monitoring, Key Vault, Service Bus, and
-  other resources were preserved.
-- Ran the database migration job successfully and deployed digest-pinned API,
-  worker, PDF, migration, import, and release-operations images. The beta now
-  uses owner-only `beta_grants`; Stripe remains disabled.
-- Corrected deployed JWT scope handling, changed the worker runtime to include
-  the ASP.NET shared framework, fixed source-contract JSON lifetime handling,
-  and isolated Transportation provider EF work from the report repository
-  context. Each fix passed all required pull-request checks before merge.
-- Verified API liveness/readiness, exact-origin CORS, invalid-token rejection,
-  disabled demo authentication, an authenticated Houston report, static map,
-  offline save, PDF generation, and Toronto rejection without quota use.
+- Deployed the reviewed map/report remediation from `main`. Azure Maps renders
+  in Edge with a bounded fallback and retry control; module retry creates a new
+  immutable snapshot; operation errors, historical entitlements, snapshot
+  lineage, and grouped responsive navigation are live.
+- Activated protected `beta_grants` configuration. The owner receives
+  **Developer Beta Pro** only when the signed External ID email and immutable
+  object ID match protected configuration. Stripe remains disabled.
+- Activated FDOT RCI version `2026-08-26` with 102,422 roadway records and the
+  approved FHWA 2025 import with 624,170 bridge records and 23 skipped invalid
+  rows. Persistent import jobs no longer have schema-approval authority.
+- Ran the authorized 18-site diagnostic matrix. Nine reports completed and nine
+  were partial; every entitled national Pro module ran. This was diagnostic
+  evidence, not the required post-fix release rerun.
+- Corrected FHWA packed-longitude parsing, NWI field/error handling, and Local
+  Context subsource isolation. Quota-free Houston retries confirmed 10 nearby
+  FHWA bridges and nine NWI features without changing ancestor snapshots.
+- Corrected the live NWI eight-count/nine-feature race so future snapshots
+  report at least the number of stored feature details and warn when the two
+  authoritative responses disagree.
+- Related pull-request CI/security checks, deployment what-if, and rollout
+  completed successfully. The digest-pinned beta API and worker are healthy.
+- Implemented the approved owner-only unlimited-beta policy on the current
+  release branch. It adds fail-closed `BetaDeveloperAccess__Unlimited`
+  configuration, explicit usage flags, server-side quota bypass only for the
+  configured `beta_developer`, and accurate Account/Projects/Shell wording.
+  Local deterministic, browser, contract, Bicep, container, and dependency
+  checks pass; this change is not yet deployed.
+- Added restricted `database-manifest` and `blob-recovery-canary` release
+  operations. They expose no public endpoint or user identifiers and still
+  require the beta `beta_grants` job identity. Deployed recovery validation has
+  not yet run.
 
 ## Current Status
 
-The private Azure beta remains deployed and usable at
+The private Azure beta is usable at
 `https://happy-field-07fb5640f.7.azurestaticapps.net`. Shared resources remain
-in East US/East US 2 and the location-bound workload is healthy in Central US.
-The owner can sign in, the API and worker are running, PostgreSQL/PostGIS,
-Service Bus, private Blob access, PDF rendering, telemetry, and migration jobs
-are provisioned, and all 18 authorized golden-site reports were processed.
+in East US/East US 2, while the location-bound workload runs in Central US.
+PostgreSQL/PostGIS, Service Bus, private Blob access, PDF rendering, telemetry,
+managed identities, migrations, and imported FHWA/FDOT datasets are active.
 
-This is a disposable private beta, not production. Owner-only Developer Beta Pro
-is live with normal Pro quotas and no payment collection. The matrix confirmed
-that entitled Pro providers run for the owner. Older reports retain their
-historical statuses because snapshots are immutable. Corrected FHWA 2025 and
-FDOT version `2026-08-26` are active in Azure. A targeted Houston retry verifies
-that Transportation now uses the corrected bridge coordinates, and a second
-derived retry verifies that NWI Wetlands returns live mapped evidence. The
-interactive map CSP fix and responsive remediation are live. Partner Center contains an
-incomplete private draft; nothing has been submitted or published.
+This is a disposable private beta, not production. Owner-only Developer Beta
+Pro currently has normal Pro limits of 25 report runs per calendar month and
+100 projects, with no payment collection. The secure beta-only unlimited
+report/project exception is implemented and locally verified on
+`codex/complete-live-beta-remediation`, but it is not deployed. Older reports
+retain their historical statuses because snapshots are immutable. Partner
+Center contains an incomplete private draft; nothing has been submitted or
+published.
 
-The Azure portal showed USD $199.78 trial credit remaining, expiring September
-21, 2026. Pay-as-you-go is not enabled and must not be enabled during beta
+The Azure trial expires September 21, 2026. Pay-as-you-go must not be enabled
 without explicit financial approval.
 
 ## Current Work
 
-- Deliberately review pending local-source contracts. TxDOT's two configured
-  official services currently report that they are not started; no replacement
-  may be accepted automatically.
-- Run the remaining accessibility, load, provider-failure, cross-user, restore,
-  deletion, and checksum-parity validation against the deployed image digests.
-- Validate and enable log-query alerts only after their KQL tables/queries are
-  confirmed. Complete source, civil/environmental, privacy, and legal review.
-- Finish Partner Center URLs, screenshots, package, protected certification
-  credential, certification, private release, and seven-day soak only after a
-  separate production approval.
+- Review and merge the locally verified owner-only unlimited beta change, then
+  deploy it without weakening signed email/object-ID binding, API rate limits,
+  other plans, production, or Store behavior.
+- After deployment, run the post-fix 18-site matrix and verify
+  PDF/CSV/GeoJSON/static-map/offline checksum parity and performance targets.
+- Create the approved temporary Free identity for deployed cross-user,
+  deletion, and offline-cleanup validation.
+- Complete manual accessibility, injected provider-failure, temporary database
+  restore, Blob recovery, telemetry-redaction, and monitoring-alert validation.
+- Review pending local-source contracts. TxDOT's configured services remain
+  unavailable and must not be replaced automatically.
+- Complete source, civil/environmental, privacy, and legal review. Production,
+  Store certification, and publication require separate authorization.
 
 ## Next Task
 
-Complete the remaining manual keyboard, screen-reader, Windows high-contrast,
-dark-theme, and 200% zoom review against the deployed private beta and record
-the evidence without creating another full report.
+Review, merge, and deploy the locally verified owner-only unlimited
+private-beta report/project exception. Do not start the post-fix 18-site rerun
+until that deployment is verified.
 
 ## Important Changes
 
-- Hosting decision: use Azure-generated `*.azurestaticapps.net` and
-  `*.azurecontainerapps.io` HTTPS origins. A purchased custom domain is optional.
-- Commerce contract: `App__ReleaseChannel`, `Billing__Mode`, and
-  `VITE_BILLING_MODE` are mandatory release controls. The current private beta
-  uses `beta_grants`; the first Store release remains `disabled`.
-  Its owner-only `beta_developer` entitlement additionally requires protected
-  `BetaDeveloperAccess__Enabled`, `Email`, and `ObjectId` values that match the
-  signed token. Stripe remains dormant.
-- Infrastructure contract: `publicWebOrigin` is optional; Bicep derives it from
-  the Static Web Apps `defaultHostname` when absent. `azureMapsAccountName` and
-  `staticWebAppSku=Free` preserve the existing beta resources.
-- Azure Maps remains in East US, shared resources remain in East US 2, and the
-  VNet/PostgreSQL/Container Apps workload uses Central US because the trial did
-  not expose PostgreSQL Flexible Server versions in East US 2.
-- Release images are tagged with the merged `main` commit and recorded by
-  SHA-256 digest in the ignored restricted release record.
-- Deployment authentication decision: GitHub's `beta` environment uses a
-  federated Azure credential restricted to the environment and `main`, with
-  Azure access limited to the beta resource group. No client secret is used.
-- External ID decision: the API uses the versioned tenant authority and client-
-  ID audience; the SPA uses the friendly CIAM authority and allowlists the GUID
-  issuer host. API/SPA registrations have no credentials, and the API accepts
-  only tokens carrying delegated `access_as_user`.
-- Provider endpoint decision: PVWatts v8 now uses `developer.nlr.gov`; the
-  previous NREL domain was retired in May 2026. Existing `Nrel*` configuration
-  names remain stable to avoid breaking protected deployment configuration.
-- Beta MFA decision: Security Defaults is disabled only in the beta External ID
-  tenant and is replaced by the enabled `CSI Beta - Require MFA` Conditional
-  Access policy for all users of only Civil Site Intelligence Web.
-- Store-release control: the initial draft is private, U.S.-only, Free-only,
-  not discoverable, and held from publishing until the publisher selects
-  `Publish now` after certification.
-- The report API remains backward compatible. Entitlement persistence adds a
-  nullable immutable External ID object-ID field; a new EF migration applies the
-  column and unique index without changing report contracts.
-- Module retry is an immutable derivation, not an in-place update. Report JSON
-  now has nullable `derivedFromReportId` and `snapshotReason`; unchanged evidence
-  files are copied only after SHA-256 verification. No relational migration is
-  needed for these JSON fields.
-- The NBI job can read an existing private Blob or download an allowlisted
-  official FHWA ZIP from `www.fhwa.dot.gov`, extract exactly one data file, and
-  stage it through managed identity to private Blob Storage before import.
-- Parallel database reads performed by providers must use
-  `IDbContextFactory<CivilSiteDbContext>` rather than the report repository's
-  scoped context. Source-contract schema fields must be materialized while the
-  owning `JsonDocument` is alive.
-- FHWA `LAT_016` and `LONG_017` use packed degrees/minutes/seconds with a
-  `1,000,000` degree factor for both fields. Longitude is stored west-negative.
-- ArcGIS error documents are source failures, never evidence of `no_data`.
-  NWI currently requires qualified `Wetlands.*` output fields and bounded
-  geometry generalization for reliable radius queries. Because its count and
-  feature queries are separate live requests, a snapshot reports at least the
-  number of feature records it actually stores and warns when the responses
-  differ.
-- Local Context isolates every subsource exception. Source endpoint or schema
-  changes remain unavailable until the pinned contract is deliberately reviewed.
+- Commerce modes remain explicit: `beta_grants` for the private beta,
+  `disabled` for the first Free Store release, and dormant `stripe` support for
+  a separately approved future release.
+- Current owner access requires protected `BetaDeveloperAccess__Enabled`,
+  `Email`, and `ObjectId` values matching signed External ID claims. Production,
+  `disabled`, and `stripe` modes ignore the entitlement.
+- `BetaDeveloperAccess__Unlimited` and the backward-compatible
+  `reportsUnlimited`/`projectsUnlimited` `UsageSummary` fields are implemented
+  locally. Only the configured beta developer may bypass application quotas;
+  API/provider limits and Azure usage monitoring remain. Deployment is pending.
+- Restricted `database-manifest` and `blob-recovery-canary` commands emit only
+  non-sensitive aggregate counts/checksums and create no public administrative
+  endpoint. Their Azure execution remains pending.
+- Module retry is an immutable, quota-free derivation. It records
+  `derivedFromReportId` and `snapshotReason` and copies unchanged artifacts only
+  after SHA-256 verification.
+- The interactive map obtains a short-lived token from the API and loads Azure
+  Maps directly. The CSP allows the Azure Maps root and subdomain hosts, and a
+  failed map must leave a usable coordinate/radius fallback.
+- FHWA coordinates use a `1,000,000` packed-degree factor for both latitude and
+  longitude; longitude is west-negative. ArcGIS error documents are provider
+  failures, never evidence of `no_data`.
+- Local Context isolates subsource failures. Endpoint/schema changes remain
+  unavailable until deliberately reviewed.
+- ACR Tasks is unavailable on the trial subscription; the verified fallback is
+  a local non-root Docker build followed by authenticated ACR push and
+  digest-pinned deployment.
 
 ## Known Issues
 
-- ACR Tasks is disabled for this trial subscription (`TasksOperationsNotAllowed`).
-  The verified fallback is local Docker build plus authenticated push to ACR.
-- The corrected FHWA import and targeted Houston Transportation retry are live.
-  Targeted Houston Wetlands also returns live NWI evidence. Its pre-count-fix
-  derived snapshot correctly remains immutable with the observed eight-versus-
-  nine summary/detail mismatch; future snapshots use the deployed reconciliation
-  rule. The original 18 matrix snapshots retain their historical results.
-- TxDOT roadway/project endpoints return `Service ... not started`. Several
-  other pilot contracts remain pending or degraded and require manual review.
-- Source-monitor network timeouts remain isolated and expected when official
-  endpoints are slow. Log-query alerts are still disabled pending deliberate
-  KQL validation.
-- The Partner Center draft is intentionally incomplete. Hosted legal URLs,
-  real screenshots, a package, and a protected certification account require a
-  separately approved production release candidate. Partner Center already
-  reports the IARC rating step complete.
-- The trial credit expiry is a time limit. Do not upgrade billing without the
-  publisher's explicit approval at that time.
-- The targeted Transportation and Wetlands checks pass. Accessibility,
-  load/security/failure,
-  billing, deletion, backup/restore, checksum parity, professional/legal review,
-  Store certification, and the seven-day soak remain incomplete.
+- The deployed owner developer entitlement still enforces 25 monthly reports
+  and 100 projects. The verified source fix has not yet been merged or deployed.
+- The original diagnostic matrix retains its historical pre-fix Transportation
+  and Wetlands results. A complete post-fix matrix has not run.
+- A pre-count-fix Wetlands snapshot correctly remains immutable with its
+  observed eight-summary/nine-detail mismatch; future snapshots use the
+  deployed reconciliation rule.
+- TxDOT roadway/project endpoints report that their services are not started.
+  Other pending/degraded local contracts require deliberate review.
+- Source-monitor network timeouts remain isolated. Log-query alerts are still
+  disabled pending KQL validation.
+- Accessibility, load/security/failure, cross-user, deletion, backup/restore,
+  checksum parity, professional/legal review, Store certification, and soak
+  evidence remain incomplete.
+- The trial expiry is a time limit. Do not upgrade billing automatically.
 
 ## Key References
 

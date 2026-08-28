@@ -39,6 +39,11 @@ on:
         required: true
         default: false
         type: boolean
+      enable_beta_developer_unlimited_access:
+        description: Remove app report/project quotas only for the protected beta developer
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -108,6 +113,9 @@ jobs:
             if (-not [guid]::TryParse($env:BETA_DEVELOPER_OBJECT_ID, [ref]$developerObjectId)) { throw 'The protected beta developer object ID is not a GUID.' }
             try { [void][System.Net.Mail.MailAddress]::new($env:BETA_DEVELOPER_EMAIL) } catch { throw 'The protected beta developer email is invalid.' }
           }
+          if ([System.Convert]::ToBoolean('${{ inputs.enable_beta_developer_unlimited_access }}') -and -not [System.Convert]::ToBoolean('${{ inputs.enable_beta_developer_access }}')) {
+            throw 'Unlimited beta developer access requires the protected beta developer entitlement.'
+          }
           if ('${{ inputs.billing_mode }}' -eq 'stripe') {
             $stripeMissing = 'STRIPE_KEY','STRIPE_WEBHOOK','STRIPE_PRICE','AIRNOW_KEY','NREL_KEY' | Where-Object { -not (Get-Item "env:$_").Value }
             if ($stripeMissing) { throw "Stripe release inputs are missing: $($stripeMissing -join ', ')." }
@@ -157,6 +165,7 @@ jobs:
             airNowApiKey = $env:AIRNOW_KEY
             nrelApiKey = $env:NREL_KEY
             enableBetaDeveloperAccess = [System.Convert]::ToBoolean('${{ inputs.enable_beta_developer_access }}')
+            enableBetaDeveloperUnlimitedAccess = [System.Convert]::ToBoolean('${{ inputs.enable_beta_developer_unlimited_access }}')
             betaDeveloperEmail = $env:BETA_DEVELOPER_EMAIL
             betaDeveloperObjectId = $env:BETA_DEVELOPER_OBJECT_ID
             stripeSecretKey = $env:STRIPE_KEY

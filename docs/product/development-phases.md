@@ -13,13 +13,15 @@ product, PWA, API, worker,
 persistence, exports, offline records, billing foundation, infrastructure code,
 and release runbooks are substantially implemented.
 
-The disposable Free-only Azure beta is deployed: shared resources remain in
-East US/East US 2, the location-bound application stack runs in Central US, and
-owner authentication plus an initial report/PDF/offline/U.S.-rejection smoke
-test passed. The app is not deployed to production and nothing is published
-through the Microsoft Store. The active phase remains production and release
-validation. See [implementation status](../release/implementation-status.md)
-for the current operational record.
+The disposable private Azure beta is deployed: shared resources remain in East
+US/East US 2, the location-bound application stack runs in Central US, and
+owner authentication plus initial report, PDF, offline, and U.S.-rejection
+smoke tests passed. The owner has Developer Beta Pro without payment while
+Stripe remains disabled. The app is not deployed to production and nothing is
+published through the Microsoft Store. The active phase remains production and
+release validation. See
+[implementation status](../release/implementation-status.md) for the current
+operational record.
 
 ## Completed Phases
 
@@ -106,6 +108,9 @@ contain production URLs, retention, legal, source, or professional approvals.
 - Added repository support for a non-expiring, owner-only Beta Developer Pro
   entitlement. It uses normal Pro quotas and requires exact signed/configured
   External ID email and immutable object-ID claims in beta `beta_grants` mode.
+- The later-approved owner-only unlimited beta exception is Phase 6 work. It was
+  not part of this completed phase; its source implementation is locally
+  verified, but review and deployment remain open.
 
 ## Current Phase
 
@@ -113,10 +118,11 @@ contain production URLs, retention, legal, source, or professional approvals.
 
 **🚧 In progress / externally blocked**
 
-Repository-controlled implementation is substantially complete and the
-Free-only Azure beta application stack is running. The remaining work depends
-on current data imports, optional Pro-provider credentials, broader deployed
-evidence, and qualified reviewers.
+Repository-controlled implementation is substantially complete and the private
+Azure beta application stack is running with owner-only Developer Beta Pro.
+The remaining work includes the approved unlimited-owner change, broader
+deployed evidence, ongoing source-contract review, production inputs, and
+qualified reviewers.
 
 Confirmed current work:
 
@@ -127,10 +133,13 @@ Confirmed current work:
 - Validate backups/restore, monitoring and gated log-query alerts, and the
   complete private-network and cross-user security behavior in the deployed
   Central US workload.
-- Import and approve current FHWA NBI/SNBI and FDOT records with version and
-  checksum provenance.
-- Execute the documented 18-site matrix across every module and pilot region,
-  plus international rejection and injected failure scenarios.
+- Keep the approved FHWA 2025 and FDOT 2026-08-26 imports active with version
+  and checksum provenance. AirNow and NLR beta inputs are deployed. Scheduled
+  source changes must continue to fail closed until deliberately approved.
+- Review and deploy the locally implemented owner-only unlimited beta
+  exception, then rerun the documented 18-site matrix against the corrected
+  Transportation and Wetlands behavior. Retain international rejection and
+  injected failure scenarios.
 - Complete manual keyboard, screen-reader, forced-colors, dark-theme, and 200%
   zoom testing; deployed performance/load, provider-failure, cross-user,
   billing, deletion, report/evidence/checksum consistency, static-map delivery,
@@ -168,10 +177,12 @@ work is release-critical:
 - The Free-tier PWA and digest-pinned API/worker/PDF application stack are
   deployed and an initial authenticated Free-report smoke test passed.
   Production resources/OIDC remain intentionally absent.
-- FHWA/FDOT imports, AirNow/NLR Beta Pro inputs,
-  full monitoring-alert validation, and production configuration are not complete.
-- The 18-site, manual accessibility, deployed load/security/failure, and restore
-  records are incomplete.
+- FHWA/FDOT imports and protected AirNow/NLR beta inputs are deployed. The
+  owner-only unlimited beta deployment, full monitoring-alert validation, and
+  production configuration are not complete.
+- The initial 18-site diagnostic run is recorded, but the post-fix 18-site
+  rerun, manual accessibility review, deployed load/security/failure tests, and
+  restore records are incomplete.
 - Source contracts and civil/environmental interpretations are not signed off.
 - Privacy, terms, retention, international processing, billing/refund, and
   liability material needs qualified review and final hosted URLs.

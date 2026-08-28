@@ -41,6 +41,8 @@ param airNowApiKey string = ''
 param nrelApiKey string = ''
 @description('Enable permanent owner-only Pro access in the private beta. Never enable this in production.')
 param enableBetaDeveloperAccess bool = false
+@description('Remove application report and project quotas only for the configured private-beta developer. Requires enableBetaDeveloperAccess.')
+param enableBetaDeveloperUnlimitedAccess bool = false
 @secure()
 @description('Exact verified email claim for the beta developer account.')
 param betaDeveloperEmail string = ''
@@ -477,6 +479,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           ] : [],
           betaDeveloperAccessActive ? [
             { name: 'BetaDeveloperAccess__Enabled', value: 'true' }
+            { name: 'BetaDeveloperAccess__Unlimited', value: string(enableBetaDeveloperUnlimitedAccess) }
             { name: 'BetaDeveloperAccess__Email', secretRef: 'beta-developer-email' }
             { name: 'BetaDeveloperAccess__ObjectId', secretRef: 'beta-developer-object-id' }
           ] : [])
@@ -536,6 +539,7 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'Providers__NrelApiKey', secretRef: 'nrel-api-key' }
         ] : [], betaDeveloperAccessActive ? [
           { name: 'BetaDeveloperAccess__Enabled', value: 'true' }
+          { name: 'BetaDeveloperAccess__Unlimited', value: string(enableBetaDeveloperUnlimitedAccess) }
           { name: 'BetaDeveloperAccess__Email', secretRef: 'beta-developer-email' }
           { name: 'BetaDeveloperAccess__ObjectId', secretRef: 'beta-developer-object-id' }
         ] : [])
@@ -704,15 +708,18 @@ resource releaseOps 'Microsoft.App/jobs@2024-03-01' = if (billingMode == 'beta_g
         name: 'release-ops'
         image: releaseOpsImage
         env: [
+          { name: 'AZURE_CLIENT_ID', value: workerIdentity.properties.clientId }
           { name: 'ConnectionStrings__Postgres', secretRef: 'postgres-connection' }
           { name: 'App__ReleaseChannel', value: environmentName }
           { name: 'Billing__Mode', value: billingMode }
+          { name: 'Storage__ServiceUri', value: storage.properties.primaryEndpoints.blob }
+          { name: 'Storage__Container', value: 'reports' }
         ]
         resources: { cpu: json('0.25'), memory: '0.5Gi' }
       }]
     }
   }
-  dependsOn: [workerKeyVaultAccess, workerAcrPull]
+  dependsOn: [workerKeyVaultAccess, workerBlobAccess, workerAcrPull]
 }
 
 resource nbiImport 'Microsoft.App/jobs@2024-03-01' = if (nbiImportConfigured) {

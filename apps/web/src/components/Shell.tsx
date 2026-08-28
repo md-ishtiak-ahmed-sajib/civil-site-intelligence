@@ -24,6 +24,7 @@ export function Shell({ children, theme }: { children: ReactNode; theme: { isDar
   const account = getCurrentAccount()
   const developerBeta = usage.data?.commerceMode === 'beta_grants' && usage.data?.entitlementSource === 'beta_developer' && usage.data?.plan === 'pro'
   const invitedBeta = usage.data?.commerceMode === 'beta_grants' && usage.data?.entitlementSource === 'beta_grant' && usage.data?.plan === 'pro'
+  const unlimitedDeveloperBeta = developerBeta && usage.data?.reportsUnlimited === true
   const displayName = account?.name ?? 'Demo Consultant'
   const initials = displayName.split(/\s+/).map(value => value[0]).join('').slice(0, 2).toUpperCase()
   const current = location.pathname.startsWith('/app/report/')
@@ -40,7 +41,7 @@ export function Shell({ children, theme }: { children: ReactNode; theme: { isDar
         </NavLink>)}
       </nav>
       <div className="rail-footer">
-        <div className="plan-tile"><span>{usage.data?.billingStatus === 'development' ? 'LOCAL PRO TEST' : developerBeta ? 'DEVELOPER BETA PRO' : invitedBeta ? 'PRIVATE BETA ACCESS' : usage.data?.plan === 'pro' ? 'PRO PLAN' : 'FREE PLAN'}</span><strong>{developerBeta || invitedBeta ? `Monthly beta allowance · ${usage.data?.reportLimit ?? 25} reports` : `${usage.data?.reportLimit ?? 2} reports / period`}</strong><NavLink to="/app/account">View plan</NavLink></div>
+        <div className="plan-tile"><span>{usage.data?.billingStatus === 'development' ? 'LOCAL PRO TEST' : developerBeta ? 'DEVELOPER BETA PRO' : invitedBeta ? 'PRIVATE BETA ACCESS' : usage.data?.plan === 'pro' ? 'PRO PLAN' : 'FREE PLAN'}</span><strong>{unlimitedDeveloperBeta ? 'Unlimited private beta allowance' : developerBeta || invitedBeta ? `Monthly beta allowance · ${usage.data?.reportLimit ?? 25} reports` : `${usage.data?.reportLimit ?? 2} reports / period`}</strong><NavLink to="/app/account">View plan</NavLink></div>
         <div className="profile"><span className="avatar">{initials}</span><span><strong>{displayName}</strong><small>Individual workspace</small></span></div>
       </div>
     </aside>

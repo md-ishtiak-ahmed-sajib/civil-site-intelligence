@@ -1852,6 +1852,14 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "reportsUnlimited": {
+            "type": "boolean",
+            "default": false
+          },
+          "projectsUnlimited": {
+            "type": "boolean",
+            "default": false
           }
         }
       }

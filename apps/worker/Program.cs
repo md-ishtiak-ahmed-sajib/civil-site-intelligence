@@ -17,7 +17,9 @@ builder.Services.AddSingleton(provider => new CommercePolicy(
     provider.GetRequiredService<IConfiguration>()["App:ReleaseChannel"],
     provider.GetRequiredService<IConfiguration>().GetValue("BetaDeveloperAccess:Enabled", false)
         ? provider.GetRequiredService<IConfiguration>()["BetaDeveloperAccess:ObjectId"]
-        : null));
+        : null,
+    provider.GetRequiredService<IConfiguration>().GetValue("BetaDeveloperAccess:Enabled", false)
+        && provider.GetRequiredService<IConfiguration>().GetValue("BetaDeveloperAccess:Unlimited", false)));
 if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
 {
     builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics

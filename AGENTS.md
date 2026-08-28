@@ -37,7 +37,7 @@ app builds an evidence-based report from authoritative U.S. public sources.
 | Shared core | `src/CivilSite.Core` | Domain contracts, persistence, provider adapters, quotas, evidence, exports, and report processing |
 | PDF renderer | `apps/pdf-renderer` | Isolated Playwright/Chromium PDF service |
 | Data tools | `tools` | OpenAPI export plus FHWA and FDOT ingestion tools |
-| Release operations | `tools/CivilSite.ReleaseOps` | Restricted expiring Pro grants for the private beta only |
+| Release operations | `tools/CivilSite.ReleaseOps` | Restricted beta grants plus aggregate database and Blob-recovery validation |
 | Automated tests | `tests` | .NET deterministic/live tests and Playwright browser tests |
 | Infrastructure | `infra` | Azure Bicep templates and operational resources |
 | Documentation | `docs` | Indexed product, engineering, operations, quality, release, and legal records |

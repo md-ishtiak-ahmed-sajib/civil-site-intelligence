@@ -92,13 +92,31 @@ The template provisions the service boundary. Complete these controlled post-dep
    <ISO-8601 UTC>`; those grants must expire within 30 days. The owner-only
    developer entitlement is instead provisioned after sign-in only when its
    enabled flag, exact email, and immutable External ID object ID are supplied
-   through protected deployment configuration. It has normal Pro quotas, is
-   deleted with the account, and is ignored outside beta `beta_grants`. Use
+   through protected deployment configuration. It has normal Pro quotas unless
+   the separately reviewed `BetaDeveloperAccess__Unlimited=true` setting is
+   enabled. That setting removes only application report/project quotas for the
+   configured developer; API/provider limits and Azure monitoring remain. The
+   entitlement is deleted with the account and ignored outside beta
+   `beta_grants`. Use
    `billingMode=disabled` for the first Store production release. Do not supply
    Stripe configuration for either release.
 7. Start the one-time `db-migrate` Container Apps Job before deploying new API/worker revisions. For FHWA, either supply an already staged private `nbiImportBlobUri`, or supply the exact allowlisted official `nbiSourceZipUrl` plus `nbiStagingBlobUri`; the VNet-connected NBI job downloads only from `www.fhwa.dot.gov/bridge/nbi/`, extracts exactly one delimited file, and stages it through managed identity because Blob public access is disabled. Review the headers and composite record identity, then deliberately start the first import with `nbiApproveSchema=true`. Immediately redeploy/restore the job with approval false. Review the FDOT metadata and field contract, then run `CivilSite.FdotIngest --approve-schema` once before enabling Florida; Azure schedules later runs without approval authority for Monday 04:00 UTC.
 8. Verify the declared 14-day PostgreSQL backups, access policy, restore test, and PostGIS extension. The initial template must still pass the subscription's network/security review before production.
 9. Confirm the Bicep-created USD $100 monthly resource-group budget and notifications at 50%, 80%, and 100%, or deliberately deploy a different publisher-approved limit.
+
+The beta-only release-operations job also provides two restricted validation
+commands. Run them only from the VNet-connected job identity and retain their
+non-sensitive JSON output with the release evidence:
+
+```powershell
+az containerapp job start --resource-group <resource-group> --name <release-ops-job> --container-name release-ops --args database-manifest
+az containerapp job start --resource-group <resource-group> --name <release-ops-job> --container-name release-ops --args blob-recovery-canary
+```
+
+`database-manifest` emits aggregate counts and approved dataset/schema
+checksums without user or record IDs. `blob-recovery-canary` creates, deletes,
+recovers, verifies, and deletes only its own random 32-byte object using Blob
+versions. It does not restore or alter user artifacts.
 
 Report creation writes the immutable snapshot and dispatch record atomically. The API outbox dispatcher publishes to Service Bus with the report ID as the duplicate-detection key, and the worker conditionally claims each queued report before processing. When Service Bus is not configured, local development uses the same reports table through the in-process worker.
 
@@ -109,7 +127,7 @@ Report creation writes the immutable snapshot and dispatch record atomically. Th
 | `AZURE_SHARED_LOCATION` / `AZURE_WORKLOAD_LOCATION` | protected release workflow | Shared-resource region and VNet/PostgreSQL/Container Apps region; beta uses `eastus2` and `centralus` respectively |
 | `App__ReleaseChannel` | API, worker, release operations | `beta` or `production`; prevents beta grants in production |
 | `Billing__Mode` / `VITE_BILLING_MODE` | API, worker, PWA | `beta_grants` for private beta, `disabled` for first Store release, or separately approved `stripe` |
-| `BetaDeveloperAccess__Enabled` / `Email` / `ObjectId` | API, worker | Optional owner-only private-beta entitlement; protected email/object ID must match signed External ID claims exactly |
+| `BetaDeveloperAccess__Enabled` / `Email` / `ObjectId` / `Unlimited` | API, worker | Optional owner-only private-beta entitlement; protected email/object ID must match signed External ID claims exactly. `Unlimited` is beta-only and removes application report/project quotas only for that developer. |
 | `ConnectionStrings__Postgres` | API, worker | TLS PostgreSQL connection |
 | `Authentication__Authority` / `Audience` | API | Versioned External ID authority and API client-ID audience |
 | `AzureMaps__ClientId` | API | Entra-backed map token issuance |
@@ -151,9 +169,9 @@ a future `stripe` release.
 
 ## Launch blockers tracked in this beta
 
-- Obtain, approve, and import the current FHWA and FDOT datasets. Resolve the
-  owner's immutable External ID object ID and obtain AirNow/NLR keys before
-  the reviewed owner-only Beta Pro deployment.
+- Keep the approved FHWA/FDOT imports and protected AirNow/NLR inputs active.
+  Review and deploy the owner-only unlimited beta option before the post-fix
+  matrix; do not weaken the protected email/object-ID binding.
 - Complete the 18-site, manual accessibility, load, failure, cross-user,
   restore, deletion, checksum-parity, source-approval, and seven-day beta soak
   evidence. Validate the gated log-query alerts. Stripe is not a blocker for

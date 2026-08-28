@@ -257,7 +257,9 @@ public sealed record UsageSummary(
     DateTimeOffset? GraceEndsAt = null,
     string? CommerceMode = null,
     string? EntitlementSource = null,
-    DateTimeOffset? AccessEndsAt = null);
+    DateTimeOffset? AccessEndsAt = null,
+    bool ReportsUnlimited = false,
+    bool ProjectsUnlimited = false);
 
 public sealed record ProviderInfo(
     string Module,

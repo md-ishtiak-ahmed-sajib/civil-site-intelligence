@@ -208,7 +208,8 @@ the application architecture, package, or provider-licensing authority.
   `*.azurestaticapps.net` HTTPS hostname is the default production origin; a
   purchased custom domain is optional.
 - Azure Container Apps for API, worker, PDF renderer, migration, import, and a
-  manual beta-only release-operations job.
+  manual beta-only release-operations job for invited grants and restricted
+  database/Blob recovery validation.
   External API ingress uses the generated `*.azurecontainerapps.io` hostname
   unless an optional custom domain is deliberately configured.
 - Azure Database for PostgreSQL/PostGIS, Service Bus, Blob Storage, Key Vault,

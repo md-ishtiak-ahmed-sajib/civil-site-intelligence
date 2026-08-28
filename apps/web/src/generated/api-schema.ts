@@ -1380,6 +1380,10 @@ export interface components {
             entitlementSource?: null | string;
             /** Format: date-time */
             accessEndsAt?: null | string;
+            /** @default false */
+            reportsUnlimited: boolean;
+            /** @default false */
+            projectsUnlimited: boolean;
         };
     };
     responses: never;
