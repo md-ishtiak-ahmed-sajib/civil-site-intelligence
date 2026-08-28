@@ -173,22 +173,27 @@ Last repository audit: **August 28, 2026**. The application remains a U.S.-only 
   identity/coordinates. A quota-free immutable retry derived a new Houston
   snapshot and returned 10 nearby bridges; the historical source snapshot was
   not modified.
+- A second quota-free immutable Houston retry verified the deployed NWI recovery.
+  Wetlands returned `available` with nine mapped feature records and checksum-
+  backed USFWS evidence. The simultaneous NWI count response reported eight,
+  exposing a live-response race rather than a missing-feature result. The
+  reviewed reconciliation fix passed all 14 CI/security checks and is deployed
+  in digest-pinned API and worker revision `0000006`; it never reports fewer
+  features than the immutable snapshot stores and records the discrepancy as a
+  warning. The pre-fix derived snapshot remains unchanged by design.
 
 ## Repository-controlled validation still required
 
 These items need further deployed evidence or human review and therefore cannot
 be truthfully marked complete by the initial beta smoke test:
 
-1. Verify the deployed NWI correction through one immutable, quota-free
-   Wetlands retry. Preserve the original matrix snapshots and do not create
-   another full matrix run.
-2. Review every pending local-source contract deliberately. The configured
+1. Review every pending local-source contract deliberately. The configured
    TxDOT roadway and project services currently return `Service ... not
    started`; do not switch to a replacement automatically.
-3. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
-4. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
-5. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
-6. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
+2. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
+3. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
+4. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
+5. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
 
 Current deployed data limitations discovered by the matrix:
 
@@ -196,7 +201,9 @@ Current deployed data limitations discovered by the matrix:
   verified. Existing matrix snapshots retain their earlier `no_data` values by
   design because report snapshots are immutable.
 - The qualified/generalized NWI query and ArcGIS error-document detection are
-  deployed, but targeted live Wetlands verification is still pending.
+  deployed and targeted Houston Wetlands verification is complete. A separate
+  count/feature response mismatch found during that check is also corrected and
+  deployed; the immutable pre-fix snapshot remains historical evidence.
 - NYC, Chicago, DC, Texas, California, and Florida Local Context results still
   require deliberate source-contract review. Dead or changed endpoints remain
   unavailable instead of being silently replaced.

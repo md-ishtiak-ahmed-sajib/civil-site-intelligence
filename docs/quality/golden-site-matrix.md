@@ -111,5 +111,14 @@ The corrected atomic FHWA import activated 623,173 usable 2025 records and
 skipped 1,020 rows without required identity/coordinates. A quota-free immutable
 retry derived Houston report `8fc5b740` from the historical report `78ac66e6`;
 Transportation became `available` and returned 10 nearby bridges. The original
-report remains unchanged. Targeted live Wetlands verification is still pending;
-do not create another full 18-report run.
+report remains unchanged. A second quota-free retry derived Houston report
+`f0c6b9e0` from `8fc5b740`; Wetlands became `available` and stored nine mapped
+NWI feature records with response checksum
+`097b2ef2f27643b8cedc15eb3e027948ad9906c0b36eb9a72f9e9ce8752e5c28`.
+The original reports remain unchanged.
+
+That live retry also found that NWI's separate count response reported eight
+while its feature response returned nine. The regression fix now reports at
+least the number of feature records stored in the snapshot and adds a warning
+when the live responses differ. It passed the full pull-request CI/security
+suite and is deployed in digest-pinned API and worker revision `0000006`.
