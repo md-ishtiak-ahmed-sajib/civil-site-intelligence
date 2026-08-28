@@ -15,9 +15,17 @@ statement here becomes stale.
   8–17 degrees west.
 - Traced the all-site Wetlands `no_data` result to obsolete unqualified NWI
   fields and missing ArcGIS error-document detection.
-- Implemented and locally verified FHWA parsing, qualified/generalized NWI
+- Implemented, reviewed, and deployed FHWA parsing, qualified/generalized NWI
   queries, ArcGIS error detection, and Local Context per-subsource failure
-  isolation. These changes are not deployed yet.
+  isolation.
+- Corrected the persistent FHWA import timeout for the beta database, rebuilt
+  the importer from merged `main`, and activated 623,173 usable 2025 bridge
+  records with 1,020 rows skipped for missing required identity/coordinates.
+  The import retained the approved schema and completed atomically.
+- Verified the correction with a quota-free immutable Transportation retry on
+  the historical Houston report. The derived snapshot has a different report
+  ID and returns 10 nearby 2025 FHWA bridge records; the original snapshot is
+  unchanged.
 
 - Activated the reviewed private-beta `beta_grants` configuration. The owner is
   provisioned as **Developer Beta Pro** from matching signed External ID claims,
@@ -114,10 +122,10 @@ are provisioned, and all 18 authorized golden-site reports were processed.
 This is a disposable private beta, not production. Owner-only Developer Beta Pro
 is live with normal Pro quotas and no payment collection. The matrix confirmed
 that entitled Pro providers run for the owner. Older reports retain their
-historical statuses because snapshots are immutable. FHWA 2025 and FDOT
-version `2026-08-26` are active in Azure, but FHWA must be reimported after the
-coordinate-parser correction. The interactive-map
-CSP fix and responsive remediation are live. Partner Center contains an
+historical statuses because snapshots are immutable. Corrected FHWA 2025 and
+FDOT version `2026-08-26` are active in Azure. A targeted Houston retry verifies
+that Transportation now uses the corrected bridge coordinates. The interactive
+map CSP fix and responsive remediation are live. Partner Center contains an
 incomplete private draft; nothing has been submitted or published.
 
 The Azure portal showed USD $199.78 trial credit remaining, expiring September
@@ -126,9 +134,8 @@ without explicit financial approval.
 
 ## Current Work
 
-- Review and deploy the FHWA/NWI/Local Context fixes, reimport FHWA 2025, and
-  verify affected modules using quota-free immutable retries rather than more
-  full matrix reports.
+- Verify the deployed NWI correction with a quota-free immutable Wetlands retry;
+  do not create another full matrix run.
 - Deliberately review pending local-source contracts. TxDOT's two configured
   official services currently report that they are not started; no replacement
   may be accepted automatically.
@@ -142,8 +149,9 @@ without explicit financial approval.
 
 ## Next Task
 
-Open a reviewed pull request for the locally passing FHWA, NWI, and Local
-Context remediation. After green CI, deploy it and reimport FHWA 2025.
+Run one quota-free immutable Wetlands retry against an existing authorized
+golden-site report and record the live result. Do not create another full
+report.
 
 ## Important Changes
 
@@ -205,9 +213,9 @@ Context remediation. After green CI, deploy it and reimport FHWA 2025.
 
 - ACR Tasks is disabled for this trial subscription (`TasksOperationsNotAllowed`).
   The verified fallback is local Docker build plus authenticated push to ACR.
-- The deployed FHWA import has incorrect longitudes and NWI uses stale field
-  names. Repository fixes pass locally but are not live; existing snapshots
-  remain immutable.
+- The corrected FHWA import is live and targeted Houston Transportation is
+  verified. The deployed NWI correction still needs one targeted live retry;
+  the original 18 matrix snapshots correctly retain their historical results.
 - TxDOT roadway/project endpoints return `Service ... not started`. Several
   other pilot contracts remain pending or degraded and require manual review.
 - Source-monitor network timeouts remain isolated and expected when official
@@ -219,7 +227,8 @@ Context remediation. After green CI, deploy it and reimport FHWA 2025.
   reports the IARC rating step complete.
 - The trial credit expiry is a time limit. Do not upgrade billing without the
   publisher's explicit approval at that time.
-- Post-fix targeted matrix checks, accessibility, load/security/failure,
+- The targeted Transportation check passes. Wetlands, accessibility,
+  load/security/failure,
   billing, deletion, backup/restore, checksum parity, professional/legal review,
   Store certification, and the seven-day soak remain incomplete.
 
@@ -235,4 +244,4 @@ Context remediation. After green CI, deploy it and reimport FHWA 2025.
 - [Microsoft Store release guide](microsoft-store-release.md)
 - [AI-agent instructions](../../AGENTS.md)
 
-Last reviewed: 2026-08-27
+Last reviewed: 2026-08-28
