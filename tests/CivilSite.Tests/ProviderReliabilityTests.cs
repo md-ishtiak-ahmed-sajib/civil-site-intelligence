@@ -54,6 +54,20 @@ public sealed class ProviderReliabilityTests
     }
 
     [Fact]
+    public async Task Wetlands_DoesNotReportFewerFeaturesThanTheSnapshotContains()
+    {
+        using var client = new HttpClient(new WetlandsHandler(errorFeatures: false, count: 0));
+        var provider = new NwiWetlandsProvider(client, new ProviderOptions());
+
+        var result = await provider.GetAsync(new SiteSnapshot(29.3, -94.79, 1, null, DateTimeOffset.UtcNow), default);
+
+        Assert.Equal(ModuleStatus.Available, result.Status);
+        Assert.Equal("1", result.Observations.Single(item => item.Key == "mapped_feature_count").Value);
+        Assert.Contains("NWI maps 1 wetland/deepwater feature", result.Summary, StringComparison.Ordinal);
+        Assert.Contains(result.Warnings, warning => warning.Contains("count response reported 0", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Terrain_KeepsCenterResultWhenOneSurroundingSampleFails_AndBoundsConcurrency()
     {
         var handler = new TerrainHandler();
@@ -151,7 +165,7 @@ public sealed class ProviderReliabilityTests
         }
     }
 
-    private sealed class WetlandsHandler(bool errorFeatures) : HttpMessageHandler
+    private sealed class WetlandsHandler(bool errorFeatures, int count = 1) : HttpMessageHandler
     {
         public List<string> Urls { get; } = [];
 
@@ -162,7 +176,7 @@ public sealed class ProviderReliabilityTests
             string json;
             if (url.Contains("returnCountOnly=true", StringComparison.OrdinalIgnoreCase))
             {
-                json = "{\"count\":1}";
+                json = $"{{\"count\":{count}}}";
             }
             else if (errorFeatures)
             {
