@@ -1,6 +1,6 @@
 # Civil Site Intelligence implementation status
 
-Last repository audit: **August 27, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+Last repository audit: **August 28, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
 
 ## Implemented in the repository
 
@@ -137,11 +137,12 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
 - The current FDOT roadway contract was deliberately reviewed and approved in
   Azure. Version `2026-08-26` activated 102,422 records; approval arguments were
   removed from the scheduled Monday job after the import.
-- The official FHWA 2025 file was downloaded and checksum-verified. The Azure NBI
-  job staged it through managed identity, deliberately approved schema checksum
+- The official FHWA 2025 file was downloaded and checksum-verified. The initial
+  Azure approval import staged it through managed identity, deliberately
+  approved schema checksum
   `5717bb34ca635c4ba2c14a32e678e17399fd4b80abddf84b301399d3131c0001`, and
-  activated 624,170 usable bridges with 23 skipped records. The persistent job
-  was restored without schema-approval authority.
+  restored the persistent job without schema-approval authority. The corrected
+  reimport and active record count are recorded below.
 - The reviewed live-beta remediation is deployed from digest-pinned `main`
   images. The CSP allowlists Azure Maps apex and wildcard origins; Edge renders
   the Houston road basemap, marker context, controls, and attribution. Explicit
@@ -164,16 +165,23 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
   FHWA packed longitudes used an incorrect factor during import; NWI requested
   obsolete unqualified fields and accepted an ArcGIS error document as zero
   features; Local Context allowed some subsource exceptions to escape. Local
-  fixes and regression tests pass, but the changes are not deployed yet.
+  fixes and regression tests pass.
+- The remediation and importer-timeout pull requests passed all required CI and
+  security checks and were merged to `main`. Digest-pinned API, worker, and NBI
+  images were deployed to the private beta. The corrected atomic FHWA import
+  activated 623,173 usable 2025 bridges and skipped 1,020 rows without required
+  identity/coordinates. A quota-free immutable retry derived a new Houston
+  snapshot and returned 10 nearby bridges; the historical source snapshot was
+  not modified.
 
 ## Repository-controlled validation still required
 
 These items need further deployed evidence or human review and therefore cannot
 be truthfully marked complete by the initial beta smoke test:
 
-1. Review, merge, and deploy the FHWA, NWI, and Local Context remediation; then
-   rerun the approved FHWA import and verify targeted modules through immutable,
-   quota-free source retries.
+1. Verify the deployed NWI correction through one immutable, quota-free
+   Wetlands retry. Preserve the original matrix snapshots and do not create
+   another full matrix run.
 2. Review every pending local-source contract deliberately. The configured
    TxDOT roadway and project services currently return `Service ... not
    started`; do not switch to a replacement automatically.
@@ -184,13 +192,11 @@ be truthfully marked complete by the initial beta smoke test:
 
 Current deployed data limitations discovered by the matrix:
 
-- The activated FHWA 2025 rows contain incorrectly parsed longitudes. Until the
-  corrected importer is deployed and the reviewed dataset is reimported,
-  Transportation can return false `no_data`; existing snapshots remain
-  immutable.
-- NWI currently returns false `no_data` because its ArcGIS service requires
-  qualified field names. The repository fix is locally verified but not yet
-  deployed.
+- The corrected FHWA 2025 rows are active and Houston Transportation is
+  verified. Existing matrix snapshots retain their earlier `no_data` values by
+  design because report snapshots are immutable.
+- The qualified/generalized NWI query and ArcGIS error-document detection are
+  deployed, but targeted live Wetlands verification is still pending.
 - NYC, Chicago, DC, Texas, California, and Florida Local Context results still
   require deliberate source-contract review. Dead or changed endpoints remain
   unavailable instead of being silently replaced.

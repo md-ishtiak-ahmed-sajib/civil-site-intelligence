@@ -104,7 +104,12 @@ defects that must be corrected and retested:
    or approved automatically.
 
 Repository fixes for coordinate parsing, qualified NWI fields/error detection,
-and per-subsource failure isolation passed local regression tests. They remain
-undeployed until a reviewed pull request passes CI. After deployment, reimport
-FHWA and use quota-free immutable module retries for targeted Transportation and
-Wetlands verification rather than creating another full 18-report run.
+and per-subsource failure isolation passed local regression tests and the full
+pull-request CI/security suite. They were deployed from digest-pinned images.
+
+The corrected atomic FHWA import activated 623,173 usable 2025 records and
+skipped 1,020 rows without required identity/coordinates. A quota-free immutable
+retry derived Houston report `8fc5b740` from the historical report `78ac66e6`;
+Transportation became `available` and returned 10 nearby bridges. The original
+report remains unchanged. Targeted live Wetlands verification is still pending;
+do not create another full 18-report run.
