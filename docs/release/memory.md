@@ -26,6 +26,17 @@ statement here becomes stale.
   the historical Houston report. The derived snapshot has a different report
   ID and returns 10 nearby 2025 FHWA bridge records; the original snapshot is
   unchanged.
+- Verified the deployed NWI recovery with a quota-free immutable Wetlands retry.
+  Derived Houston snapshot `f0c6b9e0` reports Wetlands as `available`, preserves
+  nine mapped feature records plus authoritative evidence checksum
+  `097b2ef2f27643b8cedc15eb3e027948ad9906c0b36eb9a72f9e9ce8752e5c28`,
+  and leaves both ancestor snapshots unchanged.
+- The live NWI count request reported eight records while the parallel feature
+  request returned nine. A reviewed regression fix now prevents this source
+  race from undercounting stored feature details, records an explicit warning,
+  and is deployed in digest-pinned API/worker revision `0000006`. API live and
+  readiness checks remain healthy, and owner-only Developer Beta Pro remains
+  enabled.
 
 - Activated the reviewed private-beta `beta_grants` configuration. The owner is
   provisioned as **Developer Beta Pro** from matching signed External ID claims,
@@ -124,8 +135,9 @@ is live with normal Pro quotas and no payment collection. The matrix confirmed
 that entitled Pro providers run for the owner. Older reports retain their
 historical statuses because snapshots are immutable. Corrected FHWA 2025 and
 FDOT version `2026-08-26` are active in Azure. A targeted Houston retry verifies
-that Transportation now uses the corrected bridge coordinates. The interactive
-map CSP fix and responsive remediation are live. Partner Center contains an
+that Transportation now uses the corrected bridge coordinates, and a second
+derived retry verifies that NWI Wetlands returns live mapped evidence. The
+interactive map CSP fix and responsive remediation are live. Partner Center contains an
 incomplete private draft; nothing has been submitted or published.
 
 The Azure portal showed USD $199.78 trial credit remaining, expiring September
@@ -134,8 +146,6 @@ without explicit financial approval.
 
 ## Current Work
 
-- Verify the deployed NWI correction with a quota-free immutable Wetlands retry;
-  do not create another full matrix run.
 - Deliberately review pending local-source contracts. TxDOT's two configured
   official services currently report that they are not started; no replacement
   may be accepted automatically.
@@ -149,9 +159,9 @@ without explicit financial approval.
 
 ## Next Task
 
-Run one quota-free immutable Wetlands retry against an existing authorized
-golden-site report and record the live result. Do not create another full
-report.
+Complete the remaining manual keyboard, screen-reader, Windows high-contrast,
+dark-theme, and 200% zoom review against the deployed private beta and record
+the evidence without creating another full report.
 
 ## Important Changes
 
@@ -205,7 +215,10 @@ report.
   `1,000,000` degree factor for both fields. Longitude is stored west-negative.
 - ArcGIS error documents are source failures, never evidence of `no_data`.
   NWI currently requires qualified `Wetlands.*` output fields and bounded
-  geometry generalization for reliable radius queries.
+  geometry generalization for reliable radius queries. Because its count and
+  feature queries are separate live requests, a snapshot reports at least the
+  number of feature records it actually stores and warns when the responses
+  differ.
 - Local Context isolates every subsource exception. Source endpoint or schema
   changes remain unavailable until the pinned contract is deliberately reviewed.
 
@@ -213,9 +226,11 @@ report.
 
 - ACR Tasks is disabled for this trial subscription (`TasksOperationsNotAllowed`).
   The verified fallback is local Docker build plus authenticated push to ACR.
-- The corrected FHWA import is live and targeted Houston Transportation is
-  verified. The deployed NWI correction still needs one targeted live retry;
-  the original 18 matrix snapshots correctly retain their historical results.
+- The corrected FHWA import and targeted Houston Transportation retry are live.
+  Targeted Houston Wetlands also returns live NWI evidence. Its pre-count-fix
+  derived snapshot correctly remains immutable with the observed eight-versus-
+  nine summary/detail mismatch; future snapshots use the deployed reconciliation
+  rule. The original 18 matrix snapshots retain their historical results.
 - TxDOT roadway/project endpoints return `Service ... not started`. Several
   other pilot contracts remain pending or degraded and require manual review.
 - Source-monitor network timeouts remain isolated and expected when official
@@ -227,7 +242,7 @@ report.
   reports the IARC rating step complete.
 - The trial credit expiry is a time limit. Do not upgrade billing without the
   publisher's explicit approval at that time.
-- The targeted Transportation check passes. Wetlands, accessibility,
+- The targeted Transportation and Wetlands checks pass. Accessibility,
   load/security/failure,
   billing, deletion, backup/restore, checksum parity, professional/legal review,
   Store certification, and the seven-day soak remain incomplete.
