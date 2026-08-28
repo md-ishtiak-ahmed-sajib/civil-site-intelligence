@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -83,7 +82,6 @@ if (hasSourceZip)
     inputPath = extractedPath;
     Console.WriteLine($"Staged the approved FHWA data file in private Blob Storage at {parsedStagingBlobUri!.GetLeftPart(UriPartial.Path)}.");
 }
-
 var options = new DbContextOptionsBuilder<CivilSiteDbContext>();
 var connection = arguments.GetValueOrDefault("connection") ?? Environment.GetEnvironmentVariable("ConnectionStrings__Postgres");
 if (!string.IsNullOrWhiteSpace(connection))
@@ -185,8 +183,8 @@ while (!parser.EndOfData)
     var row = headers.Select((header, index) => new { header, value = index < fields.Length ? fields[index] : string.Empty })
         .ToDictionary(item => item.header.Trim(), item => item.value.Trim(), StringComparer.OrdinalIgnoreCase);
     var structureNumber = Value(row, "BID01", "STRUCTURE_NUMBER_008", "STRUCTURE_NUMBER", "STRUCTURE_NUMBER_008_1");
-    var latitude = Coordinate(Value(row, "BF05", "LAT_016", "LATITUDE"), false);
-    var longitude = Coordinate(Value(row, "BF06", "LONG_017", "LONGITUDE"), true);
+    var latitude = FhwaNbiCoordinateParser.Parse(Value(row, "BF05", "LAT_016", "LATITUDE"), false);
+    var longitude = FhwaNbiCoordinateParser.Parse(Value(row, "BF06", "LONG_017", "LONGITUDE"), true);
     var ownerState = Value(row, "BL01", "STATE_CODE_001", "STATE");
     var submittedBy = Value(row, "SUBMITTED_BY");
     var federalAgency = Value(row, "FED_AGENCY");
@@ -280,26 +278,4 @@ static string? Value(IReadOnlyDictionary<string, string> row, params string[] al
         }
     }
     return null;
-}
-
-static double? Coordinate(string? text, bool longitude)
-{
-    if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
-    {
-        return null;
-    }
-    var limit = longitude ? 180d : 90d;
-    if (Math.Abs(value) <= limit)
-    {
-        return longitude && value > 0 ? -value : value;
-    }
-
-    var absolute = Math.Abs(value);
-    var degreeFactor = longitude ? 10_000_000d : 1_000_000d;
-    var degrees = Math.Floor(absolute / degreeFactor);
-    var remainder = absolute - degrees * degreeFactor;
-    var minutes = Math.Floor(remainder / 10_000d);
-    var seconds = (remainder - minutes * 10_000d) / 100d;
-    var decimalDegrees = degrees + minutes / 60d + seconds / 3600d;
-    return longitude ? -decimalDegrees : decimalDegrees * Math.Sign(value);
 }

@@ -129,6 +129,22 @@ public sealed class LocalContextProviderTests
         }
     }
 
+    [Fact]
+    public async Task ImportedSourceFailure_IsIsolatedAsTemporarilyUnavailable()
+    {
+        var provider = new LocalContextProvider(
+            new HttpClient(new RecordingHandler(_ => "{\"result\":{\"results\":[]}}")),
+            new ProviderOptions(),
+            new ThrowingContextFactory());
+
+        var result = await provider.GetAsync(Site("12", "Florida", "Miami"), default);
+
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, result.Status);
+        var imported = Assert.Single(result.Subsources!, item => item.Key == "fdot_rci_weekly");
+        Assert.Equal(ModuleStatus.TemporarilyUnavailable, imported.Status);
+        Assert.Contains("InvalidOperationException", imported.Summary, StringComparison.Ordinal);
+    }
+
     private static SiteSnapshot Site(string stateFips, string stateName, string placeName) => new(
         34.0522, -118.2437, 1, null, DateTimeOffset.UtcNow,
         new CensusGeography(stateName, stateFips, null, null, placeName, null, null, null,
@@ -152,5 +168,12 @@ public sealed class LocalContextProviderTests
     {
         public CivilSiteDbContext CreateDbContext() => new(options);
         public Task<CivilSiteDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) => Task.FromResult(CreateDbContext());
+    }
+
+    private sealed class ThrowingContextFactory : IDbContextFactory<CivilSiteDbContext>
+    {
+        public CivilSiteDbContext CreateDbContext() => throw new InvalidOperationException("simulated imported-source failure");
+        public Task<CivilSiteDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) =>
+            Task.FromException<CivilSiteDbContext>(new InvalidOperationException("simulated imported-source failure"));
     }
 }

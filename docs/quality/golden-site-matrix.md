@@ -40,3 +40,71 @@ For every site record all 15 module statuses, subsource statuses, units, geometr
 For every run, compare snapshot IDs and SHA-256 values across the interactive report, static map, evidence artifacts, PDF, CSV, GeoJSON, and offline copy. Record p95 orchestration time, hard-failure rate, and PDF success rate for the release candidate.
 
 Do not mark a release candidate approved until automated checks pass and a civil/environmental reviewer signs the labels, source-native flags, and disclaimers in [professional review](professional-review.md).
+
+## Beta execution record — August 27, 2026
+
+The owner explicitly approved transmission of these 18 coordinates to the
+private beta and its approved U.S. providers. Exactly 18 full reports were
+created. Nine completed and nine were partial. This run is diagnostic evidence,
+not release approval; export/offline parity, load targets, injected failures,
+and professional review still require separate validation.
+
+| # | Report | Overall result | Local Context |
+| --- | --- | --- | --- |
+| 1 | `da030bbf` | Partial | `temporarily_unavailable` |
+| 2 | `3e3ed816` | Complete | `outside_coverage` |
+| 3 | `f906f1ba` | Complete | `outside_coverage` |
+| 4 | `14d47b7f` | Complete | `outside_coverage` |
+| 5 | `b86fe49e` | Complete | `outside_coverage` |
+| 6 | `2ef656b6` | Complete | `outside_coverage` |
+| 7 | `7268dfa1` | Partial | `failed` |
+| 8 | `98a74a9a` | Complete | `outside_coverage` |
+| 9 | `072bf144` | Partial | `temporarily_unavailable` |
+| 10 | `da62dee5` | Partial | `temporarily_unavailable` |
+| 11 | `3761930c` | Partial | `failed` |
+| 12 | `261b5650` | Partial | `temporarily_unavailable` |
+| 13 | `a8581fa7` | Partial | `temporarily_unavailable` |
+| 14 | `e37031d9` | Partial | `temporarily_unavailable` |
+| 15 | `dc55d715` | Partial | `failed` |
+| 16 | `d1a2ef36` | Complete | `outside_coverage` |
+| 17 | `3fa74a57` | Complete | `outside_coverage` |
+| 18 | `ce3b9f77` | Complete | `outside_coverage` |
+
+| Module | Status totals |
+| --- | --- |
+| Flood | 17 `available`; 1 `no_data` |
+| Terrain | 18 `available` |
+| Soils | 18 `available` |
+| Water | 18 `available` |
+| Environment | 16 `available`; 2 `no_data` |
+| Transportation | 18 `no_data` |
+| Jurisdiction | 18 `available` |
+| Conditions | 18 `available` |
+| Climate | 18 `available` |
+| Seismicity | 18 `available` |
+| Air Quality | 15 `available`; 3 `no_data` |
+| Solar Resource | 18 `available` |
+| Wetlands | 18 `no_data` |
+| Land Cover | 17 `available`; 1 `outside_coverage` |
+| Local Context | 6 `temporarily_unavailable`; 3 `failed`; 9 `outside_coverage` |
+
+The run confirmed that owner-only Developer Beta Pro remained active: all
+entitled national Pro providers were invoked. It also revealed three release
+defects that must be corrected and retested:
+
+1. FHWA packed longitudes were parsed with the wrong degree factor during the
+   2025 import, placing bridges outside the United States and causing all 18
+   Transportation modules to return `no_data`.
+2. NWI requested obsolete unqualified output field names. The official service
+   returned an ArcGIS error document, which the adapter incorrectly treated as
+   zero features.
+3. Exceptions from individual Local Context subsources could escape the
+   composite provider. TxDOT's two pinned endpoints also returned an official
+   `Service ... not started` error during the audit. They must not be replaced
+   or approved automatically.
+
+Repository fixes for coordinate parsing, qualified NWI fields/error detection,
+and per-subsource failure isolation passed local regression tests. They remain
+undeployed until a reviewed pull request passes CI. After deployment, reimport
+FHWA and use quota-free immutable module retries for targeted Transportation and
+Wetlands verification rather than creating another full 18-report run.

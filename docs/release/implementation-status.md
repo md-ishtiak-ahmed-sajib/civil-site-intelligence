@@ -46,7 +46,7 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **54 passed**, including owner-only developer
+- Deterministic .NET tests: **64 passed**, including owner-only developer
   entitlement claim/mode/quota checks.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
 - Frontend/PDF lint: passed. Frontend unit tests: **6 passed**.
@@ -156,21 +156,44 @@ Last repository audit: **August 27, 2026**. The application remains a U.S.-only 
   suite are merged and deployed. The subsequent beta workflow completed both
   infrastructure and web jobs successfully; API health/readiness and hosted
   application/legal routes returned HTTP 200 after rollout.
+- The authorized 18-site beta matrix created exactly 18 reports: nine complete
+  and nine partial. Every entitled national Pro provider was invoked, confirming
+  that owner-only Developer Beta Pro remained active. The run record and module
+  totals are retained in the [golden-site matrix](../quality/golden-site-matrix.md).
+- The matrix exposed two false-`no_data` defects and a provider-isolation gap.
+  FHWA packed longitudes used an incorrect factor during import; NWI requested
+  obsolete unqualified fields and accepted an ArcGIS error document as zero
+  features; Local Context allowed some subsource exceptions to escape. Local
+  fixes and regression tests pass, but the changes are not deployed yet.
 
 ## Repository-controlled validation still required
 
 These items need further deployed evidence or human review and therefore cannot
 be truthfully marked complete by the initial beta smoke test:
 
-1. Generate and retain a new Houston Developer Beta Pro report to verify the
-   activated FHWA dataset and all entitled Pro providers. The existing Houston
-   snapshot remains immutable and retains its earlier Transportation and
-   entitlement statuses.
-2. Run and retain the full 18-site golden matrix with current FHWA/FDOT imports.
+1. Review, merge, and deploy the FHWA, NWI, and Local Context remediation; then
+   rerun the approved FHWA import and verify targeted modules through immutable,
+   quota-free source retries.
+2. Review every pending local-source contract deliberately. The configured
+   TxDOT roadway and project services currently return `Service ... not
+   started`; do not switch to a replacement automatically.
 3. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
 4. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
 5. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
 6. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
+
+Current deployed data limitations discovered by the matrix:
+
+- The activated FHWA 2025 rows contain incorrectly parsed longitudes. Until the
+  corrected importer is deployed and the reviewed dataset is reimported,
+  Transportation can return false `no_data`; existing snapshots remain
+  immutable.
+- NWI currently returns false `no_data` because its ArcGIS service requires
+  qualified field names. The repository fix is locally verified but not yet
+  deployed.
+- NYC, Chicago, DC, Texas, California, and Florida Local Context results still
+  require deliberate source-contract review. Dead or changed endpoints remain
+  unavailable instead of being silently replaced.
 
 ## Confirmed Azure preflight limitation
 

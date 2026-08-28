@@ -6,6 +6,19 @@ statement here becomes stale.
 
 ## Completed Since Last Update
 
+- Created and reviewed exactly 18 authorized beta reports for the documented
+  golden sites. Nine completed and nine were partial. All entitled national Pro
+  modules ran, confirming that owner-only Developer Beta Pro remains active.
+- Traced the all-site Transportation `no_data` result to the FHWA importer's
+  packed-longitude parser. Both FHWA latitude and longitude fields use the same
+  `1,000,000` degree factor; the old longitude factor placed bridges near
+  8–17 degrees west.
+- Traced the all-site Wetlands `no_data` result to obsolete unqualified NWI
+  fields and missing ArcGIS error-document detection.
+- Implemented and locally verified FHWA parsing, qualified/generalized NWI
+  queries, ArcGIS error detection, and Local Context per-subsource failure
+  isolation. These changes are not deployed yet.
+
 - Activated the reviewed private-beta `beta_grants` configuration. The owner is
   provisioned as **Developer Beta Pro** from matching signed External ID claims,
   while Stripe remains disabled. AirNow and NLR credentials are present only as
@@ -96,12 +109,14 @@ The private Azure beta remains deployed and usable at
 in East US/East US 2 and the location-bound workload is healthy in Central US.
 The owner can sign in, the API and worker are running, PostgreSQL/PostGIS,
 Service Bus, private Blob access, PDF rendering, telemetry, and migration jobs
-are provisioned, and a Houston report processed successfully.
+are provisioned, and all 18 authorized golden-site reports were processed.
 
 This is a disposable private beta, not production. Owner-only Developer Beta Pro
-is live with normal Pro quotas and no payment collection. Older reports retain
-their historical statuses because snapshots are immutable. FHWA 2025 and FDOT
-version `2026-08-26` are active in Azure for new reports. The interactive-map
+is live with normal Pro quotas and no payment collection. The matrix confirmed
+that entitled Pro providers run for the owner. Older reports retain their
+historical statuses because snapshots are immutable. FHWA 2025 and FDOT
+version `2026-08-26` are active in Azure, but FHWA must be reimported after the
+coordinate-parser correction. The interactive-map
 CSP fix and responsive remediation are live. Partner Center contains an
 incomplete private draft; nothing has been submitted or published.
 
@@ -111,13 +126,14 @@ without explicit financial approval.
 
 ## Current Work
 
-- Generate a new Houston Developer Beta Pro snapshot and verify that
-  Transportation uses the activated FHWA dataset and every entitled Pro source
-  is invoked. This consumes a report run and transmits the selected site point,
-  so it remains an explicit user test action.
-- Run the remaining 18-site, accessibility, load, provider-failure,
-  cross-user, restore, deletion, and checksum-parity validation against the
-  deployed image digests.
+- Review and deploy the FHWA/NWI/Local Context fixes, reimport FHWA 2025, and
+  verify affected modules using quota-free immutable retries rather than more
+  full matrix reports.
+- Deliberately review pending local-source contracts. TxDOT's two configured
+  official services currently report that they are not started; no replacement
+  may be accepted automatically.
+- Run the remaining accessibility, load, provider-failure, cross-user, restore,
+  deletion, and checksum-parity validation against the deployed image digests.
 - Validate and enable log-query alerts only after their KQL tables/queries are
   confirmed. Complete source, civil/environmental, privacy, and legal review.
 - Finish Partner Center URLs, screenshots, package, protected certification
@@ -126,8 +142,8 @@ without explicit financial approval.
 
 ## Next Task
 
-Generate and review a new Houston Developer Beta Pro report against the activated
-FHWA/FDOT datasets and current provider configuration.
+Open a reviewed pull request for the locally passing FHWA, NWI, and Local
+Context remediation. After green CI, deploy it and reimport FHWA 2025.
 
 ## Important Changes
 
@@ -177,15 +193,23 @@ FHWA/FDOT datasets and current provider configuration.
   `IDbContextFactory<CivilSiteDbContext>` rather than the report repository's
   scoped context. Source-contract schema fields must be materialized while the
   owning `JsonDocument` is alive.
+- FHWA `LAT_016` and `LONG_017` use packed degrees/minutes/seconds with a
+  `1,000,000` degree factor for both fields. Longitude is stored west-negative.
+- ArcGIS error documents are source failures, never evidence of `no_data`.
+  NWI currently requires qualified `Wetlands.*` output fields and bounded
+  geometry generalization for reliable radius queries.
+- Local Context isolates every subsource exception. Source endpoint or schema
+  changes remain unavailable until the pinned contract is deliberately reviewed.
 
 ## Known Issues
 
 - ACR Tasks is disabled for this trial subscription (`TasksOperationsNotAllowed`).
   The verified fallback is local Docker build plus authenticated push to ACR.
-- Source readiness currently reflects the most recent historical report as well
-  as configuration. Transportation can therefore display `Network degraded`
-  until a new report exercises the activated FHWA dataset; the old report must
-  not be rewritten.
+- The deployed FHWA import has incorrect longitudes and NWI uses stale field
+  names. Repository fixes pass locally but are not live; existing snapshots
+  remain immutable.
+- TxDOT roadway/project endpoints return `Service ... not started`. Several
+  other pilot contracts remain pending or degraded and require manual review.
 - Source-monitor network timeouts remain isolated and expected when official
   endpoints are slow. Log-query alerts are still disabled pending deliberate
   KQL validation.
@@ -195,9 +219,9 @@ FHWA/FDOT datasets and current provider configuration.
   reports the IARC rating step complete.
 - The trial credit expiry is a time limit. Do not upgrade billing without the
   publisher's explicit approval at that time.
-- Deployed 18-site, accessibility, load/security/failure, billing, deletion,
-  backup/restore, checksum-parity, professional, legal, Store certification,
-  and seven-day-soak evidence remains incomplete.
+- Post-fix targeted matrix checks, accessibility, load/security/failure,
+  billing, deletion, backup/restore, checksum parity, professional/legal review,
+  Store certification, and the seven-day soak remain incomplete.
 
 ## Key References
 
