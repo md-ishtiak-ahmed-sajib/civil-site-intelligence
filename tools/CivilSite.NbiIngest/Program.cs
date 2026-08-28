@@ -98,6 +98,10 @@ else
 await using var database = new CivilSiteDbContext(options.Options);
 if (database.Database.IsNpgsql())
 {
+    // Replacing a national annual snapshot can delete and insert hundreds of
+    // thousands of rows. Keep this longer timeout scoped to the import tool so
+    // normal API and worker commands retain their shorter operational limits.
+    database.Database.SetCommandTimeout(TimeSpan.FromMinutes(15));
     if (!await database.Database.CanConnectAsync()) throw new InvalidOperationException("The migrated PostgreSQL database is unavailable.");
 }
 else await DatabaseBootstrapper.InitializeAsync(database);
