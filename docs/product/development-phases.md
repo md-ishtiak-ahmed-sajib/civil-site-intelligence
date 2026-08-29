@@ -108,9 +108,8 @@ contain production URLs, retention, legal, source, or professional approvals.
 - Added repository support for a non-expiring, owner-only Beta Developer Pro
   entitlement. It uses normal Pro quotas and requires exact signed/configured
   External ID email and immutable object-ID claims in beta `beta_grants` mode.
-- The later-approved owner-only unlimited beta exception is Phase 6 work. It was
-  not part of this completed phase; its source implementation is locally
-  verified, but review and deployment remain open.
+- The later-approved owner-only unlimited beta exception remained Phase 6 work
+  and is now deployed without changing the completed Phase 5 boundary.
 
 ## Current Phase
 
@@ -119,8 +118,8 @@ contain production URLs, retention, legal, source, or professional approvals.
 **🚧 In progress / externally blocked**
 
 Repository-controlled implementation is substantially complete and the private
-Azure beta application stack is running with owner-only Developer Beta Pro.
-The remaining work includes the approved unlimited-owner change, broader
+Azure beta application stack is running with owner-only unlimited Developer
+Beta Pro. Remaining work includes a targeted Wetlands cache rollout, broader
 deployed evidence, ongoing source-contract review, production inputs, and
 qualified reviewers.
 
@@ -136,10 +135,10 @@ Confirmed current work:
 - Keep the approved FHWA 2025 and FDOT 2026-08-26 imports active with version
   and checksum provenance. AirNow and NLR beta inputs are deployed. Scheduled
   source changes must continue to fail closed until deliberately approved.
-- Review and deploy the locally implemented owner-only unlimited beta
-  exception, then rerun the documented 18-site matrix against the corrected
-  Transportation and Wetlands behavior. Retain international rejection and
-  injected failure scenarios.
+- Retain the deployed owner-only unlimited beta exception. The post-fix 18-site
+  run and Toronto rejection are recorded. Merge/deploy the Wetlands-only cache
+  revision only after GitHub Actions can run the required PR checks; then
+  verify a newly authorized Wetlands snapshot.
 - Complete manual keyboard, screen-reader, forced-colors, dark-theme, and 200%
   zoom testing; deployed performance/load, provider-failure, cross-user,
   billing, deletion, report/evidence/checksum consistency, static-map delivery,
@@ -177,12 +176,13 @@ work is release-critical:
 - The Free-tier PWA and digest-pinned API/worker/PDF application stack are
   deployed and an initial authenticated Free-report smoke test passed.
   Production resources/OIDC remain intentionally absent.
-- FHWA/FDOT imports and protected AirNow/NLR beta inputs are deployed. The
-  owner-only unlimited beta deployment, full monitoring-alert validation, and
-  production configuration are not complete.
-- The initial 18-site diagnostic run is recorded, but the post-fix 18-site
-  rerun, manual accessibility review, deployed load/security/failure tests, and
-  restore records are incomplete.
+- FHWA/FDOT imports, protected AirNow/NLR beta inputs, and owner-only unlimited
+  beta access are deployed. Full monitoring-alert validation and production
+  configuration are not complete.
+- The initial and post-fix 18-site diagnostic runs are recorded. The latter
+  exposed obsolete Wetlands cache entries; its targeted fix awaits green PR
+  checks and rollout. Manual accessibility review, deployed
+  load/security/failure tests, and PostgreSQL restore records remain incomplete.
 - Source contracts and civil/environmental interpretations are not signed off.
 - Privacy, terms, retention, international processing, billing/refund, and
   liability material needs qualified review and final hosted URLs.

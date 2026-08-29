@@ -126,7 +126,9 @@ public sealed class EfProviderResultCache(
 
     private static string Key(string moduleKey, SiteSnapshot site)
     {
-        var material = string.Join('|', "v1", moduleKey.ToLowerInvariant(),
+        var policy = ProviderCachePolicy.For(moduleKey);
+        var cacheSchemaVersion = policy?.CacheSchemaVersion ?? 1;
+        var material = string.Join('|', $"v{cacheSchemaVersion}", moduleKey.ToLowerInvariant(),
             site.Latitude.ToString("F5", CultureInfo.InvariantCulture),
             site.Longitude.ToString("F5", CultureInfo.InvariantCulture),
             site.RadiusMiles.ToString("0.##", CultureInfo.InvariantCulture));
@@ -186,7 +188,7 @@ public sealed class EfRawProviderCache(
 
 public static class ProviderCachePolicy
 {
-    public sealed record Policy(TimeSpan FreshFor, TimeSpan StaleFor);
+    public sealed record Policy(TimeSpan FreshFor, TimeSpan StaleFor, int CacheSchemaVersion = 1);
 
     public static Policy? For(string moduleKey) => moduleKey switch
     {
@@ -199,11 +201,14 @@ public static class ProviderCachePolicy
         "seismicity" => Same(TimeSpan.FromHours(1)),
         "air_quality" => Same(TimeSpan.FromMinutes(15)),
         "solar_resource" => Same(TimeSpan.FromDays(30)),
-        "wetlands" => Same(TimeSpan.FromDays(30)),
+        // Version 2 invalidates pre-fix NWI results that interpreted ArcGIS error
+        // documents as no mapped data. Other provider caches remain reusable.
+        "wetlands" => Same(TimeSpan.FromDays(30), cacheSchemaVersion: 2),
         "land_cover" => Same(TimeSpan.FromDays(30)),
         "local_context" => Same(TimeSpan.FromMinutes(10)),
         _ => null
     };
 
-    private static Policy Same(TimeSpan duration) => new(duration, duration);
+    private static Policy Same(TimeSpan duration, int cacheSchemaVersion = 1) =>
+        new(duration, duration, cacheSchemaVersion);
 }

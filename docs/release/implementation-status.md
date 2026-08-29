@@ -25,21 +25,22 @@ Last repository audit: **August 29, 2026**. The application remains a U.S.-only 
   beta grants, an optional owner-only Beta Developer Pro entitlement, a
   billing-disabled Free release, and dormant Stripe capability. The developer
   entitlement is provisioned idempotently only from matching signed External ID
-  email/object-ID claims, uses normal Pro quotas, and is ignored outside beta
-  `beta_grants`. Stripe endpoints return unavailable outside `stripe` mode. A
+  email/object-ID claims, uses normal Pro quotas unless the separate protected
+  owner-unlimited flag is enabled, and is ignored outside beta `beta_grants`.
+  Stripe endpoints return unavailable outside `stripe` mode. A
   manual beta-only job grants/revokes invited access and logs only a one-way
   subject reference.
-- The current release branch adds a separate fail-closed owner-unlimited beta
-  option. `BetaDeveloperAccess__Unlimited` is effective only for the configured
+- A separate fail-closed owner-unlimited beta option is deployed.
+  `BetaDeveloperAccess__Unlimited` is effective only for the configured
   `beta_developer` in beta `beta_grants`; invited grants, other identities,
   production, `disabled`, and `stripe` retain normal limits. `UsageSummary`
   exposes backward-compatible unlimited report/project indicators so the PWA
-  does not display false numeric limits. This source change is locally verified
-  but not yet deployed.
+  does not display false numeric limits.
 - Restricted release operations can generate a database recovery manifest from
   aggregate counts/version checksums and run a private Blob version-recovery
-  canary. Neither command creates a public endpoint or emits user identifiers;
-  deployed restore/recovery evidence remains open.
+  canary. Neither command creates a public endpoint or emits user identifiers.
+  The Azure database baseline manifest and Blob version-recovery canary passed;
+  a full PostgreSQL backup restore remains open.
 - Route-loaded Azure Maps. The roughly 1.69 MB SDK is excluded from the service-worker precache; non-map and offline report views do not request it.
 - Development-only `demo-user` Pro testing invokes all Pro modules without
   weakening deployed commerce enforcement. The authenticated source-readiness
@@ -57,7 +58,8 @@ Last repository audit: **August 29, 2026**. The application remains a U.S.-only 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **66 passed**, including owner-only developer
+- Deterministic .NET tests: **67 passed locally on the current cache-fix
+  branch**, including owner-only developer
   entitlement claim/mode/quota isolation and non-sensitive recovery-manifest
   checks.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
@@ -142,9 +144,10 @@ Last repository audit: **August 29, 2026**. The application remains a U.S.-only 
   nullable entitlement object-ID field and EF migration, fail-closed API/worker
   validation, protected Bicep/GitHub workflow inputs, and Account-page labeling.
   Local policy/provisioning tests pass, including wrong email/object ID/scope,
-  release-channel/mode isolation, normal Pro quotas, and calendar-month reset.
-  The live beta still uses those normal 25-report/100-project limits; the
-  separately verified unlimited-owner source change awaits review and rollout.
+  release-channel/mode isolation, normal Pro behavior for other identities, and
+  calendar-month reset. The live owner account now receives the separate
+  unlimited application report/project allowance; API/provider rate limits and
+  Azure usage monitoring remain.
   Protected AirNow/NLR references are configured and the live beta uses
   `beta_grants`; Stripe remains disabled. This entitlement is not part of the
   planned Free-only Store production configuration.
@@ -195,6 +198,20 @@ Last repository audit: **August 29, 2026**. The application remains a U.S.-only 
   in digest-pinned API and worker revision `0000006`; it never reports fewer
   features than the immutable snapshot stores and records the discrepancy as a
   warning. The pre-fix derived snapshot remains unchanged by design.
+- The authorized post-fix 18-site run created exactly 18 additional reports:
+  nine complete and nine partial. Transportation returned `available` at 13
+  sites and honest `no_data` at five. All nine partial results were caused by
+  isolated unavailable pilot Local Context contracts; none became a hard report
+  failure. The signed-in owner retained unlimited Developer Beta Pro. Toronto
+  returned 422 before queueing and did not change report usage. Service Bus
+  returned to zero active and zero dead-letter messages.
+- The same run showed that every Wetlands result reused a 30-day cache entry
+  created before the NWI parser correction. The deployed adapter is correct,
+  but result-cache keys did not express adapter revisions. PR #25 adds a
+  Wetlands-only cache schema revision and passes the complete local verification
+  set. GitHub cancelled every PR job before runner startup because the account's
+  Actions spending/payment limit is blocking workflow execution; the fix is
+  therefore not merged or deployed.
 
 ## Repository-controlled validation still required
 
@@ -205,7 +222,11 @@ be truthfully marked complete by the initial beta smoke test:
    TxDOT roadway and project services currently return `Service ... not
    started`; do not switch to a replacement automatically.
 2. Complete manual keyboard, screen-reader, Windows high-contrast, dark-theme, and 200% zoom review.
-3. Run Azure load, failure-injection, cross-user access, backup restore, Blob recovery, deletion-retry, immutable report/evidence/checksum consistency, static-map delivery, and Lighthouse tests. Required targets remain report p95 below 90 seconds and desktop Lighthouse performance at least 90.
+3. Run Azure load, failure-injection, cross-user access, PostgreSQL backup
+   restore, deletion-retry, immutable report/evidence/checksum consistency,
+   static-map delivery, and Lighthouse tests. The restricted Blob recovery
+   canary already passed. Required targets remain report p95 below 90 seconds
+   and desktop Lighthouse performance at least 90.
 4. Retain successful CI, security, and container checks for the final reviewed commit, including image digests, SBOMs, scan results, and release provenance; rerun them after every release-affecting change.
 5. Complete deliberate source-contract approval and the signed civil/environmental interpretation review.
 
@@ -214,10 +235,11 @@ Current deployed data limitations discovered by the matrix:
 - The corrected FHWA 2025 rows are active and Houston Transportation is
   verified. Existing matrix snapshots retain their earlier `no_data` values by
   design because report snapshots are immutable.
-- The qualified/generalized NWI query and ArcGIS error-document detection are
-  deployed and targeted Houston Wetlands verification is complete. A separate
-  count/feature response mismatch found during that check is also corrected and
-  deployed; the immutable pre-fix snapshot remains historical evidence.
+- The qualified/generalized NWI query, ArcGIS error-document detection, and
+  count/feature reconciliation are deployed and targeted Houston verification
+  succeeded. New full reports can still select obsolete pre-fix 30-day cache
+  entries until the Wetlands cache-schema revision passes CI and is deployed.
+  Existing snapshots remain historical evidence.
 - NYC, Chicago, DC, Texas, California, and Florida Local Context results still
   require deliberate source-contract review. Dead or changed endpoints remain
   unavailable instead of being silently replaced.
@@ -228,6 +250,10 @@ The Azure trial rejects ACR Tasks with `TasksOperationsNotAllowed`. This did not
 block the beta registry: the exact merged commit was built with local Docker and
 pushed through authenticated ACR access. Continue using that fallback unless
 Azure enables Tasks; do not upgrade billing solely to obtain remote builds.
+
+GitHub Actions also currently rejects new jobs before runner startup because
+the account spending/payment limit is blocking workflow execution. Do not
+bypass the required green-check gate or enable paid usage without owner action.
 
 ## Repository release corrections
 
