@@ -122,3 +122,66 @@ while its feature response returned nine. The regression fix now reports at
 least the number of feature records stored in the snapshot and adds a warning
 when the live responses differ. It passed the full pull-request CI/security
 suite and is deployed in digest-pinned API and worker revision `0000006`.
+
+## Post-fix beta execution record — August 29, 2026
+
+The owner authorized exactly 18 additional reports using the same matrix. Nine
+completed and nine were partial. Every partial result retained usable national
+evidence and was caused by an isolated unavailable Local Context pilot source.
+Toronto was then rejected before report creation; usage remained unchanged.
+
+| # | Report | Overall result | Local Context |
+| --- | --- | --- | --- |
+| 1 | `2befe67e` | Partial | `temporarily_unavailable` |
+| 2 | `3a1e45ac` | Complete | `outside_coverage` |
+| 3 | `57c4f03e` | Complete | `outside_coverage` |
+| 4 | `5c7961bf` | Complete | `outside_coverage` |
+| 5 | `8c470e99` | Complete | `outside_coverage` |
+| 6 | `b1525663` | Complete | `outside_coverage` |
+| 7 | `23b6399c` | Partial | `temporarily_unavailable` |
+| 8 | `8fa19525` | Complete | `outside_coverage` |
+| 9 | `1cfefeb5` | Partial | `temporarily_unavailable` |
+| 10 | `4c8a1b1b` | Partial | `temporarily_unavailable` |
+| 11 | `a162eb63` | Partial | `temporarily_unavailable` |
+| 12 | `239b55bb` | Partial | `temporarily_unavailable` |
+| 13 | `805c7b56` | Partial | `temporarily_unavailable` |
+| 14 | `b45a1c52` | Partial | `temporarily_unavailable` |
+| 15 | `ea0e297c` | Partial | `temporarily_unavailable` |
+| 16 | `87930aa4` | Complete | `outside_coverage` |
+| 17 | `bc4e5f4d` | Complete | `outside_coverage` |
+| 18 | `eb9ffc25` | Complete | `outside_coverage` |
+
+| Module | Status totals |
+| --- | --- |
+| Flood | 17 `available`; 1 `no_data` |
+| Terrain | 18 `available` |
+| Soils | 18 `available` |
+| Water | 18 `available` |
+| Environment | 16 `available`; 2 `no_data` |
+| Transportation | 13 `available`; 5 `no_data` |
+| Jurisdiction | 18 `available` |
+| Conditions | 18 `available` |
+| Climate | 18 `available` |
+| Seismicity | 18 `available` |
+| Air Quality | 15 `available`; 3 `no_data` |
+| Solar Resource | 18 `available` |
+| Wetlands | 18 `no_data` from obsolete pre-fix cache entries |
+| Land Cover | 17 `available`; 1 `outside_coverage` |
+| Local Context | 9 `temporarily_unavailable`; 9 `outside_coverage` |
+
+This run verifies the corrected FHWA import: Transportation changed from 18
+`no_data` in the diagnostic run to 13 `available` and five legitimate
+`no_data`. It also exposed a cache-versioning gap. Wetlands selected 30-day
+result-cache entries created before the deployed NWI parser fix, including the
+Houston cache entry whose retrieval time preceded that fix. The adapter's
+targeted immutable retry remains valid evidence; the full-run entries are also
+immutable evidence of the cache-selection defect.
+
+PR #25 assigns Wetlands result cache schema revision 2 while preserving other
+provider caches. Local lint, unit, build, browser, Release .NET, deterministic,
+and contract checks pass. GitHub cancelled the required PR jobs before runner
+startup because the account Actions spending/payment limit is blocking
+workflow execution. The cache change is not merged, deployed, or release-
+verified. Local Context contracts also remain unavailable pending deliberate
+source review. This execution record is diagnostic evidence, not release
+approval.

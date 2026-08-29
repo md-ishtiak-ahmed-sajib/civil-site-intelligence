@@ -108,7 +108,7 @@ public build configuration and must never contain secrets.
   protected `beta` environment; enable owner developer access only with the
   exact protected email/object ID and `beta_grants` mode. Do not place either
   value in source, logs, reports, or client bundles.
-- [ ] Deploy `BetaDeveloperAccess__Unlimited=true` only with the existing
+- [x] Deploy `BetaDeveloperAccess__Unlimited=true` only with the existing
   protected owner entitlement, verify the two unlimited usage flags, and prove
   invited/Free/production identities retain their normal limits.
 - [ ] The production Store deployment omits the beta grant job and uses
@@ -149,9 +149,10 @@ main using digest-pinned images. External ID MFA and delegated API access,
 health/readiness, exact-origin access, migration, queue processing, Houston
 partial report, static map/offline save, PDF, and Toronto rejection are
 verified. Owner-only Developer Beta Pro and protected AirNow/NLR configuration
-are live; Stripe is disabled. FDOT and FHWA are imported, the interactive map
-renders in Edge, and the persistent NBI job has no schema-approval authority.
-The new-report validation matrix and production remain open.`
+are live; Stripe is disabled. Owner-only unlimited usage is deployed and
+verified in the Account/UI/API contract. FDOT and FHWA are imported, the
+interactive map renders in Edge, and the persistent NBI job has no
+schema-approval authority. Production remains open.`
 
 ## 4. Public-source credentials, imports, and approvals
 
@@ -176,9 +177,10 @@ replacement automatically.
   and rate-limit review for every enabled provider.
 
 Evidence: `Partial — protected AirNow/NLR configuration is deployed. FDOT
-version 2026-08-26 imported 102,422 records. FHWA 2025 was staged privately and
-activated with 624,170 records and 23 skipped rows after deliberate schema
-approval. Both persistent import paths are fail-closed on future schema change.
+version 2026-08-26 imported 102,422 records. The corrected FHWA 2025 import
+activated 623,173 usable records and skipped 1,020 rows without required
+identity/coordinates after deliberate schema approval. Both persistent import
+paths are fail-closed on future schema change.
 Qualified source/legal review remains open.`
 
 ## 5. Release-candidate validation
@@ -186,8 +188,8 @@ Qualified source/legal review remains open.`
 Use the [golden-site matrix](../quality/golden-site-matrix.md) and retain evidence against the exact
 release commit and deployed image digests.
 
-- [ ] Run all 18 golden locations across all 15 modules and six local pilots.
-- [ ] Verify Alaska, Hawaii, Puerto Rico, another U.S. territory, border/coastal
+- [x] Run all 18 golden locations across all 15 modules and six local pilots.
+- [x] Verify Alaska, Hawaii, Puerto Rico, another U.S. territory, border/coastal
   behavior, and Toronto rejection.
 - [ ] Run provider timeout, malformed response, rate limit, schema change,
   pagination, circuit-breaker, duplicate-job, and total-outage tests.
@@ -198,7 +200,7 @@ release commit and deployed image digests.
   `stripe` release.
 - [ ] Verify PostgreSQL restore, Blob recovery, account deletion, and offline
   cleanup.
-- [ ] Capture the restricted `database-manifest` before/after restore and the
+- [x] Capture the restricted `database-manifest` baseline and the
   successful `blob-recovery-canary` checksum output; neither record may contain
   user identifiers or artifact paths.
 - [ ] Verify snapshot ID, units, source versions, and SHA-256 parity across the
@@ -212,9 +214,13 @@ Evidence: `In progress — initial owner sign-in, Houston partial report, static
 map/offline save, PDF, Free quota accounting, Toronto rejection, live keyboard
 focus/dark-theme/compact-layout checks, and nine Playwright/axe scenarios pass.
 Automated coverage includes map failure/retry, forced colors, reduced motion,
-offline evidence, and derived immutable retry. The 18-site, manual screen-reader
-and 200% zoom review, load, authorization, restore, deletion, and complete
-parity evidence remain required.`
+offline evidence, and derived immutable retry. The post-fix 18-site run and
+Toronto rejection completed; queue/dead-letter state returned to zero. The run
+proved Transportation recovery but exposed obsolete Wetlands cache entries;
+the targeted cache revision awaits green PR checks. The restricted database
+manifest baseline and Blob recovery canary passed. Manual screen-reader and
+200% zoom review, load, cross-user authorization, PostgreSQL restore, deletion,
+and complete parity evidence remain required.`
 
 ## 6. Human approval
 

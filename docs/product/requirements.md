@@ -89,7 +89,7 @@ Status meanings in this document:
 | PDF, CSV, and GeoJSON | ✅ Implemented | PDF is available to both plans; Free PDFs are watermarked. CSV and GeoJSON require Pro. |
 | Offline saved reports | ✅ Implemented | Completed or partial reports and required evidence files can be saved in IndexedDB; new reports and live refreshes are unavailable offline. |
 | Free and Pro entitlements | ✅ Implemented | Effective access is controlled by an explicit commerce mode. Development uses Local Pro. Private beta can use expiring payment-free grants or one configured owner-only Beta Developer entitlement bound to signed External ID email/object-ID claims. The first Store release is Free-only, and Stripe Checkout/portal/webhooks remain implemented but inactive until a later legally supported release. |
-| Owner-unlimited private beta | 🚧 Partially implemented | Secure owner-only Beta Developer Pro is deployed with normal Pro limits. The release branch implements a separate fail-closed unlimited flag that applies only when the exact signed email and immutable object ID match protected beta configuration, but deployment remains pending. API rate limits, provider limits, Azure usage, other users, production, and Store behavior remain unchanged. |
+| Owner-unlimited private beta | ✅ Implemented and deployed in beta | A separate fail-closed unlimited flag applies only when the exact signed email and immutable object ID match protected beta configuration. API rate limits, provider limits, Azure usage, other users, production, and Store behavior remain unchanged. |
 | Branding | ✅ Implemented | Pro users can add a validated PNG or JPEG company logo for reports. |
 | Account export and deletion | ✅ Implemented | Users can export account data and request cloud/local cleanup. Production deletion and Stripe failure/retry scenarios still require deployed verification. |
 | Accessibility and themes | 🚧 Partially implemented | Keyboard focus, status text and icons, dark mode, forced colors, and reduced motion are implemented. The required manual screen-reader, high-contrast, keyboard, and 200% zoom release review is not signed off. |
@@ -275,11 +275,14 @@ runbooks are substantially implemented. The private Azure beta has protected
 AirNow/NLR configuration and approved active FHWA/FDOT imports. It is not
 deployed to production or submitted to the Microsoft Store.
 
-The beta still requires deployment of the owner-unlimited change, a post-fix 18-site run,
-accessibility/security/failure/restore/deletion/parity evidence, monitoring and
-source-contract review, and qualified civil/environmental and legal/privacy
-review. Production remains blocked on separate authorization, final hosted
-legal material, Store certification, and the hidden-release soak. See
+The beta owner-unlimited change and post-fix 18-site diagnostic run are
+deployed/completed. The run exposed obsolete cached Wetlands results; the
+targeted cache revision remains blocked at the required green-check gate by
+GitHub Actions account spending/payment limits. Accessibility, security,
+failure, restore, deletion, parity, monitoring, source-contract, and qualified
+civil/environmental and legal/privacy review also remain. Production is blocked
+on separate authorization, final hosted legal material, Store certification,
+and the hidden-release soak. See
 [implementation status](../release/implementation-status.md) for the live record.
 
 ## Related Documentation

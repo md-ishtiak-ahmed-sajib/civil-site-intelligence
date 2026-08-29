@@ -6,37 +6,26 @@ statement here becomes stale.
 
 ## Completed Since Last Update
 
-- Deployed the reviewed map/report remediation from `main`. Azure Maps renders
-  in Edge with a bounded fallback and retry control; module retry creates a new
-  immutable snapshot; operation errors, historical entitlements, snapshot
-  lineage, and grouped responsive navigation are live.
-- Activated protected `beta_grants` configuration. The owner receives
-  **Developer Beta Pro** only when the signed External ID email and immutable
-  object ID match protected configuration. Stripe remains disabled.
-- Activated FDOT RCI version `2026-08-26` with 102,422 roadway records and the
-  approved FHWA 2025 import with 624,170 bridge records and 23 skipped invalid
-  rows. Persistent import jobs no longer have schema-approval authority.
-- Ran the authorized 18-site diagnostic matrix. Nine reports completed and nine
-  were partial; every entitled national Pro module ran. This was diagnostic
-  evidence, not the required post-fix release rerun.
-- Corrected FHWA packed-longitude parsing, NWI field/error handling, and Local
-  Context subsource isolation. Quota-free Houston retries confirmed 10 nearby
-  FHWA bridges and nine NWI features without changing ancestor snapshots.
-- Corrected the live NWI eight-count/nine-feature race so future snapshots
-  report at least the number of stored feature details and warn when the two
-  authoritative responses disagree.
-- Related pull-request CI/security checks, deployment what-if, and rollout
-  completed successfully. The digest-pinned beta API and worker are healthy.
-- Implemented the approved owner-only unlimited-beta policy on the current
-  release branch. It adds fail-closed `BetaDeveloperAccess__Unlimited`
-  configuration, explicit usage flags, server-side quota bypass only for the
-  configured `beta_developer`, and accurate Account/Projects/Shell wording.
-  Local deterministic, browser, contract, Bicep, container, and dependency
-  checks pass; this change is not yet deployed.
-- Added restricted `database-manifest` and `blob-recovery-canary` release
-  operations. They expose no public endpoint or user identifiers and still
-  require the beta `beta_grants` job identity. Deployed recovery validation has
-  not yet run.
+- Deployed the reviewed map/report remediation and owner-only unlimited beta
+  access from `main`. Azure Maps renders in Edge; immutable retry, operation
+  notices, responsive navigation, and historical-entitlement wording are live.
+  The configured owner sees **Developer Beta Pro** with unlimited application
+  report/project allowances. Stripe, production, and Store behavior are
+  unchanged.
+- Activated the corrected FHWA 2025 import (623,173 usable records), FDOT RCI
+  `2026-08-26` import (102,422 records), and protected AirNow/NLR inputs.
+  Persistent import jobs no longer have schema-approval authority.
+- Ran the authorized post-fix 18-site matrix. Nine reports completed and nine
+  were partial only because pilot Local Context sources were unavailable. The
+  Transportation fix is visible across the matrix. Toronto was rejected before
+  report creation and did not change usage.
+- Ran the restricted database manifest and Blob version-recovery canary. Both
+  completed through managed identity; their output contained aggregate
+  counts/checksums and no user identifiers or artifact paths.
+- The post-fix run exposed obsolete 30-day Wetlands result-cache entries from
+  before the NWI parser correction. A provider-specific Wetlands cache revision
+  is locally verified in PR #25, but every GitHub check was cancelled before
+  runner startup by the account's Actions spending/payment limit.
 
 ## Current Status
 
@@ -47,24 +36,23 @@ PostgreSQL/PostGIS, Service Bus, private Blob access, PDF rendering, telemetry,
 managed identities, migrations, and imported FHWA/FDOT datasets are active.
 
 This is a disposable private beta, not production. Owner-only Developer Beta
-Pro currently has normal Pro limits of 25 report runs per calendar month and
-100 projects, with no payment collection. The secure beta-only unlimited
-report/project exception is implemented and locally verified on
-`codex/complete-live-beta-remediation`, but it is not deployed. Older reports
-retain their historical statuses because snapshots are immutable. Partner
-Center contains an incomplete private draft; nothing has been submitted or
-published.
+Pro has no application report/project quota and collects no payment. API rate
+limits, provider limits, Azure trial usage, and security controls still apply.
+Older reports retain their historical statuses because snapshots are
+immutable. Partner Center contains an incomplete private draft; nothing has
+been submitted or published.
 
 The Azure trial expires September 21, 2026. Pay-as-you-go must not be enabled
 without explicit financial approval.
 
 ## Current Work
 
-- Review and merge the locally verified owner-only unlimited beta change, then
-  deploy it without weakening signed email/object-ID binding, API rate limits,
-  other plans, production, or Store behavior.
-- After deployment, run the post-fix 18-site matrix and verify
-  PDF/CSV/GeoJSON/static-map/offline checksum parity and performance targets.
+- Restore GitHub Actions execution, rerun PR #25, and merge/deploy the
+  Wetlands-only cache revision only after required checks are green.
+- After that deployment, verify a newly authorized Wetlands snapshot rather
+  than changing any existing immutable report.
+- Complete PDF/CSV/GeoJSON/static-map/offline checksum parity and performance
+  targets against the final release candidate.
 - Create the approved temporary Free identity for deployed cross-user,
   deletion, and offline-cleanup validation.
 - Complete manual accessibility, injected provider-failure, temporary database
@@ -76,9 +64,8 @@ without explicit financial approval.
 
 ## Next Task
 
-Review, merge, and deploy the locally verified owner-only unlimited
-private-beta report/project exception. Do not start the post-fix 18-site rerun
-until that deployment is verified.
+Resolve the GitHub Actions spending/payment block, rerun PR #25, and merge and
+deploy the Wetlands cache revision only after the required checks pass.
 
 ## Important Changes
 
@@ -89,12 +76,17 @@ until that deployment is verified.
   `Email`, and `ObjectId` values matching signed External ID claims. Production,
   `disabled`, and `stripe` modes ignore the entitlement.
 - `BetaDeveloperAccess__Unlimited` and the backward-compatible
-  `reportsUnlimited`/`projectsUnlimited` `UsageSummary` fields are implemented
-  locally. Only the configured beta developer may bypass application quotas;
-  API/provider limits and Azure usage monitoring remain. Deployment is pending.
+  `reportsUnlimited`/`projectsUnlimited` `UsageSummary` fields are deployed.
+  Only the configured beta developer bypasses application quotas; API/provider
+  limits and Azure usage monitoring remain.
 - Restricted `database-manifest` and `blob-recovery-canary` commands emit only
   non-sensitive aggregate counts/checksums and create no public administrative
-  endpoint. Their Azure execution remains pending.
+  endpoint. Both commands passed in Azure; full PostgreSQL backup restore is
+  still separate work.
+- Provider result-cache keys can carry adapter-specific schema revisions. PR
+  #25 assigns Wetlands revision 2 so pre-parser-fix `no_data` results are not
+  reused while other valid provider caches remain intact. It is not merged or
+  deployed.
 - Module retry is an immutable, quota-free derivation. It records
   `derivedFromReportId` and `snapshotReason` and copies unchanged artifacts only
   after SHA-256 verification.
@@ -112,10 +104,13 @@ until that deployment is verified.
 
 ## Known Issues
 
-- The deployed owner developer entitlement still enforces 25 monthly reports
-  and 100 projects. The verified source fix has not yet been merged or deployed.
-- The original diagnostic matrix retains its historical pre-fix Transportation
-  and Wetlands results. A complete post-fix matrix has not run.
+- GitHub Actions currently cancels PR jobs before runner startup because the
+  account spending/payment limit is blocking workflow execution. PR #25 cannot
+  satisfy the green-check merge gate until that external setting is resolved.
+- The post-fix matrix proved Transportation recovery, but all Wetlands modules
+  reused validly stored yet obsolete pre-parser-fix cache entries. PR #25 fixes
+  cache selection; its deployed behavior still needs a newly authorized
+  snapshot after rollout.
 - A pre-count-fix Wetlands snapshot correctly remains immutable with its
   observed eight-summary/nine-detail mismatch; future snapshots use the
   deployed reconciliation rule.
@@ -123,9 +118,11 @@ until that deployment is verified.
   Other pending/degraded local contracts require deliberate review.
 - Source-monitor network timeouts remain isolated. Log-query alerts are still
   disabled pending KQL validation.
-- Accessibility, load/security/failure, cross-user, deletion, backup/restore,
-  checksum parity, professional/legal review, Store certification, and soak
-  evidence remain incomplete.
+- Pilot Local Context sources remain unavailable and require deliberate
+  contract/source review; no automatic replacement is allowed.
+- Manual screen-reader/200% zoom, load/security/failure, cross-user, deletion,
+  PostgreSQL restore, full checksum parity, professional/legal review, Store
+  certification, and soak evidence remain incomplete.
 - The trial expiry is a time limit. Do not upgrade billing automatically.
 
 ## Key References
@@ -140,4 +137,4 @@ until that deployment is verified.
 - [Microsoft Store release guide](microsoft-store-release.md)
 - [AI-agent instructions](../../AGENTS.md)
 
-Last reviewed: 2026-08-28
+Last reviewed: 2026-08-29
