@@ -6,6 +6,13 @@ namespace CivilSite.Tests;
 public sealed class ProviderCacheTests
 {
     [Fact]
+    public void WetlandsCache_UsesAProviderSpecificSchemaRevision()
+    {
+        Assert.Equal(2, ProviderCachePolicy.For("wetlands")?.CacheSchemaVersion);
+        Assert.Equal(1, ProviderCachePolicy.For("land_cover")?.CacheSchemaVersion);
+    }
+
+    [Fact]
     public async Task FloodCache_ExpiresFreshDataButKeepsLabeledStaleFallbackWindow()
     {
         var databasePath = Path.Combine(Path.GetTempPath(), $"civil-site-cache-{Guid.NewGuid():n}.db");
