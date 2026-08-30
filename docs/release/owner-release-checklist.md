@@ -70,7 +70,9 @@ public build configuration and must never contain secrets.
 - [x] Azure subscription and required resource providers are available.
 - [x] Protected GitHub `beta` and `production` environments exist and restrict
   deployment to `main`; beta uses passwordless Azure OIDC scoped to the beta
-  resource group.
+  resource group. After transfer to the private `Sajib-Civil-Engineer-BD`
+  organization, the beta federated subject was updated and a protected
+  what-if/deployment succeeded; production remains without OIDC access.
 - [ ] Configure production OIDC only after a separate production-deployment
   approval.
 - [x] Create the United States Entra External ID beta tenant.
@@ -217,7 +219,8 @@ Automated coverage includes map failure/retry, forced colors, reduced motion,
 offline evidence, and derived immutable retry. The post-fix 18-site run and
 Toronto rejection completed; queue/dead-letter state returned to zero. The run
 proved Transportation recovery but exposed obsolete Wetlands cache entries;
-the targeted cache revision awaits green PR checks. The restricted database
+the targeted cache revision passed all 14 checks and is deployed, but a newly
+authorized live Wetlands snapshot remains required. The restricted database
 manifest baseline and Blob recovery canary passed. Manual screen-reader and
 200% zoom review, load, cross-user authorization, PostgreSQL restore, deletion,
 and complete parity evidence remain required.`

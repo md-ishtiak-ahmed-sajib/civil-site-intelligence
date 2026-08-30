@@ -1,6 +1,6 @@
 # Civil Site Intelligence implementation status
 
-Last repository audit: **August 29, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
+Last repository audit: **August 30, 2026**. The application remains a U.S.-only release candidate foundation. It is not deployed for production and is not yet a public Microsoft Store release. `Not-connected-to-project/public-apis-master` remains excluded discovery material; it is neither distributed nor treated as licensing authority.
 
 ## Implemented in the repository
 
@@ -58,8 +58,8 @@ Last repository audit: **August 29, 2026**. The application remains a U.S.-only 
 - Release .NET solution build: passed with no warnings or errors.
 - EF pending-model check: passed.
 - Disposable PostGIS: empty database migration, repeat migration, and upgrade from the prior migration passed with PostGIS enabled.
-- Deterministic .NET tests: **67 passed locally on the current cache-fix
-  branch**, including owner-only developer
+- Deterministic .NET tests: **67 passed locally and in CI on the merged cache
+  revision**, including owner-only developer
   entitlement claim/mode/quota isolation and non-sensitive recovery-manifest
   checks.
 - Live-provider smoke tests: **2 passed**; partial upstream availability remains an expected valid outcome.
@@ -113,6 +113,11 @@ Last repository audit: **August 29, 2026**. The application remains a U.S.-only 
   `main`. The beta environment has passwordless Azure OIDC access restricted to
   `rg-csi-beta-eus2` plus the non-secret External ID configuration; the
   production environment intentionally has no Azure credential or variables.
+- The private repository is owned by the `Sajib-Civil-Engineer-BD`
+  organization. The transfer preserved both environments, restored Actions
+  execution through the organization's Enterprise-trial allowance, and the
+  beta federated credential was updated to the transferred repository's
+  immutable organization/environment subject without adding a client secret.
 - Partner Center contains an incomplete private, U.S.-only, Free-only draft for
   the owner's Microsoft account. Pricing, audience, category, English listing
   copy, generated IARC ratings, Free-only certification instructions, and the
@@ -207,11 +212,12 @@ Last repository audit: **August 29, 2026**. The application remains a U.S.-only 
   returned to zero active and zero dead-letter messages.
 - The same run showed that every Wetlands result reused a 30-day cache entry
   created before the NWI parser correction. The deployed adapter is correct,
-  but result-cache keys did not express adapter revisions. PR #25 adds a
-  Wetlands-only cache schema revision and passes the complete local verification
-  set. GitHub cancelled every PR job before runner startup because the account's
-  Actions spending/payment limit is blocking workflow execution; the fix is
-  therefore not merged or deployed.
+  but result-cache keys did not express adapter revisions. PR #25 added a
+  Wetlands-only cache schema revision, passed all 14 application, migration,
+  browser, container, dependency, secret-scan, and CodeQL checks after the
+  organization transfer, and merged to `main`. Digest-pinned API and worker
+  revision `0000008` is deployed. A newly authorized live snapshot is still
+  required to close deployed acceptance.
 
 ## Repository-controlled validation still required
 
@@ -237,9 +243,9 @@ Current deployed data limitations discovered by the matrix:
   design because report snapshots are immutable.
 - The qualified/generalized NWI query, ArcGIS error-document detection, and
   count/feature reconciliation are deployed and targeted Houston verification
-  succeeded. New full reports can still select obsolete pre-fix 30-day cache
-  entries until the Wetlands cache-schema revision passes CI and is deployed.
-  Existing snapshots remain historical evidence.
+  succeeded. Wetlands cache schema revision 2 is now deployed so new executions
+  do not select revision-1 entries; a newly authorized snapshot must still
+  verify this behavior in Azure. Existing snapshots remain historical evidence.
 - NYC, Chicago, DC, Texas, California, and Florida Local Context results still
   require deliberate source-contract review. Dead or changed endpoints remain
   unavailable instead of being silently replaced.
@@ -251,9 +257,10 @@ block the beta registry: the exact merged commit was built with local Docker and
 pushed through authenticated ACR access. Continue using that fallback unless
 Azure enables Tasks; do not upgrade billing solely to obtain remote builds.
 
-GitHub Actions also currently rejects new jobs before runner startup because
-the account spending/payment limit is blocking workflow execution. Do not
-bypass the required green-check gate or enable paid usage without owner action.
+GitHub Actions execution resumed after the private repository moved to the
+`Sajib-Civil-Engineer-BD` organization linked to its Enterprise trial. Required
+green checks remain mandatory; do not enable paid usage automatically when that
+trial or its allowance ends.
 
 ## Repository release corrections
 
