@@ -277,12 +277,13 @@ deployed to production or submitted to the Microsoft Store.
 
 The beta owner-unlimited change and post-fix 18-site diagnostic run are
 deployed/completed. The run exposed obsolete cached Wetlands results; the
-targeted cache revision remains blocked at the required green-check gate by
-GitHub Actions account spending/payment limits. Accessibility, security,
-failure, restore, deletion, parity, monitoring, source-contract, and qualified
-civil/environmental and legal/privacy review also remain. Production is blocked
-on separate authorization, final hosted legal material, Store certification,
-and the hidden-release soak. See
+targeted cache revision passed the transferred organization's required checks,
+merged, and is deployed. A newly authorized Wetlands snapshot is still needed
+for live acceptance. Accessibility, security, failure, restore, deletion,
+parity, monitoring, source-contract, and qualified civil/environmental and
+legal/privacy review also remain. Production is blocked on separate
+authorization, final hosted legal material, Store certification, and the
+hidden-release soak. See
 [implementation status](../release/implementation-status.md) for the live record.
 
 ## Related Documentation

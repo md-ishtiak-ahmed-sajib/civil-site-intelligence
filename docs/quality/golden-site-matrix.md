@@ -178,10 +178,10 @@ targeted immutable retry remains valid evidence; the full-run entries are also
 immutable evidence of the cache-selection defect.
 
 PR #25 assigns Wetlands result cache schema revision 2 while preserving other
-provider caches. Local lint, unit, build, browser, Release .NET, deterministic,
-and contract checks pass. GitHub cancelled the required PR jobs before runner
-startup because the account Actions spending/payment limit is blocking
-workflow execution. The cache change is not merged, deployed, or release-
-verified. Local Context contracts also remain unavailable pending deliberate
-source review. This execution record is diagnostic evidence, not release
-approval.
+provider caches. After transfer to the private `Sajib-Civil-Engineer-BD`
+organization, all 14 required CI/security checks passed, the change merged, and
+digest-pinned API and worker revision `0000008` was deployed. A newly authorized
+Wetlands snapshot is still required for live acceptance; the 18 historical
+matrix snapshots remain immutable. Local Context contracts also remain
+unavailable pending deliberate source review. This execution record is
+diagnostic evidence, not release approval.

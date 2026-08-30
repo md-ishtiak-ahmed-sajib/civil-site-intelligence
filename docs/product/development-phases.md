@@ -119,9 +119,10 @@ contain production URLs, retention, legal, source, or professional approvals.
 
 Repository-controlled implementation is substantially complete and the private
 Azure beta application stack is running with owner-only unlimited Developer
-Beta Pro. Remaining work includes a targeted Wetlands cache rollout, broader
-deployed evidence, ongoing source-contract review, production inputs, and
-qualified reviewers.
+Beta Pro. The targeted Wetlands cache revision is deployed. Remaining work
+includes its newly authorized live-snapshot verification, broader deployed
+evidence, ongoing source-contract review, production inputs, and qualified
+reviewers.
 
 Confirmed current work:
 
@@ -136,9 +137,9 @@ Confirmed current work:
   and checksum provenance. AirNow and NLR beta inputs are deployed. Scheduled
   source changes must continue to fail closed until deliberately approved.
 - Retain the deployed owner-only unlimited beta exception. The post-fix 18-site
-  run and Toronto rejection are recorded. Merge/deploy the Wetlands-only cache
-  revision only after GitHub Actions can run the required PR checks; then
-  verify a newly authorized Wetlands snapshot.
+  run and Toronto rejection are recorded. The Wetlands-only cache revision
+  passed the transferred organization's complete CI/security suite and is
+  deployed; verify it with a newly authorized Wetlands snapshot.
 - Complete manual keyboard, screen-reader, forced-colors, dark-theme, and 200%
   zoom testing; deployed performance/load, provider-failure, cross-user,
   billing, deletion, report/evidence/checksum consistency, static-map delivery,
@@ -180,9 +181,10 @@ work is release-critical:
   beta access are deployed. Full monitoring-alert validation and production
   configuration are not complete.
 - The initial and post-fix 18-site diagnostic runs are recorded. The latter
-  exposed obsolete Wetlands cache entries; its targeted fix awaits green PR
-  checks and rollout. Manual accessibility review, deployed
-  load/security/failure tests, and PostgreSQL restore records remain incomplete.
+  exposed obsolete Wetlands cache entries; its targeted fix is deployed but a
+  new live snapshot has not yet verified cache bypass. Manual accessibility
+  review, deployed load/security/failure tests, and PostgreSQL restore records
+  remain incomplete.
 - Source contracts and civil/environmental interpretations are not signed off.
 - Privacy, terms, retention, international processing, billing/refund, and
   liability material needs qualified review and final hosted URLs.

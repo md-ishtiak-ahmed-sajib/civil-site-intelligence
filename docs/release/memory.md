@@ -23,9 +23,13 @@ statement here becomes stale.
   completed through managed identity; their output contained aggregate
   counts/checksums and no user identifiers or artifact paths.
 - The post-fix run exposed obsolete 30-day Wetlands result-cache entries from
-  before the NWI parser correction. A provider-specific Wetlands cache revision
-  is locally verified in PR #25, but every GitHub check was cancelled before
-  runner startup by the account's Actions spending/payment limit.
+  before the NWI parser correction. The repository moved to the private
+  `Sajib-Civil-Engineer-BD` organization, the complete 14-check CI/security
+  suite passed, PR #25 merged, and the Wetlands-only cache revision was deployed
+  in digest-pinned API and worker revision `0000008`.
+- The organization transfer preserved the protected GitHub environments. The
+  beta federated credential now trusts the transferred repository's immutable
+  organization subject; production still has no OIDC deployment credential.
 
 ## Current Status
 
@@ -47,10 +51,8 @@ without explicit financial approval.
 
 ## Current Work
 
-- Restore GitHub Actions execution, rerun PR #25, and merge/deploy the
-  Wetlands-only cache revision only after required checks are green.
-- After that deployment, verify a newly authorized Wetlands snapshot rather
-  than changing any existing immutable report.
+- Obtain authorization for and verify one new Wetlands snapshot against cache
+  schema revision 2 rather than changing any existing immutable report.
 - Complete PDF/CSV/GeoJSON/static-map/offline checksum parity and performance
   targets against the final release candidate.
 - Create the approved temporary Free identity for deployed cross-user,
@@ -64,8 +66,8 @@ without explicit financial approval.
 
 ## Next Task
 
-Resolve the GitHub Actions spending/payment block, rerun PR #25, and merge and
-deploy the Wetlands cache revision only after the required checks pass.
+Obtain authorization for one new Wetlands snapshot and verify that the deployed
+cache schema revision bypasses obsolete pre-parser-fix `no_data` entries.
 
 ## Important Changes
 
@@ -83,10 +85,10 @@ deploy the Wetlands cache revision only after the required checks pass.
   non-sensitive aggregate counts/checksums and create no public administrative
   endpoint. Both commands passed in Azure; full PostgreSQL backup restore is
   still separate work.
-- Provider result-cache keys can carry adapter-specific schema revisions. PR
-  #25 assigns Wetlands revision 2 so pre-parser-fix `no_data` results are not
-  reused while other valid provider caches remain intact. It is not merged or
-  deployed.
+- Provider result-cache keys can carry adapter-specific schema revisions.
+  Wetlands revision 2 is merged and deployed so pre-parser-fix `no_data`
+  results are not reused while other valid provider caches remain intact. A
+  newly authorized live snapshot is still required for deployed acceptance.
 - Module retry is an immutable, quota-free derivation. It records
   `derivedFromReportId` and `snapshotReason` and copies unchanged artifacts only
   after SHA-256 verification.
@@ -104,13 +106,10 @@ deploy the Wetlands cache revision only after the required checks pass.
 
 ## Known Issues
 
-- GitHub Actions currently cancels PR jobs before runner startup because the
-  account spending/payment limit is blocking workflow execution. PR #25 cannot
-  satisfy the green-check merge gate until that external setting is resolved.
 - The post-fix matrix proved Transportation recovery, but all Wetlands modules
-  reused validly stored yet obsolete pre-parser-fix cache entries. PR #25 fixes
-  cache selection; its deployed behavior still needs a newly authorized
-  snapshot after rollout.
+  reused validly stored yet obsolete pre-parser-fix cache entries. Cache
+  selection is fixed and deployed; its live behavior still needs a newly
+  authorized snapshot.
 - A pre-count-fix Wetlands snapshot correctly remains immutable with its
   observed eight-summary/nine-detail mismatch; future snapshots use the
   deployed reconciliation rule.
@@ -137,4 +136,4 @@ deploy the Wetlands cache revision only after the required checks pass.
 - [Microsoft Store release guide](microsoft-store-release.md)
 - [AI-agent instructions](../../AGENTS.md)
 
-Last reviewed: 2026-08-29
+Last reviewed: 2026-08-30
